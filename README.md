@@ -14,10 +14,12 @@ Prerequisites:
 
 Install dependencies:
 
-```
+```bash
 poetry install
 ```
 
 ### Important commands
 
+- `poetry update`: update the lockfile for latest dependencies in `pyproject.toml`
 - `poetry run pytest`: run tests
+- `poetry run flakehell lint`: run linter

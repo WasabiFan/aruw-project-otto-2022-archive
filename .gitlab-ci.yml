@@ -1,0 +1,26 @@
+variables:
+  PIP_CACHE_DIR: "${CI_PROJECT_DIR}/.cache/pip"
+
+cache:
+  key: "${CI_JOB_NAME}"
+  paths:
+    - .cache/pip
+    - .venv
+
+default:
+  image: aruw/project-otto-ci:2021-07-17.1
+
+.install-deps-template: &install-deps
+  before_script:
+    - poetry config virtualenvs.in-project true
+    - poetry install -vv
+
+test:
+  <<: *install-deps
+  script: poetry run pytest
+
+quality:
+  <<: *install-deps
+  script:
+  # only lint our own code; ensure flake8 does not try to lint all installed deps
+  - poetry run flakehell lint project_otto/ tests/
