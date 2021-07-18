@@ -57,6 +57,7 @@ line-length = 100
 [tool.poetry.scripts]
 test = "tasks:test"
 lint = "tasks:lint"
+lint-with-gitlab-report = "tasks:lint_with_gitlab_report"
 format = "tasks:format"
 typecheck = "tasks:typecheck"
 

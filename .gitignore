@@ -4,3 +4,7 @@ __pycache__/
 
 .venv
 .cache
+
+.pytest_cache
+
+flakehell.json

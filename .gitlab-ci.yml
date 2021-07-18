@@ -21,8 +21,10 @@ test:
 
 lint:
   <<: *install-deps
-  script:
-  - poetry run lint
+  script: poetry run lint-with-gitlab-report
+  artifacts:
+    reports:
+      codequality: flakehell.json
 
 typecheck:
   <<: *install-deps
