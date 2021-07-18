@@ -17,7 +17,12 @@ flake8-isort = "*"
 flake8-black = "*"
 
 [tool.flakehell]
-exclude = ["README.md"]
+exclude = [
+    "README.md",
+    # CI keeps venv within project, but must be ignored for linting
+    ".venv",
+    ".cache",
+]
 format = "colored"
 max_line_length = 100
 show_source = true
@@ -32,11 +37,22 @@ pep8-naming = ["+*"]
 [tool.flakehell.exceptions."tests/"]
 flake8-docstrings = ["-*"]
 
+[tool.flakehell.exceptions."tasks.py"]
+flake8-docstrings = ["-*"]
+
 [tool.isort]
+skip = [".venv", ".cache"]
+profile = "black"
 line_length = 100
+multi_line_output = 3
 
 [tool.black]
 line-length = 100
+
+[tool.poetry.scripts]
+test = "tasks:test"
+lint = "tasks:lint"
+format = "tasks:format"
 
 [build-system]
 requires = ["poetry-core>=1.0.0"]

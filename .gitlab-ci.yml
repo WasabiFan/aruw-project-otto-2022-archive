@@ -22,5 +22,4 @@ test:
 quality:
   <<: *install-deps
   script:
-  # only lint our own code; ensure flake8 does not try to lint all installed deps
-  - poetry run flakehell lint project_otto/ tests/
+  - poetry run lint
