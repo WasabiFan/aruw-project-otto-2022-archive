@@ -418,7 +418,7 @@ python-versions = "*"
 [metadata]
 lock-version = "1.1"
 python-versions = "^3.8"
-content-hash = "729c0be352578416d96f5b56493111d9bd1aed897b810e617c7910c9c1f8d357"
+content-hash = "e7d72de556967dedfb7087ee2e592f3809148ddb7882ecab57d66a5c3991bd13"
 
 [metadata.files]
 appdirs = [
