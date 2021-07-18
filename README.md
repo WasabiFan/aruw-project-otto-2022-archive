@@ -22,4 +22,5 @@ poetry install
 
 - `poetry update`: update the lockfile for latest dependencies in `pyproject.toml`
 - `poetry run pytest`: run tests
-- `poetry run flakehell lint`: run linter
+- `poetry run flakehell lint`: run all linter steps
+- `poetry run black ./project_otto/ ./tests/`: run auto-formatter
