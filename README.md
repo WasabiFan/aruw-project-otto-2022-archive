@@ -9,18 +9,43 @@ The new 2021-2022 auto-aim vision system.
 Prerequisites:
 - [Python 3.8 or greater](https://www.python.org/downloads/)
 - [Poetry](https://python-poetry.org/docs/)
+- (recommended) [Visual Studio Code](https://code.visualstudio.com/)
+- (optional) [Node.js](https://nodejs.org/), for type-checking outside of vscode
 
 ### Setup
 
-Install dependencies:
+Clone this repo.
+
+From the project directory, install local dependencies:
 
 ```bash
 poetry install
 ```
 
+If you have Node.js installed, you can also install Pyright, to enable type-checking from the
+terminal:
+
+```bash
+npm install -g pyright
+```
+
+Now, open the folder in Visual Studio Code. When prompted in the lower right, accept installation
+of the recommended extensions. Ensure that the Python interpreter in use, shown in the lower left,
+says "poetry" at the end. It will look of the form:
+
+> ```
+> Python 3.8.6 64-bit ('project-otto-AAH5_ffx-py3.8': poetry)
+> ```
+
+If this is not the selected environment, click the status bar item and select the correct one.
+
 ### Important commands
 
-- `poetry update`: update the lockfile for latest dependencies in `pyproject.toml`
-- `poetry run test`: run tests
-- `poetry run lint`: run all linter steps
-- `poetry run format`: run auto-formatters
+- Source code checks
+    - `poetry run test`: run tests
+    - `poetry run lint`: run all linter steps
+    - `poetry run format`: run auto-formatters
+    - `poetry run typecheck`: check code for type correctness
+- Dependency management
+    - `poetry add`: add and install package dependency
+    - `poetry update`: update dependencies

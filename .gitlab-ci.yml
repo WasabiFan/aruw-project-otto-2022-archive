@@ -8,7 +8,7 @@ cache:
     - .venv
 
 default:
-  image: aruw/project-otto-ci:2021-07-17.1
+  image: aruw/project-otto-ci:2021-07-17.3
 
 .install-deps-template: &install-deps
   before_script:
@@ -17,9 +17,13 @@ default:
 
 test:
   <<: *install-deps
-  script: poetry run pytest
+  script: poetry run test
 
-quality:
+lint:
   <<: *install-deps
   script:
   - poetry run lint
+
+typecheck:
+  <<: *install-deps
+  script: poetry run typecheck

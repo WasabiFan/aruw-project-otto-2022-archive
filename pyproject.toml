@@ -19,7 +19,7 @@ flake8-black = "*"
 [tool.flakehell]
 exclude = [
     "README.md",
-    # CI keeps venv within project, but must be ignored for linting
+    # CI keeps venv within project, so must be ignored for linting
     ".venv",
     ".cache",
 ]
@@ -53,6 +53,14 @@ line-length = 100
 test = "tasks:test"
 lint = "tasks:lint"
 format = "tasks:format"
+typecheck = "tasks:typecheck"
+
+[tool.pyright]
+exclude = [
+    ".venv",
+]
+pythonVersion = "3.8"
+typeCheckingMode  = "strict"
 
 [build-system]
 requires = ["poetry-core>=1.0.0"]
