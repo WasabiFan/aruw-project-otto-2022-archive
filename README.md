@@ -4,6 +4,14 @@
 
 The new 2021-2022 auto-aim vision system.
 
+## System design
+
+The overall system is documented in the [Auto-aim system end-to-end specification](https://docs.google.com/document/d/1jRb1YU15V5PbGqzYq_I7KQOBejH-WdekICkbGLt-rdM/edit)
+(requires ARUW Drive access), which is the design document we'll be implementing against.
+
+Note also the [roadmap overview](https://gitlab.com/aruw/vision/vision-docs/-/blob/main/project-otto/roadmap.md),
+which describes the key deliverables and goals for this project.
+
 ## Development guide
 
 Prerequisites:
