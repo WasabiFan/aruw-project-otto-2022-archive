@@ -8,6 +8,7 @@ authors = ["Advanced Robotics at the University of Washington <robomstr@uw.edu>"
 python = "^3.8"
 
 [tool.poetry.dev-dependencies]
+docformatter = "^1.4"
 pytest = "^5.2"
 flakehell = "^0.9.0"
 pep8-naming = "^0.12.0"
@@ -29,6 +30,7 @@ exclude = [
     ".vscode",
 ]
 format = "colored"
+# Note: line length is also specified in tasks.py and other tools below
 max_line_length = 100
 show_source = true
 extended_default_ignore = []

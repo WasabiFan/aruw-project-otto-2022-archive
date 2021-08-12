@@ -32,16 +32,26 @@ def lint():
 
 
 def lint_with_gitlab_report():
-    """
-    Same as "lint", but outputs to a GitLab-compatible "code quality" artifact
-    https://docs.gitlab.com/ee/user/project/merge_requests/code_quality.html
-    """
+    """Same as "lint", but outputs to a GitLab-compatible "code quality" artifact
+    https://docs.gitlab.com/ee/user/project/merge_requests/code_quality.html."""
     _command(["flakehell", "lint", "--format=gitlab", "--output-file", "flakehell.json"])
 
 
 def format():
     _command(["black", "."])
     _command(["isort", "."])
+    _command(
+        [
+            "docformatter",
+            "--pre-summary-newline",
+            # line lengths are also specified in pyproject.toml
+            *["--wrap-summaries", "100"],
+            *["--wrap-descriptions", "100"],
+            "--in-place",
+            "--recursive",
+            *["project_otto", "tests", "tasks.py"],
+        ]
+    )
 
 
 def typecheck():
