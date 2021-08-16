@@ -1,0 +1,4 @@
+snippet.py
+  snippet.py:11:12 - error: Expression of type "Position[F1]" cannot be assigned to return type "Position[F2]"
+    TypeVar "InFrame@Position" is invariant
+      "F1" is incompatible with "F2" (reportGeneralTypeIssues)
