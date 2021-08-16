@@ -17,6 +17,7 @@ flake8-docstrings = "^1.6.0"
 flake8-isort = "^4.0.0"
 flake8-black = "^0.2.3"
 flake8-bugbear = "^21.4.3"
+pytest-snapshot = "^0.6.1"
 
 [tool.flakehell]
 exclude = [
@@ -66,6 +67,8 @@ line-length = 100
 
 [tool.poetry.scripts]
 test = "tasks:test"
+ui-test = "tasks:ui_test"
+update-snapshots = "tasks:update_snapshots"
 lint = "tasks:lint"
 lint-with-gitlab-report = "tasks:lint_with_gitlab_report"
 format = "tasks:format"
@@ -96,6 +99,10 @@ reportUnusedFunction = "warning"
 reportUnusedClass = "warning"
 reportUnusedImport = "warning"
 
+[tool.pytest.ini_options]
+markers = [
+    "ui_test: tests checking code behavior under the Pyright type-checker, which require Pyright to be installed globally",
+]
 
 [build-system]
 requires = ["poetry-core>=1.0.0"]

@@ -50,7 +50,10 @@ If this is not the selected environment, click the status bar item and select th
 ### Important commands
 
 - Source code checks
-    - `poetry run test`: run tests
+    - `poetry run test`: run unit tests
+    - `poetry run ui-test`: run typing "user interface" tests (requires Pyright)
+    - `poetry run update-snapshots`: updates the snapshots captured by "snapshot tests"
+      - This is only necessary if snapshot tests are failing.
     - `poetry run lint`: run all linter steps
     - `poetry run format`: run auto-formatters
     - `poetry run typecheck`: check code for type correctness
