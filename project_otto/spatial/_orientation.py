@@ -1,0 +1,107 @@
+from dataclasses import InitVar, dataclass
+from typing import Any, Collection, Generic, Tuple, Type, TypeVar
+
+import transforms3d  # type: ignore
+from numpy.typing import NDArray
+
+from ._frame import Frame
+
+# Ideally, we'd more strongly type NumPy arrays. However, there isn't a clear way to do this
+# "correctly" while taking np arrays as inputs which might have arbitrary type.
+NpArray = NDArray[Any]
+
+
+InFrame = TypeVar("InFrame", bound="Frame")
+NewInFrame = TypeVar("NewInFrame", bound="Frame")
+
+
+@dataclass
+class Orientation(Generic[InFrame]):
+    """
+    Represents an orientation as a unit quaternion.
+
+    Equivalently, represents a rotation relative to the parent frame.
+
+    Quaternions are defined as a (w, x, y, z) tuple. The internal representation is always kept in
+    normalized form, and thus constructing an Orientation object may alter the component values in
+    order to ensure the result is a unit quaternion.
+    """
+
+    w: float
+    x: float
+    y: float
+    z: float
+
+    # "init-only variable" used as an easy way to supply a type hint in the constructor
+    # https://docs.python.org/3/library/dataclasses.html#init-only-variables
+    in_frame: InitVar[Type[InFrame]] = Any
+
+    def __post_init__(self, in_frame: Type[InFrame]):
+        """post-init hook for the @dataclass's generated __init__ function."""
+        self._normalize_in_place()
+
+    @staticmethod
+    def from_values(
+        values: Collection[float], in_frame: Type[InFrame] = Any
+    ) -> "Orientation[InFrame]":
+        """
+        Construct an Orientation from the passed collection of float "values".
+
+        Given values object should be a four-element tuple, list, numpy array, or other iterable
+        collection. Provided values are assumed describe a quaternion and are interpreted in the
+        order (w, x, y, z).
+        """
+        if len(values) != 4:
+            raise ValueError(
+                "expected quaternion as a four-tuple (w, x, y, z), "
+                + f"got object with length {len(values)}"
+            )
+
+        values_tuple = tuple(values)
+        return Orientation(values_tuple[0], values_tuple[1], values_tuple[2], values_tuple[3])
+
+    def as_tuple(self) -> Tuple[float, float, float, float]:
+        """
+        Return the represented quaternion as a tuple of the form (w, x, y, z).
+
+        This function should be avoided when possible, as it loses frame-correctness guarantees. If
+        possible, perform operations via a Transform such that they retain the associated reference
+        frame of involved values.
+        """
+        return (
+            self.w,
+            self.x,
+            self.y,
+            self.z,
+        )
+
+    def _normalize_in_place(self):
+        norm: float = transforms3d.quaternions.qnorm(self.as_tuple())
+
+        self.w /= norm
+        self.x /= norm
+        self.y /= norm
+        self.z /= norm
+
+    def conjugate(self, in_frame: Type[NewInFrame] = Any) -> "Orientation[NewInFrame]":
+        """
+        Compute an Orientation representing the reverse rotation.
+
+        The "reverse" orientation describes the orientation of the original reference frame relative
+        to the rotated frame that this orientation would describe. For example, if this Orientation
+        represents a rotation of positive 45 degrees along the Y axis, the "inverse" would represent
+        a rotation of *negative* 45 degrees along the Y axis.
+
+        Applying a rotation and then its reverse is, by design, intended to produce a value
+        equivalent to the original.
+
+        Computing the Orientation "reverse" is the quaternion _conjugate_, not the inverse.
+
+        This function is weakly typed with regard to coordinate frames. In theory, the resultant
+        value should be interpreted as being in a frame described by the original Orientation's
+        rotational transform in its own parent frame. If the original Orientation is the rotational
+        component of a rotation-only transform, then the resultant orientation is in the target
+        frame of that transform.
+        """
+        arr: NpArray = transforms3d.quaternions.qconjugate(self.as_tuple())
+        return Orientation.from_values(arr)
