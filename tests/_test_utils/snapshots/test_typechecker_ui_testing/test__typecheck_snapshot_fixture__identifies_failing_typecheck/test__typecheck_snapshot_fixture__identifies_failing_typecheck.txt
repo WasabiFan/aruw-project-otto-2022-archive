@@ -1,0 +1,4 @@
+snippet.py
+  snippet.py:2:9 - error: Operator "+" not supported for types "Literal[5]" and "Literal['notanint']"
+    Operator "+" not supported for types "Literal[5]" and "Literal['notanint']" (reportGeneralTypeIssues)
+  snippet.py:2:1 - error: Type of "value" is unknown (reportUnknownVariableType)

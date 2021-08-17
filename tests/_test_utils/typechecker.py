@@ -5,22 +5,11 @@ Can be used for testing the behavior of type-annotated interfaces. See test_type
 example tests and type_ui_testing_fixture.py for a pytest-specific convenience wrapper.
 """
 
-import os
-import os.path
 import re
 import subprocess
 import textwrap
 from dataclasses import dataclass
 from tempfile import NamedTemporaryFile
-
-import pytest
-
-PROJECT_DEFAULT_PYRIGHT_CONFIG = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "../../pyproject.toml")
-)
-
-# function decorator alias for a "ui_test" marker
-ui_test = pytest.mark.ui_test
 
 
 @dataclass

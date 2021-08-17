@@ -1,7 +1,8 @@
 import pytest
 from pytest_snapshot.plugin import Snapshot  # type: ignore
 
-from tests._test_utils.typechecker import PROJECT_DEFAULT_PYRIGHT_CONFIG, TypecheckContext, ui_test
+from tests._test_utils.typechecker import TypecheckContext
+from tests._test_utils.typechecker_ui_testing import PROJECT_DEFAULT_PYRIGHT_CONFIG, ui_test
 
 
 @ui_test
