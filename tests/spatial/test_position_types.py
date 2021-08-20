@@ -53,6 +53,19 @@ def test__init__infers_selected_frame(typecheck_snapshot: TypecheckSnapshotFixtu
 
 
 @ui_test
+def test__init__unknown_generic_in_variable_fails_typecheck(
+    typecheck_snapshot: TypecheckSnapshotFixture,
+):
+    """Our Pyright config should disallow variables with unknown types."""
+    typecheck_snapshot.assert_failing_typecheck(
+        """
+        from project_otto.spatial import Position
+        val = Position(1, 2, 3)
+        """
+    )
+
+
+@ui_test
 def test__from_values__infers_selected_frame(typecheck_snapshot: TypecheckSnapshotFixture):
     typecheck_snapshot.assert_passing_typecheck(
         """

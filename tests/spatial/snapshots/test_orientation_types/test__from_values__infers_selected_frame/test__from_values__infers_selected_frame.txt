@@ -1,0 +1,2 @@
+snippet.py
+  snippet.py:7:17 - info: Type of "Orientation.from_values((1, 2, 3, 4), F)" is "Orientation[F]"
