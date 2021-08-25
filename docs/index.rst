@@ -6,8 +6,7 @@ Welcome to project-otto's documentation!
    :caption: Contents:
    :glob:
 
-   api/*
-
+   api
 
 Indices and tables
 ==================
