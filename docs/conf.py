@@ -26,3 +26,8 @@ autodoc_default_options = {
     "members": True,
     "show-inheritance": True,
 }
+
+
+# https://stackoverflow.com/questions/23211695/modifying-content-width-of-the-sphinx-theme-read-the-docs
+def setup(app):  # type: ignore
+    app.add_css_file("theme.css")  # type: ignore
