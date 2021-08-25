@@ -60,6 +60,9 @@ flake8-docstrings = ["-*"]
 [tool.flakehell.exceptions."tasks.py"]
 flake8-docstrings = ["-*"]
 
+[tool.flakehell.exceptions."docs/conf.py"]
+flake8-docstrings = ["-*"]
+
 [tool.isort]
 skip = [".venv", ".cache", ".git", ".pytest_cache"]
 profile = "black"
@@ -77,6 +80,8 @@ lint = "tasks:lint"
 format = "tasks:format"
 typecheck = "tasks:typecheck"
 relock = "tasks:relock"
+gen-docs = "tasks:gen_docs"
+serve-docs = "tasks:serve_docs"
 
 [tool.pyright]
 exclude = [

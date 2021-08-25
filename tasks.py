@@ -52,3 +52,20 @@ def typecheck():
 
 def relock():
     _command(["poetry", "lock", "--no-update"])
+
+
+def gen_docs():
+    source_dir = "docs/"
+    build_dir = "docs/_build/"
+    _command(
+        [
+            "sphinx-build",
+            *["-M", "html"],
+            source_dir,
+            build_dir,
+        ]
+    )
+
+
+def serve_docs():
+    _command(["python", "-m", "http.server", "--directory", "docs/_build/html/"])
