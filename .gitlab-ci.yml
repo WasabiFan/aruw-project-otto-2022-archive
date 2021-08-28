@@ -17,7 +17,9 @@ default:
 
 test:
   <<: *install-deps
-  script: poetry run test
+  script:
+    - poetry run test
+    - poetry run ui-test
 
 lint:
   <<: *install-deps

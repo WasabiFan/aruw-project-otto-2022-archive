@@ -24,7 +24,15 @@ def _command(command: Union[List[str], str], shell: bool = False):
 
 
 def test():
-    _command(["pytest"])
+    _command(["pytest", "-m", "not ui_test"])
+
+
+def ui_test():
+    _command(["pytest", "-m", "ui_test"])
+
+
+def update_snapshots():
+    _command(["pytest", "--snapshot-update"])
 
 
 def lint():
