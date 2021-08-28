@@ -1,0 +1,4 @@
+snippet.py
+  snippet.py:11:12 - error: Expression of type "Orientation[F1]" cannot be assigned to return type "Orientation[F2]"
+    TypeVar "InFrame@Orientation" is invariant
+      "F1" is incompatible with "F2" (reportGeneralTypeIssues)

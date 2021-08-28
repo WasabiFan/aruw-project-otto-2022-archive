@@ -1,0 +1,4 @@
+snippet.py
+  snippet.py:11:12 - error: Expression of type "Vector[F1]" cannot be assigned to return type "Vector[F2]"
+    TypeVar "InFrame@Vector" is invariant
+      "F1" is incompatible with "F2" (reportGeneralTypeIssues)

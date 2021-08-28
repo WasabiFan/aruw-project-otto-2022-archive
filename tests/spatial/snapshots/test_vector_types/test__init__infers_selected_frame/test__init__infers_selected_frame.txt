@@ -1,0 +1,2 @@
+snippet.py
+  snippet.py:7:17 - info: Type of "Vector(1, 2, 3, F)" is "Vector[F]"
