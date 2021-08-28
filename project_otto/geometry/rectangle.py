@@ -9,7 +9,9 @@ T = TypeVar("T", int, float)
 
 @dataclass
 class Rectangle(Generic[T]):
-    """A 2D rectangle, represented as the top-left (x0, y0) and bottom-right (x1, y1) points."""
+    """
+    A 2D rectangle, represented as the top-left ``(x0, y0)`` and bottom-right ``(x1, y1)`` points.
+    """
 
     x0: T
     y0: T

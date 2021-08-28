@@ -55,6 +55,7 @@ pep8-naming = ["+*"]
     "+*",
     "-D402", # disable "First line should not be the function's "signature"": good signatures document as well as any hundred-char docstring
     "-D401", # disable "First line should be in imperative mood; try rephrasing": broken for properties, see https://github.com/PyCQA/pydocstyle/issues/531
+    "-D200", # disable "One-line docstring should fit on one line with quotes": does not understand line length limitation
 ]
 
 [tool.flakehell.exceptions."tests/"]

@@ -22,9 +22,9 @@ class Orientation(Generic[InFrame]):
 
     Equivalently, represents a rotation relative to the parent frame.
 
-    Quaternions are defined as a (w, x, y, z) tuple. The internal representation is always kept in
-    normalized form, and thus constructing an Orientation object may alter the component values in
-    order to ensure the result is a unit quaternion.
+    Quaternions are defined as a ``(w, x, y, z)`` tuple. The internal representation is always kept
+    in normalized form, and thus constructing an Orientation object may alter the component values
+    in order to ensure the result is a unit quaternion.
     """
 
     w: float
@@ -49,7 +49,7 @@ class Orientation(Generic[InFrame]):
 
         Given values object should be a four-element tuple, list, numpy array, or other iterable
         collection. Provided values are assumed describe a quaternion and are interpreted in the
-        order (w, x, y, z).
+        order ``(w, x, y, z)``.
         """
         if len(values) != 4:
             raise ValueError(
@@ -62,7 +62,7 @@ class Orientation(Generic[InFrame]):
 
     def as_tuple(self) -> Tuple[float, float, float, float]:
         """
-        Return the represented quaternion as a tuple of the form (w, x, y, z).
+        Return the represented quaternion as a tuple of the form ``(w, x, y, z)``.
 
         This function should be avoided when possible, as it loses frame-correctness guarantees. If
         possible, perform operations via a Transform such that they retain the associated reference
@@ -95,7 +95,7 @@ class Orientation(Generic[InFrame]):
         Applying a rotation and then its reverse is, by design, intended to produce a value
         equivalent to the original.
 
-        Computing the Orientation "reverse" is the quaternion _conjugate_, not the inverse.
+        Computing the Orientation "reverse" is the quaternion *conjugate*, not the inverse.
 
         This function is weakly typed with regard to coordinate frames. In theory, the resultant
         value should be interpreted as being in a frame described by the original Orientation's

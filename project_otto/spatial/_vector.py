@@ -11,10 +11,10 @@ class Vector(Generic[InFrame]):
     """
     Represents a three-dimensional non-positional quantity in some specified reference frame.
 
-    Vectors are similar to Positions in structure; they are equivalent to a three-tuple (x, y, z).
-    However, when a transform between spatial reference frames is applied, a Vector's overall
-    magnitude is unaffected; only its directionality changes. The magnitude of a Vector is assumed
-    to be unrelated to physical distances.
+    Vectors are similar to Positions in structure; they are equivalent to a three-tuple
+    ``(x, y, z)``. However, when a transform between spatial reference frames is applied, a Vector's
+    overall magnitude is unaffected; only its directionality changes. The magnitude of a Vector is
+    assumed to be unrelated to physical distances.
 
     Vectors are intended to represent measurements such as 3D velocities or accelerations.
 
@@ -32,7 +32,7 @@ class Vector(Generic[InFrame]):
 
     def as_tuple(self) -> Tuple[float, float, float]:
         """
-        Return the represented vector as a tuple of the form (x, y, z).
+        Return the represented vector as a tuple of the form ``(x, y, z)``.
 
         This function should be avoided when possible, as it loses frame-correctness guarantees. If
         possible, perform operations via a Transform such that they retain the associated reference
@@ -50,7 +50,7 @@ class Vector(Generic[InFrame]):
         Construct a Vector from the passed collection of float "values".
 
         Given values object should be a three-element tuple, list, numpy array, or other iterable
-        collection. Provided values are interpreted in the order (x, y, z).
+        collection. Provided values are interpreted in the order ``(x, y, z)``.
         """
         if len(values) != 3:
             raise ValueError(

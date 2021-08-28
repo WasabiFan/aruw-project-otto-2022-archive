@@ -11,7 +11,7 @@ class Position(Generic[InFrame]):
     """
     Represents a point in 3D space.
 
-    Points are described by a three-tuple (x, y, z).
+    Points are described by a three-tuple ``(x, y, z)``.
 
     A point exists in some chosen reference frame. See the documentation for the overall
     "spatial" module for more information.
@@ -27,7 +27,7 @@ class Position(Generic[InFrame]):
 
     def as_tuple(self) -> Tuple[float, float, float]:
         """
-        Return the represented position as a tuple of the form (x, y, z).
+        Return the represented position as a tuple of the form ``(x, y, z)``.
 
         This function should be avoided when possible, as it loses frame-correctness guarantees. If
         possible, perform operations via a Transform such that they retain the associated reference
@@ -47,7 +47,7 @@ class Position(Generic[InFrame]):
         Construct a Position from the passed collection of float "values".
 
         Given values object should be a three-element tuple, list, numpy array, or other iterable
-        collection. Provided values are interpreted in the order (x, y, z).
+        collection. Provided values are interpreted in the order ``(x, y, z)``.
         """
         if len(values) != 3:
             raise ValueError(
