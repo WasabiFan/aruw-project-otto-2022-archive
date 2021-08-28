@@ -15,6 +15,7 @@ author = "Advanced Robotics at the University of Washington"
 extensions = [
     "sphinx.ext.autodoc",
     "sphinx_autodoc_typehints",
+    "myst_parser",
 ]
 
 templates_path = ["_templates"]
