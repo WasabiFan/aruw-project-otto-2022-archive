@@ -14,6 +14,7 @@ author = "Advanced Robotics at the University of Washington"
 
 extensions = [
     "sphinx.ext.autodoc",
+    "sphinx_autodoc_typehints",
 ]
 
 templates_path = ["_templates"]
@@ -26,6 +27,9 @@ autodoc_default_options = {
     "members": True,
     "show-inheritance": True,
 }
+
+# sphinx-autodoc-typehints options
+always_document_param_types = True
 
 
 # https://stackoverflow.com/questions/23211695/modifying-content-width-of-the-sphinx-theme-read-the-docs
