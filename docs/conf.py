@@ -27,6 +27,8 @@ autodoc_default_options = {
     "members": True,
     "show-inheritance": True,
 }
+# Note: use autodoc_type_aliases for FloatPoint, FloatRectangle, etc. if they appear unclear in docs
+
 
 # sphinx-autodoc-typehints options
 always_document_param_types = True
