@@ -49,17 +49,23 @@ If this is not the selected environment, click the status bar item and select th
 
 ### Important commands
 
-- Source code checks
-    - `poetry run test`: run unit tests
-    - `poetry run ui-test`: run typing "user interface" tests (requires Pyright)
-    - `poetry run update-snapshots`: updates the snapshots captured by "snapshot tests"
-      - This is only necessary if snapshot tests are failing.
-    - `poetry run lint`: run all linter steps
-    - `poetry run format`: run auto-formatters
-    - `poetry run typecheck`: check code for type correctness
+- Correctness checks
+  - `poetry run test`: run unit tests
+  - `poetry run ui-test`: run typing "user interface" tests (requires Pyright)
+  - `poetry run update-snapshots`: updates the snapshots captured by "snapshot tests"
+    - This is only necessary if snapshot tests are failing (including new tests added).
+  - `poetry run typecheck`: check code for type correctness
+- Policy checks
+  - `poetry run lint`: run all linter steps
+  - `poetry run format`: run auto-formatters
 - Dependency management
-    - `poetry add`: add and install package dependency
-    - `poetry update`: update dependencies
-    - `poetry run relock`: ensure lockfile is up-to-date (alias for `poetry lock --no-update`)
-    - `poetry install`: install all required dependencies
-      - This should be run frequently, e.g. whenever you pull or switch branches.
+  - `poetry add <package_name>`: add and install package dependency
+  - `poetry update`: update dependencies
+  - `poetry run relock`: ensure lockfile is up-to-date (alias for `poetry lock --no-update`)
+  - `poetry install`: install all required dependencies
+    - This should be run frequently, e.g. whenever you pull or switch branches.
+- Documentation
+  - `poetry run gen-docs`: generate static documentation page in `docs/_build/html`
+  - `poetry run serve-docs`: serve the generated documentation locally at [`http://localhost:8000/`](http://localhost:8000/)
+  - `poetry run clean-docs`: delete generated documentation
+    - This is necessary to pick up changes to `theme.css` and other static files.

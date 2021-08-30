@@ -77,15 +77,20 @@ multi_line_output = 3
 line-length = 100
 
 [tool.poetry.scripts]
+# correctness taks
 test = "tasks:test"
 ui-test = "tasks:ui_test"
 update-snapshots = "tasks:update_snapshots"
+typecheck = "tasks:typecheck"
+# policy tasks
 lint = "tasks:lint"
 format = "tasks:format"
-typecheck = "tasks:typecheck"
-relock = "tasks:relock"
+# docs tasks
 gen-docs = "tasks:gen_docs"
 serve-docs = "tasks:serve_docs"
+clean-docs = "tasks:clean_docs"
+# misc util tasks
+relock = "tasks:relock"
 
 [tool.pyright]
 exclude = [

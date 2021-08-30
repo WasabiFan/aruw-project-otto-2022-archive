@@ -5,6 +5,7 @@ Any task added here must also be specified as a "script" in pyproject.toml.
 """
 
 import os
+import shutil
 import subprocess
 import sys
 from typing import List, Union
@@ -69,3 +70,7 @@ def gen_docs():
 
 def serve_docs():
     _command(["python", "-m", "http.server", "--directory", "docs/_build/html/"])
+
+
+def clean_docs():
+    shutil.rmtree("docs/_build/", ignore_errors=True)
