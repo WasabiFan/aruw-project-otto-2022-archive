@@ -28,3 +28,21 @@ lint:
 typecheck:
   <<: *install-deps
   script: poetry run typecheck
+
+docs:
+  <<: *install-deps
+
+  script:
+    - poetry run gen-docs
+    - mv docs/_build/html/ ./public
+
+  artifacts:
+    paths:
+      - public
+
+  environment:
+    name: Docs
+    url: "https://aruw.gitlab.io/-/vision/$CI_PROJECT_NAME/-/jobs/$CI_JOB_ID/artifacts/public/index.html"
+
+  variables:
+    PUBLIC_URL: "/-/vision/$CI_PROJECT_NAME/-/jobs/$CI_JOB_ID/artifacts/public"
