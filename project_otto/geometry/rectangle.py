@@ -11,6 +11,12 @@ T = TypeVar("T", int, float)
 class Rectangle(Generic[T]):
     """
     A 2D rectangle, represented as the top-left ``(x0, y0)`` and bottom-right ``(x1, y1)`` points.
+
+    Args:
+        x0: The X-coordinate of the top-left corner.
+        y0: The Y-coordinate of the top-left corner.
+        x1: The X-coordinate of the bottom-right corner.
+        y1: The Y-coordinate of the bottom-right corner.
     """
 
     x0: T
@@ -20,27 +26,39 @@ class Rectangle(Generic[T]):
 
     @classmethod
     def from_point(cls, top_left: Point[T], width: T, height: T):
-        """Convert the provided top left vertex and width and height values to a rectangle."""
+        """
+        Creates a new Rectangle, described by the top-left point, width, and height.
+
+        Args:
+            top_left: A :class:`Point` defining the rectangle's top-left corner.
+            width: The rectangle's width.
+            height: The rectangle's height.
+        """
         return cls(top_left.x, top_left.y, top_left.x + width, top_left.y + height)
 
+    @property
     def center(self) -> Point[T]:
-        """Return a point corresponding to the center of the rectangle."""
+        """A point corresponding to the center of the rectangle."""
         return Point[T]((self.x0 + self.x1) / 2, (self.y0 + self.y1) / 2)
 
+    @property
     def top_left(self) -> Point[T]:
-        """Return a point corresponding to the top left vertex of the rectangle."""
+        """A point corresponding to the top left vertex of the rectangle."""
         return Point[T](self.x0, self.y0)
 
+    @property
     def bottom_right(self) -> Point[T]:
-        """Return a point corresponding to the bottom right vertex of the rectangle."""
+        """A point corresponding to the bottom right vertex of the rectangle."""
         return Point[T](self.x1, self.y1)
 
+    @property
     def width(self) -> T:
-        """Return the width of the rectangle."""
+        """The width of the rectangle."""
         return self.x1 - self.x0
 
+    @property
     def height(self) -> T:
-        """Return the height of the rectangle."""
+        """The height of the rectangle."""
         return self.y1 - self.y0
 
 

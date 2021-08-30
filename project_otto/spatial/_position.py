@@ -15,6 +15,15 @@ class Position(Generic[InFrame]):
 
     A point exists in some chosen reference frame. See the documentation for the overall
     "spatial" module for more information.
+
+    Args:
+        x: X-coordinate of this Position
+        y: Y-coordinate of this Position
+        z: Z-coordinate of this Position
+        in_frame: Optional reference frame (class type) in which this Position is specified.
+            Constrains the frame type inferred by the type checker. Works only for concrete frame
+            types (not generics). If you have a generic parameter for the frame, specify the frame
+            using bracket notation on the field's type.
     """
 
     x: float
@@ -27,11 +36,14 @@ class Position(Generic[InFrame]):
 
     def as_tuple(self) -> Tuple[float, float, float]:
         """
-        Return the represented position as a tuple of the form ``(x, y, z)``.
+        Extract the raw values associated with this Position.
 
         This function should be avoided when possible, as it loses frame-correctness guarantees. If
         possible, perform operations via a Transform such that they retain the associated reference
         frame of involved values.
+
+        Returns:
+            The represented position as a tuple of the form ``(x, y, z)``.
         """
         return (
             self.x,
@@ -46,8 +58,11 @@ class Position(Generic[InFrame]):
         """
         Construct a Position from the passed collection of float "values".
 
-        Given values object should be a three-element tuple, list, numpy array, or other iterable
-        collection. Provided values are interpreted in the order ``(x, y, z)``.
+        Args:
+            values: a three-element tuple, list, numpy array, or other iterable collection. Provided
+                values are interpreted in the order ``(x, y, z)``.
+            in_frame: An optional type hint (class type) to constrain the frame of the returned
+                Position.
         """
         if len(values) != 3:
             raise ValueError(

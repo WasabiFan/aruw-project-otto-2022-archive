@@ -25,6 +25,16 @@ class Orientation(Generic[InFrame]):
     Quaternions are defined as a ``(w, x, y, z)`` tuple. The internal representation is always kept
     in normalized form, and thus constructing an Orientation object may alter the component values
     in order to ensure the result is a unit quaternion.
+
+    Args:
+        w: *w* component of the quaternion representation of this Orientation.
+        x: *x* component of the quaternion representation of this Orientation.
+        y: *y* component of the quaternion representation of this Orientation.
+        z: *z* component of the quaternion representation of this Orientation.
+        in_frame: Optional reference frame (class type) in which this Orientation is specified.
+            Constrains the frame type inferred by the type checker. Works only for concrete frame
+            types (not generics). If you have a generic parameter for the frame, specify the frame
+            using bracket notation on the field's type.
     """
 
     w: float
@@ -47,9 +57,12 @@ class Orientation(Generic[InFrame]):
         """
         Construct an Orientation from the passed collection of float "values".
 
-        Given values object should be a four-element tuple, list, numpy array, or other iterable
-        collection. Provided values are assumed describe a quaternion and are interpreted in the
-        order ``(w, x, y, z)``.
+        Args:
+            values: a four-element tuple, list, numpy array, or other iterable collection. Provided
+                values are assumed describe a quaternion and are interpreted in the order
+                ``(w, x, y, z)``.
+            in_frame: An optional type hint (class type) to constrain the frame of the returned
+                Orientation.
         """
         if len(values) != 4:
             raise ValueError(
@@ -62,11 +75,14 @@ class Orientation(Generic[InFrame]):
 
     def as_tuple(self) -> Tuple[float, float, float, float]:
         """
-        Return the represented quaternion as a tuple of the form ``(w, x, y, z)``.
+        Extract the raw values associated with this Orientation's quaternion representation.
 
         This function should be avoided when possible, as it loses frame-correctness guarantees. If
         possible, perform operations via a Transform such that they retain the associated reference
         frame of involved values.
+
+        Returns:
+            The represented quaternion as a tuple of the form ``(w, x, y, z)``.
         """
         return (
             self.w,
@@ -102,6 +118,13 @@ class Orientation(Generic[InFrame]):
         rotational transform in its own parent frame. If the original Orientation is the rotational
         component of a rotation-only transform, then the resultant orientation is in the target
         frame of that transform.
+
+        Args:
+            in_frame: An optional type hint (class type) to constrain the frame of the returned
+                Orientation.
+
+        Returns:
+            An Orientation representing the opposite transform of "self".
         """
         arr: NpArray = transforms3d.quaternions.qconjugate(self.as_tuple())
         return Orientation.from_values(arr)

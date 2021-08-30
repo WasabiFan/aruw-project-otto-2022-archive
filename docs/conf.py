@@ -14,6 +14,7 @@ author = "Advanced Robotics at the University of Washington"
 
 extensions = [
     "sphinx.ext.autodoc",
+    "sphinx.ext.napoleon",
     "sphinx_autodoc_typehints",
     "myst_parser",
 ]
