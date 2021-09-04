@@ -8,6 +8,7 @@ Welcome to project-otto's documentation!
 
     api
     development
+    library_infrastructure
     roadmap
 
 Indices and tables
