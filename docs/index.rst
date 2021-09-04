@@ -2,11 +2,12 @@ Welcome to project-otto's documentation!
 ========================================
 
 .. toctree::
-   :maxdepth: 2
-   :caption: Contents:
-   :glob:
+    :maxdepth: 2
+    :caption: Contents:
+    :glob:
 
-   api
+    api
+    roadmap
 
 Indices and tables
 ==================
