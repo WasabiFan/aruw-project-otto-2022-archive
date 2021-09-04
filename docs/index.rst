@@ -7,6 +7,7 @@ Welcome to project-otto's documentation!
     :glob:
 
     api
+    development
     roadmap
 
 Indices and tables
