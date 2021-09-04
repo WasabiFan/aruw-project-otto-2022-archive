@@ -36,6 +36,10 @@ exclude = [
     "__pycache__",
     ".pytest_cache",
     ".vscode",
+    # flakehell defaults to linting code snippets in docs, but it doesn't handle all MyST features
+    # and we have few fully-defined code snippets.
+    "*.md",
+    "*.rst"
 ]
 format = "colored"
 # Note: line length is also specified in tasks.py and other tools below
