@@ -59,7 +59,7 @@ flake8-docstrings = ["-*"]
 flake8-docstrings = ["-*"]
 
 [tool.isort]
-skip = [".venv", ".cache"]
+skip = [".venv", ".cache", ".git", ".pytest_cache"]
 profile = "black"
 line_length = 100
 multi_line_output = 3
