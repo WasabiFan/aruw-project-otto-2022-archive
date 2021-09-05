@@ -72,7 +72,6 @@ test = "tasks:test"
 ui-test = "tasks:ui_test"
 update-snapshots = "tasks:update_snapshots"
 lint = "tasks:lint"
-lint-with-gitlab-report = "tasks:lint_with_gitlab_report"
 format = "tasks:format"
 typecheck = "tasks:typecheck"
 
