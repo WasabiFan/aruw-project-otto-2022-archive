@@ -1,4 +1,3 @@
-import pytest
 from pytest_snapshot.plugin import Snapshot  # type: ignore
 
 from tests._test_utils.typechecker import TypecheckContext
@@ -24,9 +23,7 @@ def test__check_snippet__identifies_passing_typecheck():
 
 
 @ui_test
-def test__check_snippet__identifies_failing_typecheck(
-    snapshot: Snapshot, request: pytest.FixtureRequest
-):
+def test__check_snippet__identifies_failing_typecheck(snapshot: Snapshot):
     # Given
     context = TypecheckContext(PROJECT_DEFAULT_PYRIGHT_CONFIG)
     code = """
@@ -40,11 +37,11 @@ def test__check_snippet__identifies_failing_typecheck(
 
     # Then
     assert not result.passed
-    snapshot.assert_match(result.output, f"{request.node.name}.txt")
+    snapshot.assert_match(result.output, "type_check.txt")
 
 
 @ui_test
-def test__check_snippet__imports_local_files(snapshot: Snapshot, request: pytest.FixtureRequest):
+def test__check_snippet__imports_local_files(snapshot: Snapshot):
     # Given
     context = TypecheckContext(PROJECT_DEFAULT_PYRIGHT_CONFIG)
     code = """
@@ -57,4 +54,4 @@ def test__check_snippet__imports_local_files(snapshot: Snapshot, request: pytest
 
     # Then
     assert result.passed
-    snapshot.assert_match(result.output, f"{request.node.name}.txt")
+    snapshot.assert_match(result.output, "type_check.txt")

@@ -10,7 +10,6 @@ import os.path
 from typing import Optional, Set
 
 import pytest
-from pytest import FixtureRequest
 from pytest_snapshot.plugin import Snapshot  # type: ignore
 
 from tests._test_utils.typechecker import TypecheckContext
@@ -24,12 +23,9 @@ ui_test = pytest.mark.ui_test
 
 
 class TypecheckSnapshotFixture:
-    def __init__(
-        self, snapshot_fixture: Snapshot, request_fixture: FixtureRequest, config_file_path: str
-    ):
+    def __init__(self, snapshot_fixture: Snapshot, config_file_path: str):
         self._context = TypecheckContext(config_file_path)
         self._snapshot_fixture = snapshot_fixture
-        self._request_fixture = request_fixture
 
         self._generated_snapshots: Set[str] = set()
 
@@ -37,7 +33,7 @@ class TypecheckSnapshotFixture:
         self, code_snippet: str, should_pass: bool, snapshot_id: Optional[int] = None
     ):
         suffix = f"_{snapshot_id}" if snapshot_id is not None else ""
-        snapshot_file_name = f"{self._request_fixture.node.name}{suffix}.txt"
+        snapshot_file_name = f"type_check{suffix}.txt"
 
         if snapshot_file_name in self._generated_snapshots:
             raise RuntimeError(
@@ -62,5 +58,5 @@ class TypecheckSnapshotFixture:
 
 
 @pytest.fixture
-def typecheck_snapshot(snapshot: Snapshot, request: FixtureRequest) -> TypecheckSnapshotFixture:
-    return TypecheckSnapshotFixture(snapshot, request, PROJECT_DEFAULT_PYRIGHT_CONFIG)
+def typecheck_snapshot(snapshot: Snapshot) -> TypecheckSnapshotFixture:
+    return TypecheckSnapshotFixture(snapshot, PROJECT_DEFAULT_PYRIGHT_CONFIG)
