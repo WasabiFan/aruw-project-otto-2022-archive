@@ -3,6 +3,7 @@ name = "project-otto"
 version = "0.1.0"
 description = "The new 2021-2022 auto-aim vision system."
 authors = ["Advanced Robotics at the University of Washington <robomstr@uw.edu>"]
+include = ["project_otto/py.typed"]
 
 [tool.poetry.dependencies]
 python = "^3.8"
