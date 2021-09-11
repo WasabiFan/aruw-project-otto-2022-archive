@@ -48,3 +48,7 @@ def typecheck():
     # shell=True because pyright installs as scripts "pyright.cmd" and "pyright.ps1" on Windows.
     # Passing through CMD will let it implicitly add the ".cmd".
     _command(["pyright"], shell=True)
+
+
+def relock():
+    _command(["poetry", "lock", "--no-update"])

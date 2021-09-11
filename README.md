@@ -60,6 +60,6 @@ If this is not the selected environment, click the status bar item and select th
 - Dependency management
     - `poetry add`: add and install package dependency
     - `poetry update`: update dependencies
-    - `poetry lock --no-update`: ensure lockfile is up-to-date
+    - `poetry run relock`: ensure lockfile is up-to-date (alias for `poetry lock --no-update`)
     - `poetry install`: install all required dependencies
       - This should be run frequently, e.g. whenever you pull or switch branches.

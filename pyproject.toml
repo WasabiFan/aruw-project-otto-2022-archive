@@ -75,6 +75,7 @@ update-snapshots = "tasks:update_snapshots"
 lint = "tasks:lint"
 format = "tasks:format"
 typecheck = "tasks:typecheck"
+relock = "tasks:relock"
 
 [tool.pyright]
 exclude = [
