@@ -29,7 +29,8 @@ typecheck:
   <<: *install-deps
   script: poetry run typecheck
 
-docs:
+# docs build
+pages:
   <<: *install-deps
 
   script:
