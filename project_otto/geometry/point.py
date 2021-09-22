@@ -7,7 +7,7 @@ T = TypeVar("T", int, float)
 
 @dataclass
 class Point(Generic[T]):
-    """A 2D Point, represented by coordinates (x, y)."""
+    """A 2D Point, represented by coordinates ``(x, y)``."""
 
     x: T
     y: T

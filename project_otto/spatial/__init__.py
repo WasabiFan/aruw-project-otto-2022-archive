@@ -1,12 +1,12 @@
 """
 A spatial data representation and transform library.
 
-Provides data types for positions, vectors, and orientations.
+Provides data types for positions, vectors, and orientations in 3D space.
 
 Every value is generic over the frame it's represented in. Transforms and other intra-frame
 operations enforce correct frames of reference for every value involved.
 
-Frames specific to Project Otto should _not_ be included in this module; see the top-level "frames"
+Frames specific to Project Otto should *not* be included in this module; see the top-level "frames"
 and "transform_providers" modules. "spatial" is designed to be application-agnostic.
 """
 

@@ -46,16 +46,16 @@ def test_rectangle_from_point():
     width = 800
     height = 600
     rectangle = Rectangle.from_point(point, width, height)
-    assert rectangle.top_left() == point
-    assert rectangle.height() == height
-    assert rectangle.width() == width
+    assert rectangle.top_left == point
+    assert rectangle.height == height
+    assert rectangle.width == width
 
 
 def test_rectangle_height():
     rectangle = Rectangle(3, 4, 8, 6)
-    assert rectangle.height() == 2
+    assert rectangle.height == 2
 
 
 def test_rectangle_width():
     rectangle = Rectangle(3, 4, 8, 6)
-    assert rectangle.width() == 5
+    assert rectangle.width == 5

@@ -1,7 +1,8 @@
 """
 Frame definitions specific to Project Otto.
 
-Example:
+Example::
+
     class CameraRelative(Frame):
         pass
 """

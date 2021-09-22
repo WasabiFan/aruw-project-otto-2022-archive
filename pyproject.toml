@@ -21,6 +21,10 @@ flake8-isort = "^4.0.0"
 flake8-black = "^0.2.3"
 flake8-bugbear = "^21.4.3"
 pytest-snapshot = "^0.6.1"
+Sphinx = "^4.1.2"
+sphinx-rtd-theme = "^0.5.2"
+sphinx-autodoc-typehints = "^1.12.0"
+myst-parser = "^0.15.2"
 
 [tool.flakehell]
 exclude = [
@@ -51,12 +55,16 @@ pep8-naming = ["+*"]
     "+*",
     "-D402", # disable "First line should not be the function's "signature"": good signatures document as well as any hundred-char docstring
     "-D401", # disable "First line should be in imperative mood; try rephrasing": broken for properties, see https://github.com/PyCQA/pydocstyle/issues/531
+    "-D200", # disable "One-line docstring should fit on one line with quotes": does not understand line length limitation
 ]
 
 [tool.flakehell.exceptions."tests/"]
 flake8-docstrings = ["-*"]
 
 [tool.flakehell.exceptions."tasks.py"]
+flake8-docstrings = ["-*"]
+
+[tool.flakehell.exceptions."docs/conf.py"]
 flake8-docstrings = ["-*"]
 
 [tool.isort]
@@ -69,12 +77,19 @@ multi_line_output = 3
 line-length = 100
 
 [tool.poetry.scripts]
+# correctness taks
 test = "tasks:test"
 ui-test = "tasks:ui_test"
 update-snapshots = "tasks:update_snapshots"
+typecheck = "tasks:typecheck"
+# policy tasks
 lint = "tasks:lint"
 format = "tasks:format"
-typecheck = "tasks:typecheck"
+# docs tasks
+gen-docs = "tasks:gen_docs"
+serve-docs = "tasks:serve_docs"
+clean-docs = "tasks:clean_docs"
+# misc util tasks
 relock = "tasks:relock"
 
 [tool.pyright]

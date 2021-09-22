@@ -11,15 +11,24 @@ class Vector(Generic[InFrame]):
     """
     Represents a three-dimensional non-positional quantity in some specified reference frame.
 
-    Vectors are similar to Positions in structure; they are equivalent to a three-tuple (x, y, z).
-    However, when a transform between spatial reference frames is applied, a Vector's overall
-    magnitude is unaffected; only its directionality changes. The magnitude of a Vector is assumed
-    to be unrelated to physical distances.
+    Vectors are similar to Positions in structure; they are equivalent to a three-tuple
+    ``(x, y, z)``. However, when a transform between spatial reference frames is applied, a Vector's
+    overall magnitude is unaffected; only its directionality changes. The magnitude of a Vector is
+    assumed to be unrelated to physical distances.
 
     Vectors are intended to represent measurements such as 3D velocities or accelerations.
 
     A vector exists in some chosen reference frame. See the documentation for the overall
     "spatial" module for more information.
+
+    Args:
+        x: X-coordinate of this Vector
+        y: Y-coordinate of this Vector
+        z: Z-coordinate of this Vector
+        in_frame: Optional reference frame (class type) in which this Position is specified.
+            Constrains the frame type inferred by the type checker. Works only for concrete frame
+            types (not generics). If you have a generic parameter for the frame, specify the frame
+            using bracket notation on the field's type.
     """
 
     x: float
@@ -32,11 +41,14 @@ class Vector(Generic[InFrame]):
 
     def as_tuple(self) -> Tuple[float, float, float]:
         """
-        Return the represented vector as a tuple of the form (x, y, z).
+        Extract the raw values associated with this Vector.
 
         This function should be avoided when possible, as it loses frame-correctness guarantees. If
         possible, perform operations via a Transform such that they retain the associated reference
         frame of involved values.
+
+        Returns:
+            Return the represented vector as a tuple of the form ``(x, y, z)``.
         """
         return (
             self.x,
@@ -49,8 +61,11 @@ class Vector(Generic[InFrame]):
         """
         Construct a Vector from the passed collection of float "values".
 
-        Given values object should be a three-element tuple, list, numpy array, or other iterable
-        collection. Provided values are interpreted in the order (x, y, z).
+        Args:
+            values: a three-element tuple, list, numpy array, or other iterable collection. Provided
+                values are interpreted in the order ``(x, y, z)``.
+            in_frame: An optional type hint (class type) to constrain the frame of the returned
+                Position.
         """
         if len(values) != 3:
             raise ValueError(
