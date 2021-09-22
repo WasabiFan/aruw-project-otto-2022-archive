@@ -30,7 +30,7 @@ typecheck:
   script: poetry run typecheck
 
 # docs build
-pages:
+docs:
   <<: *install-deps
 
   script:
@@ -47,3 +47,14 @@ pages:
 
   variables:
     PUBLIC_URL: "/-/vision/$CI_PROJECT_NAME/-/jobs/$CI_JOB_ID/artifacts/public"
+
+# docs deploy
+pages:
+  image: alpine
+  only: [ main ]
+  dependencies: [ docs ]
+  needs: [ docs ]
+  script: "true"
+  artifacts:
+    paths:
+      - public
