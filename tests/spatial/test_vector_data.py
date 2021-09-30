@@ -112,3 +112,43 @@ def test__from_values__raises_error_on_improper_length():
         str(exception.value)
         == "expected vector as a three-tuple (x, y, z), got object with length 4"
     )
+
+
+def test__mul__returns_correct_coordinates():
+    # Given
+    values = [-1.0, 0.0, 1.0]
+    scalar = 2
+
+    # When
+    vector = Vector.from_values(values, F)
+
+    # Then
+    result = vector * scalar
+    assert result == Vector(-2.0, 0.0, 2.0)
+
+
+def test__div__returns_correct_coordinates():
+    # Given
+    values = [-2.0, 0.0, 2.0]
+    divisor = 2
+
+    # When
+    vector = Vector.from_values(values, F)
+
+    # Then
+    result = vector / divisor
+    assert result == Vector(-1.0, 0.0, 1.0)
+
+
+def test__div__throws_on_divide_by_zero():
+    # Given
+    values = [-2.0, 0.0, 2.0]
+    divisor = 0
+
+    # When
+    vector = Vector.from_values(values, F)
+    with pytest.raises(Exception) as exception:
+        _ = vector / divisor
+
+    # Then
+    assert exception.type == ZeroDivisionError

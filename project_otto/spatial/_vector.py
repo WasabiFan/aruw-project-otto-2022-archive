@@ -74,3 +74,30 @@ class Vector(Generic[InFrame]):
 
         values_tuple = tuple(values)
         return Vector(values_tuple[0], values_tuple[1], values_tuple[2])
+
+    def __mul__(self, scalar: float) -> "Vector[InFrame]":
+        """
+        Returns the Vector given by element-wise multiplication.
+
+        Args:
+            scalar: the magnitude to scale this Vector by.
+        Returns:
+            The resulting Vector given by scalaing all 3 coordinates of this Vector by ''scalar``.
+
+        """
+        return Vector(self.x * scalar, self.y * scalar, self.z * scalar)
+
+    def __truediv__(self, divisor: float) -> "Vector[InFrame]":
+        """
+        Returns the Vector given by element-wise division.
+
+        Args:
+            divisor: the (non-zero) magnitude to divide all coordinates of this Vector by.
+        Returns:
+            The resulting Vector given by dividing all 3 coordinates of this Vector by ``divisor``.
+
+        """
+        if divisor == 0:
+            raise ZeroDivisionError()
+
+        return Vector(self.x / divisor, self.y / divisor, self.z / divisor)
