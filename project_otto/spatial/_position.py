@@ -2,6 +2,7 @@ from dataclasses import InitVar, dataclass
 from typing import Any, Collection, Generic, Tuple, Type, TypeVar
 
 from ._frame import Frame
+from ._vector import Vector
 
 InFrame = TypeVar("InFrame", bound="Frame")
 
@@ -72,3 +73,29 @@ class Position(Generic[InFrame]):
 
         values_tuple = tuple(values)
         return Position(values_tuple[0], values_tuple[1], values_tuple[2])
+
+    def __add__(self, vector: Vector[InFrame]) -> "Position[InFrame]":
+        """
+        Returns the Position given by adding a given Vector ``vector`` to this Position.
+
+        Args:
+            vector: the Vector to add to this position
+
+        Returns:
+            The resulting position of adding the Vector ``vector`` to this Position.
+
+        """
+        return Position(self.x + vector.x, self.y + vector.y, self.z + vector.z)
+
+    def __sub__(self, vector: Vector[InFrame]) -> "Position[InFrame]":
+        """
+        Returns the Position given by subtracting a given Vector from this Position.
+
+        Args:
+            vector: the Vector to subtracting from this position
+
+        Returns:
+            The resulting position of subtracting ``vector`` from this Position.
+
+        """
+        return Position(self.x - vector.x, self.y - vector.y, self.z - vector.z)

@@ -3,7 +3,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from project_otto.spatial import Frame, Position
+from project_otto.spatial import Frame, Position, Vector
 
 
 class F(Frame):
@@ -108,3 +108,31 @@ def test__from_values__raises_error_on_improper_length():
         str(exception.value)
         == "expected position as a three-tuple (x, y, z), got object with length 4"
     )
+
+
+def test__add__returns_correct_coordinates():
+    # Given
+    position_values = [1.0, 2.0, 3.0]
+    vector_values = [-1.0, 0.0, 1.0]
+
+    # When
+    position = Position.from_values(position_values, F)
+    vector = Vector.from_values(vector_values, F)
+
+    # Then
+    result = position + vector
+    assert result == Position(0.0, 2.0, 4.0)
+
+
+def test__subtract__returns_correct_coordinates():
+    # Given
+    position_values = [1.0, 2.0, 3.0]
+    vector_values = [-1.0, 0.0, 1.0]
+
+    # When
+    position = Position.from_values(position_values, F)
+    vector = Vector.from_values(vector_values, F)
+
+    # Then
+    result = position - vector
+    assert result == Position(2.0, 2.0, 2.0)
