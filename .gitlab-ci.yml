@@ -42,7 +42,7 @@ docs:
       - public
 
   environment:
-    name: Docs
+    name: $CI_COMMIT_REF_NAME Docs 
     url: "https://aruw.gitlab.io/-/vision/$CI_PROJECT_NAME/-/jobs/$CI_JOB_ID/artifacts/public/index.html"
 
   variables:
