@@ -35,6 +35,11 @@ autodoc_default_options = {
 # sphinx-autodoc-typehints options
 always_document_param_types = True
 
+myst_heading_anchors = 2
+myst_enable_extensions = [
+    "linkify",
+]
+
 
 # https://stackoverflow.com/questions/23211695/modifying-content-width-of-the-sphinx-theme-read-the-docs
 def setup(app):  # type: ignore

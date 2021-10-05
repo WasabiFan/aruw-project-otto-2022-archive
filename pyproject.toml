@@ -24,7 +24,7 @@ pytest-snapshot = "^0.6.1"
 Sphinx = "^4.1.2"
 sphinx-rtd-theme = "^0.5.2"
 sphinx-autodoc-typehints = "^1.12.0"
-myst-parser = "^0.15.2"
+myst-parser = { version = "^0.15.2", extras = ["linkify"] }
 
 [tool.flakehell]
 exclude = [
@@ -36,6 +36,10 @@ exclude = [
     "__pycache__",
     ".pytest_cache",
     ".vscode",
+    # flakehell defaults to linting code snippets in docs, but it doesn't handle all MyST features
+    # and we have few fully-defined code snippets.
+    "*.md",
+    "*.rst"
 ]
 format = "colored"
 # Note: line length is also specified in tasks.py and other tools below
