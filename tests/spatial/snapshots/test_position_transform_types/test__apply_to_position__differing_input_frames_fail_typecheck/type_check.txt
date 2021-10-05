@@ -1,0 +1,4 @@
+snippet.py
+  snippet.py:13:37 - error: Argument of type "Position[F1]" cannot be assigned to parameter "position" of type "Position[F2]" in function "apply_to_position"
+    TypeVar "InFrame@Position" is invariant
+      "F1" is incompatible with "F2" (reportGeneralTypeIssues)

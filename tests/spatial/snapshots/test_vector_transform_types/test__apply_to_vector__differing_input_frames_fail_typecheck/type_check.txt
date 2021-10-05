@@ -1,0 +1,4 @@
+snippet.py
+  snippet.py:13:35 - error: Argument of type "Vector[F1]" cannot be assigned to parameter "vector" of type "Vector[F2]" in function "apply_to_vector"
+    TypeVar "InFrame@Vector" is invariant
+      "F1" is incompatible with "F2" (reportGeneralTypeIssues)
