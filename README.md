@@ -18,9 +18,24 @@ which describes the key deliverables and goals for this project.
 
 Prerequisites:
 - [Python 3.8 or greater](https://www.python.org/downloads/)
-- [Poetry](https://python-poetry.org/docs/)
+  - Check the "Add to PATH" box in the Python installer 
+- [Poetry](https://python-poetry.org/docs/). In short:
+
+  For Linux, macOS or WSL, run:
+
+  ```bash
+  curl -sSL https://raw.githubusercontent.com/python-poetry/poetry/master/install-poetry.py | python -
+  ```
+
+  For Windows, open a PowerShell window and run:
+
+  ```powershell
+  (Invoke-WebRequest -Uri https://raw.githubusercontent.com/python-poetry/poetry/master/install-poetry.py -UseBasicParsing).Content | python -
+  ```
+- (recommended) [Node.js](https://nodejs.org/), for type-checking outside of your editor
+  - This is not strictly required for the main project, but good to have and required for
+    _project-otto-edu_.
 - (recommended) [Visual Studio Code](https://code.visualstudio.com/)
-- (optional) [Node.js](https://nodejs.org/), for type-checking outside of vscode
 
 ### Setup
 

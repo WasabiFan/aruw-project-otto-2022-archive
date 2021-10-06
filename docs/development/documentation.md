@@ -129,6 +129,6 @@ You can indent content on the line following the initial declaration for multi-l
 
 In Markdown (`.md` files), the syntax is:
 
-    ```{hint}
+    :::{hint}
     This is an example hint.
-    ```
+    :::

@@ -24,6 +24,7 @@ exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 
 html_theme = "sphinx_rtd_theme"
 html_static_path = ["_static"]
+html_theme_options = {"titles_only": True}
 
 autodoc_default_options = {
     "members": True,
@@ -38,6 +39,10 @@ always_document_param_types = True
 myst_heading_anchors = 2
 myst_enable_extensions = [
     "linkify",
+    "colon_fence",
+    "amsmath",
+    "dollarmath",
+    "deflist",
 ]
 
 
