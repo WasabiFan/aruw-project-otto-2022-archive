@@ -14,9 +14,15 @@ The overall system is detailed in the [Auto-aim system end-to-end specification]
 Note also the [roadmap overview](https://aruw.gitlab.io/vision/project-otto/roadmap.html),
 which describes the key deliverables and goals for this project.
 
+## Getting stared
+
+Start with the [linked resources and Project Otto Edu tutorial series](https://aruw.gitlab.io/vision/project-otto/getting_started.html#project-otto-edu).
+It will guide you through learning how to work with Project Otto.
+
 ## Development guide
 
-Prerequisites:
+### Prerequisites
+
 - [Python 3.8 or greater](https://www.python.org/downloads/)
   - Check the "Add to PATH" box in the Python installer 
 - [Poetry](https://python-poetry.org/docs/). In short:
@@ -37,21 +43,35 @@ Prerequisites:
     _project-otto-edu_.
 - (recommended) [Visual Studio Code](https://code.visualstudio.com/)
 
-### Setup
+### System setup
 
-Clone this repo.
-
-From the project directory, install local dependencies:
-
-```bash
-poetry install
-```
+Install the prerequisites above.
 
 If you have Node.js installed, you can also install Pyright, to enable type-checking from the
 terminal:
 
 ```bash
 npm install -g pyright
+```
+
+### Prepping this repo
+
+_Note: if starting on Project Otto Edu, you will be asked to follow these steps using the
+`project-otto-edu.git` repo instead._
+
+Set up your system as described above.
+
+Clone this repo:
+
+```
+git clone https://gitlab.com/aruw/vision/project-otto.git
+cd project-otto
+```
+
+Install local dependencies:
+
+```bash
+poetry install
 ```
 
 Now, open the folder in Visual Studio Code. When prompted in the lower right, accept installation
