@@ -87,6 +87,12 @@ class Vector(Generic[InFrame]):
         """
         return Vector(self.x * scalar, self.y * scalar, self.z * scalar)
 
+    def __rmul__(self, scalar: float) -> "Vector[InFrame]":
+        """
+        Commutative mirror of ``__add__``.
+        """
+        return self * scalar
+
     def __truediv__(self, divisor: float) -> "Vector[InFrame]":
         """
         Returns the Vector given by element-wise division.

@@ -114,25 +114,40 @@ def test__add__returns_correct_coordinates():
     # Given
     position_values = [1.0, 2.0, 3.0]
     vector_values = [-1.0, 0.0, 1.0]
-
-    # When
     position = Position.from_values(position_values, F)
     vector = Vector.from_values(vector_values, F)
 
-    # Then
+    # When
     result = position + vector
+
+    # Then
     assert result == Position(0.0, 2.0, 4.0)
+
+
+def test__add__commutative():
+    # Given
+    position_values = [1.0, 2.0, 3.0]
+    vector_values = [-1.0, 0.0, 1.0]
+    position = Position.from_values(position_values, F)
+    vector = Vector.from_values(vector_values, F)
+
+    # When
+    result1 = position + vector
+    result2 = vector + position
+
+    # Then
+    assert result1 == result2
 
 
 def test__subtract__returns_correct_coordinates():
     # Given
     position_values = [1.0, 2.0, 3.0]
     vector_values = [-1.0, 0.0, 1.0]
-
-    # When
     position = Position.from_values(position_values, F)
     vector = Vector.from_values(vector_values, F)
 
-    # Then
+    # When
     result = position - vector
+
+    # Then
     assert result == Position(2.0, 2.0, 2.0)

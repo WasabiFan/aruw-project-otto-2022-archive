@@ -87,6 +87,12 @@ class Position(Generic[InFrame]):
         """
         return Position(self.x + vector.x, self.y + vector.y, self.z + vector.z)
 
+    def __radd__(self, vector: Vector[InFrame]) -> "Position[InFrame]":
+        """
+        Commutative mirror of ``__add__``.
+        """
+        return self + vector
+
     def __sub__(self, vector: Vector[InFrame]) -> "Position[InFrame]":
         """
         Returns the Position given by subtracting a given Vector from this Position.
