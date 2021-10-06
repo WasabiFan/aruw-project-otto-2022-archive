@@ -8,6 +8,7 @@ Welcome to project-otto's documentation!
 
     api
     development
+    getting_started
     library_infrastructure
     roadmap
 

@@ -1,5 +1,5 @@
 Library infrastructure
-==========================
+======================
 
 Background information on the design, implementation and usage of project-internal APIs.
 

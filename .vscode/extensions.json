@@ -1,6 +1,7 @@
 {
     "recommendations": [
         "ms-python.vscode-pylance",
-        "bungcip.better-toml"
+        "bungcip.better-toml",
+        "executablebookproject.myst-highlight"
     ]
 }
