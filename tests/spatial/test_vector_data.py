@@ -118,25 +118,39 @@ def test__mul__returns_correct_coordinates():
     # Given
     values = [-1.0, 0.0, 1.0]
     scalar = 2
-
-    # When
     vector = Vector.from_values(values, F)
 
-    # Then
+    # When
     result = vector * scalar
+
+    # Then
     assert result == Vector(-2.0, 0.0, 2.0)
+
+
+def test__mul__commutative():
+    # Given
+    values = [-1.0, 0.0, 1.0]
+    scalar = 2
+    vector = Vector.from_values(values, F)
+
+    # When
+    result1 = vector * scalar
+    result2 = scalar * vector
+
+    # Then
+    assert result1 == result2
 
 
 def test__div__returns_correct_coordinates():
     # Given
     values = [-2.0, 0.0, 2.0]
+    vector = Vector.from_values(values, F)
     divisor = 2
 
     # When
-    vector = Vector.from_values(values, F)
+    result = vector / divisor
 
     # Then
-    result = vector / divisor
     assert result == Vector(-1.0, 0.0, 1.0)
 
 
