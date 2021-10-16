@@ -64,7 +64,7 @@ Set up your system as described above.
 Clone this repo:
 
 ```
-git clone https://gitlab.com/aruw/vision/project-otto.git
+git clone --recursive https://gitlab.com/aruw/vision/project-otto.git
 cd project-otto
 ```
 

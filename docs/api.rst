@@ -8,4 +8,6 @@ API documentation
 
    api/*
 
+Index of all Python modules: :ref:`modindex`
+
 .. automodule:: project_otto

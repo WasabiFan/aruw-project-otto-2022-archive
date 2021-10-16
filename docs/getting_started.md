@@ -6,6 +6,26 @@
 getting_started/*
 ```
 
+## Suggested approach
+
+There's a lot of documentation available on this site! You've come to the right place to get
+started. We recommend you approach this project as follows.
+
+1. Check out [](system_architecture) to get an idea of the system we're building. Read through those
+   two pages and get any questions addressed by other team members.
+2. Check out the learning resources linked below. You will want to get a passing familiarity with
+   Python, as well as learn a bit about the other tools and libraries we use.
+3. Read through [](development) to learn about our conventions, and [](library_infrastructure) for
+   our library code. Some of the "library infrastructure" topics may be overly advanced for an
+   introduction and can be skipped.
+4. Skim the [](roadmap) to get a sense of what we're doing and where we are headed.
+5. Check in with a team lead or other member to see what would be good to work on. At first, you'll
+   be doing a lot of learning, which will make progress slow. That's OK! The important thing is that
+   you're learning and interested. We encourage pair programming if you are up for it.
+6. Ask lots of questions! Don't hesitate to check in with others when you're stuck.
+
+## General resources
+
 To develop in this codebase, you will want a passing familiarity with Python and some of the tools
 we use. Check out [](/development/tools.md) for a quick overview and references for other resources.
 If you haven't previously worked with Python, we recommend taking some time to look over those or

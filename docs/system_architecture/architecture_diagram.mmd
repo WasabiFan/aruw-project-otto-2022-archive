@@ -1,0 +1,29 @@
+sequenceDiagram
+    participant physical as Physical sensors (wheel encoders and IMU) and turret pitch/yaw motors
+    participant mcb as MCB (controls code)
+    participant jetson as Jetson (vision code)
+    participant realsense as RealSense camera
+
+    loop Periodic update tick (500Hz)
+        physical ->> mcb: Sends raw sensor data
+        note over mcb: Computes odometry fusion and filtering
+        mcb ->> jetson: Sends updated odometry (position, turret orientation)
+    end
+
+    loop Every image frame (60Hz)
+        realsense ->> jetson: Sends image frame
+        note over jetson: Detects visible targets
+        note over jetson: Updates target tracking
+        note over jetson: Selects primary target (if new one requested)
+        jetson ->> mcb: Sends pos, vel, acc of primary target
+    end
+
+    loop Periodic update tick (500Hz)
+        note over mcb: Updates primary target state based on odometry
+        note over mcb: Computes aiming solution (ballistics)
+        mcb ->> physical: Sends target angles
+    end
+
+    loop Upon request from operator
+        mcb ->> jetson: Request switch target
+    end

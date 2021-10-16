@@ -96,6 +96,24 @@ If you do this correctly, running `poetry run gen-docs` should print no errors. 
 accidentally omitted from the "toctree", included twice, or otherwise malformed, the console output
 will tell you.
 
+### Embedding images and diagrams
+
+Images can be embedded as described [here](https://myst-parser.readthedocs.io/en/latest/syntax/optional.html#images)
+in Markdown documents.
+
+In short, use the following syntax for Markdown documents:
+
+```
+:::{image} /assets/system_architecture/soldier_sensor_overview.png
+  :height: 400px
+:::
+```
+
+Images, videos and other non-text media should be put in the `/docs/assets` folder. This folder is
+a "git submodule", and as such you must commit the media within the `assets` repo separately from
+the parent `project-otto` repo. Media is stored in this separate repository so to avoid polluting
+our source code repository's history.
+
 ## Handy formatting tricks
 
 ### "Admonitions"
