@@ -4,17 +4,15 @@ Welcome to project-otto's documentation!
 .. toctree::
     :maxdepth: 2
     :caption: Contents:
-    :glob:
 
-    api
-    development
     getting_started
-    library_infrastructure
+    system_architecture
     roadmap
+    development
+    api
+    library_infrastructure
 
-Indices and tables
-==================
+Where do I start?
+-----------------
 
-* :ref:`genindex`
-* :ref:`modindex`
-* :ref:`search`
+See :doc:`getting_started`.

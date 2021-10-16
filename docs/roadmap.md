@@ -1,8 +1,9 @@
 # Implementation roadmap
 
 The overall system is documented in the [2022 Auto-aim system end-to-end spec](https://docs.google.com/document/d/1jRb1YU15V5PbGqzYq_I7KQOBejH-WdekICkbGLt-rdM/edit).
+Review a summary of this design on the [](system_architecture) page.
 
-That document will be kept up-to-date as design changes are made.
+Those documents will be kept up-to-date as design changes are made.
 
 To prioritize implementation, we will be building the system in two stages: a "Minimum Viable Product" (MVP) and "Version 1" (V1).
 

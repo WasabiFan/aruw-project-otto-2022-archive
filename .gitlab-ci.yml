@@ -47,6 +47,7 @@ docs:
 
   variables:
     PUBLIC_URL: "/-/vision/$CI_PROJECT_NAME/-/jobs/$CI_JOB_ID/artifacts/public"
+    GIT_SUBMODULE_STRATEGY: recursive
 
 # docs deploy
 pages:
