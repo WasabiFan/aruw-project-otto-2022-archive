@@ -59,3 +59,15 @@ def test_rectangle_height():
 def test_rectangle_width():
     rectangle = Rectangle(3, 4, 8, 6)
     assert rectangle.width == 5
+
+
+def test__int_rectangle_center():
+    rectangle = Rectangle(3, 4, 8, 6)
+    correct = Point(5.5, 5.0)
+    assert rectangle.center == correct
+
+
+def test__float_rectangle_center():
+    rectangle = Rectangle(3.0, 4.0, 8.0, 6.0)
+    correct = Point(5.5, 5.0)
+    assert rectangle.center == correct

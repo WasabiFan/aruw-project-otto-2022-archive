@@ -37,9 +37,9 @@ class Rectangle(Generic[T]):
         return cls(top_left.x, top_left.y, top_left.x + width, top_left.y + height)
 
     @property
-    def center(self) -> Point[T]:
+    def center(self) -> Point[float]:
         """A point corresponding to the center of the rectangle."""
-        return Point[T]((self.x0 + self.x1) / 2, (self.y0 + self.y1) / 2)
+        return Point[float]((self.x0 + self.x1) / 2, (self.y0 + self.y1) / 2)
 
     @property
     def top_left(self) -> Point[T]:
