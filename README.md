@@ -48,10 +48,10 @@ It will guide you through learning how to work with Project Otto.
 Install the prerequisites above.
 
 If you have Node.js installed, you can also install Pyright, to enable type-checking from the
-terminal:
+terminal. From the repository root dir:
 
 ```bash
-npm install -g pyright
+npm install
 ```
 
 ### Prepping this repo
@@ -90,11 +90,14 @@ If this is not the selected environment, click the status bar item and select th
   - `poetry run test`: run unit tests
   - `poetry run ui-test`: run typing "user interface" tests (requires Pyright)
   - `poetry run update-snapshots`: updates the snapshots captured by "snapshot tests"
-    - This is only necessary if snapshot tests are failing (including new tests added).
-  - `poetry run typecheck`: check code for type correctness
+    - This is only necessary if snapshot tests are failing (including new tests added). (requires Pyright)
+  - `poetry run typecheck`: check code for type correctness (requires Pyright)
 - Policy checks
   - `poetry run lint`: run all linter steps
   - `poetry run format`: run auto-formatters
+- Combined checks
+  - `poetry run check`: runs lint, typecheck, test, and ui-test (requires Pyright)
+    - Passing this is a requirement prior to submitting a merge request.
 - Dependency management
   - `poetry add <package_name>`: add and install package dependency
   - `poetry update`: update dependencies

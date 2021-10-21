@@ -6,14 +6,16 @@ cache:
   paths:
     - .cache/pip
     - .venv
+    - node_modules
 
 default:
-  image: aruw/project-otto-ci:2021-08-13.1
+  image: aruw/project-otto-ci:2021-10-20.1
 
 .install-deps-template: &install-deps
   before_script:
     - poetry config virtualenvs.in-project true
     - poetry install -vv
+    - npm install
 
 test:
   <<: *install-deps

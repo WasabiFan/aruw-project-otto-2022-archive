@@ -51,8 +51,8 @@ def func(param: str, other_param: List[Foo]) -> Dict[int, Foo]:
 
 If you have the Pylance extension installed in vscode, it will show you type errors for you.
 
-You can also run Pyright from the command-line, so long as you have it installed
-(`npm install -g pyright`):
+You can also run Pyright from the command-line, so long as you have it installed.
+You can also run Pyright from the command-line, so long as you have it installed (run `npm install` to install):
 
 ```
 poetry run typecheck
