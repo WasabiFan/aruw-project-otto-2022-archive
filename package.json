@@ -1,0 +1,7 @@
+{
+    "name": "project_otto",
+    "version": "1.0.0",
+    "dependencies": {
+        "pyright": "=1.1.180"
+    }
+}

@@ -10,5 +10,3 @@ RUN curl -sL https://deb.nodesource.com/setup_14.x | bash - \
 
 RUN curl -sSL https://raw.githubusercontent.com/python-poetry/poetry/master/install-poetry.py | python3 - --version 1.1.7
 ENV PATH /root/.local/bin:$PATH
-
-RUN npm install -g pyright

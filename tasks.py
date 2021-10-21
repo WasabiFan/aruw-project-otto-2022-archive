@@ -14,11 +14,11 @@ repo_root = os.path.dirname(__file__)
 
 
 def _command(command: Union[List[str], str], shell: bool = False):
-    command_exit_code = subprocess.call(
-        command,
-        cwd=repo_root,
-        shell=shell,
+    custom_env = os.environ.copy()
+    custom_env["PATH"] = (
+        os.path.join(repo_root, "node_modules/.bin") + os.pathsep + custom_env["PATH"]
     )
+    command_exit_code = subprocess.call(command, cwd=repo_root, shell=shell, env=custom_env)
 
     if command_exit_code != 0:
         sys.exit(command_exit_code)
@@ -43,6 +43,13 @@ def lint():
 def format():
     _command(["black", "."])
     _command(["isort", "."])
+
+
+def check():
+    typecheck()
+    lint()
+    test()
+    ui_test()
 
 
 def typecheck():

@@ -41,7 +41,8 @@ exclude = [
     # flakehell defaults to linting code snippets in docs, but it doesn't handle all MyST features
     # and we have few fully-defined code snippets.
     "*.md",
-    "*.rst"
+    "*.rst",
+    "node_modules",
 ]
 format = "colored"
 # Note: line length is also specified in tasks.py and other tools below
@@ -75,7 +76,7 @@ flake8-docstrings = ["-*"]
 flake8-docstrings = ["-*"]
 
 [tool.isort]
-skip = [".venv", ".cache", ".git", ".pytest_cache"]
+skip = [".venv", ".cache", ".git", ".pytest_cache", "node_modules"]
 profile = "black"
 line_length = 100
 multi_line_output = 3
@@ -84,7 +85,7 @@ multi_line_output = 3
 line-length = 100
 
 [tool.poetry.scripts]
-# correctness taks
+# correctness tasks
 test = "tasks:test"
 ui-test = "tasks:ui_test"
 update-snapshots = "tasks:update_snapshots"
@@ -98,10 +99,12 @@ serve-docs = "tasks:serve_docs"
 clean-docs = "tasks:clean_docs"
 # misc util tasks
 relock = "tasks:relock"
+check = "tasks:check"
 
 [tool.pyright]
 exclude = [
     ".venv",
+    "node_modules",
 ]
 pythonVersion = "3.8"
 typeCheckingMode  = "strict"
