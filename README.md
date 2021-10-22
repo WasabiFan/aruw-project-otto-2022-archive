@@ -23,7 +23,7 @@ It will guide you through learning how to work with Project Otto.
 
 ### Prerequisites
 
-- [Python 3.8 or greater](https://www.python.org/downloads/)
+- [Python 3.8 (not greater)](https://www.python.org/downloads/)
   - Check the "Add to PATH" box in the Python installer 
 - [Poetry](https://python-poetry.org/docs/). In short:
 
