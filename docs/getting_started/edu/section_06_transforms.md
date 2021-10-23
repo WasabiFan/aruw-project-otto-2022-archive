@@ -104,3 +104,5 @@ You will also need to fill in the type of the second parameter and the return ty
   frame system.
 - The [API docs](/api.rst) will be important to see how you can operate on `Position` values. You
   will need to use the `x`, `y` and `z` properties, as well as the `Position` constructor.
+- Using a `Transform` means calling its `apply_to_position` or `apply_to_vector` functions. They
+  take in a value in the source frame and translate it to the target frame.
