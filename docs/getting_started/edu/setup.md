@@ -34,7 +34,7 @@ Create and switch to a branch named of the form `tutorial/FirstL`, where "FirstL
 and last initial, like this:
 
 ```bash
-git switch -c feature/FirstL
+git switch -c tutorial/FirstL
 ```
 
 In "real" repos, we'd typically use a slightly different convention, but here we'll use a simple
