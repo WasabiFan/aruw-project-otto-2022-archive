@@ -38,9 +38,8 @@ It will guide you through learning how to work with Project Otto.
   ```powershell
   (Invoke-WebRequest -Uri https://raw.githubusercontent.com/python-poetry/poetry/master/install-poetry.py -UseBasicParsing).Content | python -
   ```
-- (recommended) [Node.js](https://nodejs.org/), for type-checking outside of your editor
-  - This is not strictly required for the main project, but good to have and required for
-    _project-otto-edu_.
+- [Node.js](https://nodejs.org/), for type-checking outside of your editor.
+  - If you're on Ubuntu, download via [NVM](https://github.com/nvm-sh/nvm)
 - (recommended) [Visual Studio Code](https://code.visualstudio.com/)
 
 ### System setup
