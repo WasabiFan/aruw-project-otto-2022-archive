@@ -1,0 +1,3 @@
+snippet.py
+  snippet.py:11:12 - error: Expression of type "A" cannot be assigned to return type "B"
+    "A" is incompatible with "B" (reportGeneralTypeIssues)
