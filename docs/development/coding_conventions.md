@@ -1,5 +1,9 @@
 # Coding conventions
 
+## Workflow
+
+- Name feature branches `FirstL/#XXX/brief-description`. If pair programming, feel free to pick someone's name or include both names.
+
 ## Application code
 
 Most of our conventions are enforced by our linter and other automated tooling. However, the
