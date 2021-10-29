@@ -1,0 +1,4 @@
+snippet.py
+  snippet.py:13:12 - error: Operator "-" not supported for types "A" and "B"
+    Operator "-" not supported for types "A" and "B" (reportGeneralTypeIssues)
+  snippet.py:13:12 - error: Return type is unknown (reportUnknownVariableType)

@@ -1,0 +1,3 @@
+snippet.py
+  snippet.py:3:1 - error: Type of "val" is partially unknown
+    Type of "val" is "Timestamp[Unknown]" (reportUnknownVariableType)
