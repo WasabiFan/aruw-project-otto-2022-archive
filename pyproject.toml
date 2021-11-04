@@ -54,7 +54,8 @@ extended_default_ignore = []
 pyflakes = ["+*"]
 pycodestyle = [
     "+*",
-    "-W503" # disable "line break before binary operator": no longer part of PEP8
+    "-W503", # disable "line break before binary operator": no longer part of PEP8
+    "-E203", # disable "whitespace before ':'": conflicts with PEP8
 ]
 pep8-naming = ["+*"]
 "flake8-*" = ["+*"]
