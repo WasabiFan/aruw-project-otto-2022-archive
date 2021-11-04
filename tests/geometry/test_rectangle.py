@@ -1,3 +1,5 @@
+import pytest
+
 from project_otto.geometry import Point, Rectangle
 
 
@@ -59,6 +61,24 @@ def test_rectangle_height():
 def test_rectangle_width():
     rectangle = Rectangle(3, 4, 8, 6)
     assert rectangle.width == 5
+
+
+def test__init__flipped_x_throws():
+    # When
+    with pytest.raises(ValueError) as exception:
+        _ = Rectangle(8, 4, 3, 6)
+
+    # Then
+    assert str(exception.value) == "Expected x0 < x1, got x0 = 8, x1 = 3"
+
+
+def test__init__flipped_y_throws():
+    # When
+    with pytest.raises(ValueError) as exception:
+        _ = Rectangle(3, 6, 8, 4)
+
+    # Then
+    assert str(exception.value) == "Expected y0 < y1, got y0 = 6, y1 = 4"
 
 
 def test__int_rectangle_center():

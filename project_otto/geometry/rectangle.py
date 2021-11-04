@@ -24,6 +24,13 @@ class Rectangle(Generic[T]):
     x1: T
     y1: T
 
+    def __post_init__(self):
+        """post-init hook for the @dataclass's generated __init__ function."""
+        if self.x1 < self.x0:
+            raise ValueError(f"Expected x0 < x1, got x0 = {self.x0}, x1 = {self.x1}")
+        if self.y1 < self.y0:
+            raise ValueError(f"Expected y0 < y1, got y0 = {self.y0}, y1 = {self.y1}")
+
     @classmethod
     def from_point(cls, top_left: Point[T], width: T, height: T):
         """
