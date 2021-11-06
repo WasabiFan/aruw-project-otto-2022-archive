@@ -10,6 +10,7 @@ python = "^3.8"
 # transforms3d hasn't published a release since 2017, but is still intermittently maintained on GitHub
 transforms3d = { git = "https://github.com/matthew-brett/transforms3d.git" }
 numpy = "^1.21.1"
+pyserial = "^3.5"
 
 [tool.poetry.dev-dependencies]
 pytest = "^6.2.4"
