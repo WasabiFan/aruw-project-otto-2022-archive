@@ -15,5 +15,6 @@ Timestamps specific to Project Otto should *not* be included in this module; see
 
 from ._duration import Duration
 from ._timestamp import Timestamp
+from ._timestampbuffer import TimestampedHistoryBuffer
 
-__all__ = ["Duration", "Timestamp"]
+__all__ = ["Duration", "Timestamp", "TimestampedHistoryBuffer"]

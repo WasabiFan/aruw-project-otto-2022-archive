@@ -6,7 +6,7 @@ from ._duration import Duration
 TimeType = TypeVar("TimeType", bound="Timestamp[Any]")
 
 
-@dataclass
+@dataclass(frozen=True)
 class Timestamp(Generic[TimeType]):
     """
     Parameterized parent class representing a time stamp.
