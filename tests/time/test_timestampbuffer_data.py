@@ -63,10 +63,9 @@ def test__add__correct_values_no_overfill():
         b.add(T(i), D(i, str(i)))
         t.append(T(i))
     # When
-    length = len(b)
-    times = list(iter(b))
+    times = b.apply(lambda t: t)
     # Then
-    assert length == 5
+    assert len(times) == 5
     assert times == t
 
 
@@ -78,10 +77,9 @@ def test__add__correct_values_too_many_entries():
         b.add(T(i), D(i, str(i)))
         t.append(T(i))
     # When
-    length = len(b)
-    times = list(iter(b))
+    times = b.apply(lambda t: t)
     # Then
-    assert length == 10
+    assert len(times) == 10
     assert times == t[5:15]
 
 
@@ -93,10 +91,9 @@ def test__add__correct_values_too_old():
         b.add(T(i), D(i, str(i)))
         t.append(T(i))
     # When
-    length = len(b)
-    times = list(iter(b))
+    times = b.apply(lambda t: t)
     # Then
-    assert length == 11
+    assert len(times) == 11
     assert times == t[4:15]
 
 
