@@ -1,9 +1,107 @@
 """
-FrameSources definitions specific to Project Otto.
-
-Example::
-
-    class RealsenseFramesetSource(FramesetType, metaclass=abc.ABCMeta):
-        def wait_for_frames(self) -> FramesetType:
-            raise NotImplementedError
+FrameSource definitions specific to Project Otto.
 """
+import abc
+from dataclasses import dataclass
+from typing import Any
+
+import numpy as np
+import numpy.typing as npt
+import pyrealsense2 as rs  # type: ignore
+
+from project_otto.framesets import RealsenseFrameset
+from project_otto.image import FrameSource
+from project_otto.timestamps import JetsonTimestamp
+
+
+@dataclass
+class RealsenseConfig:
+    """
+    Dataclass that defines settings for the Realsense camera.
+    """
+
+    color_res_x: int = 960
+    color_res_y: int = 540
+    color_fps: int = 60
+    color_auto_exposure: bool = False
+    color_exposure: int = 60
+    color_brightness: int = 0
+    color_contrast: int = 50
+    color_gain: int = 128
+    color_gamma: int = 500
+    color_saturation: int = 64
+
+    depth_res_x: int = 640
+    depth_res_y: int = 360
+    depth_fps: int = 60
+
+
+@dataclass
+class RealsenseFramesetSource(FrameSource[RealsenseFrameset], metaclass=abc.ABCMeta):
+    """
+    FrameSource that outputs RealsenseFramesets.
+    """
+
+    config: RealsenseConfig
+
+    def __post_init__(self):
+        """
+        Setup camera feeds.
+        """
+        self.pipeline: Any = rs.pipeline()
+        self.rs_config: Any = rs.config()
+        self.rs_config.enable_stream(
+            rs.stream.depth,
+            self.config.depth_res_x,
+            self.config.depth_res_y,
+            rs.format.z16,
+            self.config.depth_fps,
+        )
+        self.rs_config.enable_stream(
+            rs.stream.color,
+            self.config.color_res_x,
+            self.config.color_res_y,
+            rs.format.bgr8,
+            self.config.color_fps,
+        )
+
+        self.profile: Any = self.pipeline.start(self.rs_config)
+
+        color_sensor: Any = next(
+            sensor for sensor in self.profile.get_device().sensors if not sensor.is_depth_sensor()
+        )
+        color_sensor.set_option(rs.option.enable_auto_exposure, self.config.color_auto_exposure)
+        color_sensor.set_option(rs.option.exposure, self.config.color_exposure)
+        color_sensor.set_option(rs.option.brightness, self.config.color_brightness)
+        color_sensor.set_option(rs.option.contrast, self.config.color_contrast)
+        color_sensor.set_option(rs.option.gain, self.config.color_gain)
+        color_sensor.set_option(rs.option.gamma, self.config.color_gamma)
+        color_sensor.set_option(rs.option.saturation, self.config.color_saturation)
+        self.align: Any = rs.align(rs.stream.color)
+
+        # set frameTransformer state vars
+        profile: Any = self.pipeline.get_active_profile()
+        color_profile: Any = rs.video_stream_profile(profile.get_stream(rs.stream.color))
+        self.color_intrinsics: Any = color_profile.get_intrinsics()
+
+    def wait_for_frames(self) -> RealsenseFrameset:
+        """
+        Blocks until we get a frameset from the Realsense.
+        """
+        frames: Any = self.pipeline.wait_for_frames()
+
+        aligned_frames: Any = self.align.process(frames)
+
+        color_frame: Any = aligned_frames.get_color_frame()
+        depth_frame: Any = aligned_frames.get_depth_frame()
+
+        capture_time: int = (
+            color_frame.get_frame_metadata(rs.frame_metadata_value.backend_timestamp) * 1000
+        )
+
+        color_frame_np: npt.NDArray[np.uint8] = np.array(color_frame.get_data(), dtype=np.uint8)
+        depth_frame_np: npt.NDArray[np.uint16] = np.array(depth_frame.get_data(), dtype=np.uint16)
+
+        return RealsenseFrameset(
+            color_frame_np, depth_frame_np, JetsonTimestamp(capture_time), self.color_intrinsics
+        )

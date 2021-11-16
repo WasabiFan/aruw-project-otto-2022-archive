@@ -6,3 +6,12 @@ Example::
     class CameraRelative(Frame):
         pass
 """
+from project_otto.spatial import Frame
+
+
+class ColorCameraFrame(Frame):
+    """
+    Frame of reference: the color camera lens on the Realsense.
+    """
+
+    pass

@@ -8,10 +8,12 @@ Example::
 """
 
 
+import time
+
 from project_otto.time._timestamp import Timestamp
 
 
-class FrameTimestamp(Timestamp["FrameTimestamp"]):
+class JetsonTimestamp(Timestamp["JetsonTimestamp"]):
     """
     A timestamp representing the Jetson's clock.
 
@@ -19,7 +21,15 @@ class FrameTimestamp(Timestamp["FrameTimestamp"]):
     ._timestamp.py for documentation of methods.
     """
 
-    pass
+    @classmethod
+    def get_current_time(cls):
+        """
+        Creates a JetsonTimestamp at the current time.
+
+        `clock_gettime` is only supported on UNIX systems.
+        """
+        seconds_from_epoch: float = time.clock_gettime(time.CLOCK_REALTIME) * 1000  # type: ignore
+        return cls(int(seconds_from_epoch))
 
 
 class OdometryTimestamp(Timestamp["OdometryTimestamp"]):

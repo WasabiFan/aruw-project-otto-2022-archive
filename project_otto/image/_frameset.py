@@ -9,7 +9,7 @@ from project_otto.geometry import Point, Rectangle
 from project_otto.spatial import Frame, Position
 from project_otto.time import Timestamp
 
-InFrame = TypeVar("InFrame", bound="Frame")
+InFrame = TypeVar("InFrame", bound="Frame", covariant=True)
 TimeType = TypeVar("TimeType", bound="Timestamp[Any]")
 
 FramesetType = TypeVar("FramesetType", bound="Frameset[Frame, Timestamp[Any]]")
@@ -63,14 +63,14 @@ class Frameset(Generic[InFrame, TimeType], metaclass=abc.ABCMeta):
         return _subsection(self.depth, rect)
 
     @abc.abstractmethod
-    def project(self, pos: Position[InFrame]) -> Point[Any]:
+    def position_to_point(self, pos: Position[InFrame]) -> Point[Any]:
         """
         Returns the 2D point in this frame at which the specified 3D position `pos` would appear.
         """
         pass
 
     @abc.abstractmethod
-    def deproject(self, pt: Point[Any]) -> Position[InFrame]:
+    def point_to_position(self, pt: Point[Any], depth: float) -> Position[InFrame]:
         """
         Converts and returns a 2D point on the image into a 3D position.
         """
