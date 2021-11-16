@@ -6,7 +6,7 @@ from project_otto.geometry import Rectangle
 from project_otto.robomaster import TeamColor
 
 
-@dataclass
+@dataclass(frozen=True)
 class DetectedTargetRegion(ABC):
     """
     Represents an individual target, such as a single plate or robot.
@@ -19,7 +19,7 @@ class DetectedTargetRegion(ABC):
     rectangle: Rectangle[float]
 
 
-@dataclass
+@dataclass(frozen=True)
 class DetectedPlateRegion(DetectedTargetRegion):
     """
     An individual robot plate.
