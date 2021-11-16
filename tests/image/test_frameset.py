@@ -27,18 +27,18 @@ class T(Timestamp["T"]):
 
 # Frameset implementations for testing
 class FS1(Frameset[F1, Any], metaclass=abc.ABCMeta):
-    def project(self, pos: Position[Any]) -> Point[Any]:
+    def position_to_point(self, pos: Position[Any]) -> Point[Any]:
         return Point(1, 1)
 
-    def deproject(self, pt: Point[Any]) -> Position[Any]:
+    def point_to_position(self, pt: Point[Any], depth: float) -> Position[Any]:
         return Position(1, 1, 1)
 
 
 class FS2(Frameset[F2, Any], metaclass=abc.ABCMeta):
-    def project(self, pos: Position[Any]) -> Point[Any]:
+    def position_to_point(self, pos: Position[Any]) -> Point[Any]:
         return Point(1, 1)
 
-    def deproject(self, pt: Point[Any]) -> Position[Any]:
+    def point_to_position(self, pt: Point[Any], depth: float) -> Position[Any]:
         return Position(1, 1, 1)
 
 
