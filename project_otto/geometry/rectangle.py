@@ -7,7 +7,7 @@ from project_otto.geometry.point import Point
 T = TypeVar("T", int, float)
 
 
-@dataclass
+@dataclass(frozen=True)
 class Rectangle(Generic[T]):
     """
     A 2D rectangle, represented as the top-left ``(x0, y0)`` and bottom-right ``(x1, y1)`` points.
