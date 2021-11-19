@@ -11,6 +11,7 @@ Welcome to project-otto's documentation!
     development
     api
     library_infrastructure
+    controller_communication_protocol
     experiments
 
 Where do I start?

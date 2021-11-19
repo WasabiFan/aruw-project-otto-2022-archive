@@ -15,3 +15,11 @@ class ColorCameraFrame(Frame):
     """
 
     pass
+
+
+class WorldFrame(Frame):
+    """
+    Frame of reference: the world/odometry frame of the robot.
+    """
+
+    pass
