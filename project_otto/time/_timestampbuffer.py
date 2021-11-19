@@ -48,7 +48,7 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
             value: an associated value
         """
         _ = self.lock.acquire()
-        latest_timestamp = self._get_latest_timestamp()
+        latest_timestamp = self._latest_timestamp
         if latest_timestamp is not None and timestamp <= latest_timestamp:
             self.lock.release()
             raise ValueError(
@@ -84,8 +84,8 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
             An Optional value if it exists and None if the timestamp is too old or in the future
         """
         _ = self.lock.acquire()
-        latest_timestamp = self._get_latest_timestamp()
-        oldest_timestamp = self._get_oldest_timestamp()
+        latest_timestamp = self._latest_timestamp
+        oldest_timestamp = self._oldest_timestamp
 
         if len(self._data) == 0:
             self.lock.release()
@@ -127,29 +127,15 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
         """
         Returns: the oldest timestamp, None if there are no timestamps.
         """
-        _ = self.lock.acquire()
-        key = self._get_oldest_timestamp()
-        self.lock.release()
-        return key
+        if len(self._data) == 0:
+            return None
+        return next(iter(self._data))
 
     @property
     def _latest_timestamp(self) -> Optional[Key]:
         """
         Returns: the latest timestamp, None if there are no timestamps.
         """
-        _ = self.lock.acquire()
-        key = self._get_latest_timestamp()
-        self.lock.release()
-        return key
-
-    # Helper method that gets the oldest timestamp in the buffer
-    def _get_oldest_timestamp(self) -> Optional[Key]:
-        if len(self._data) == 0:
-            return None
-        return next(iter(self._data))
-
-    # Helper method that gets the latest timestamp in the buffer
-    def _get_latest_timestamp(self) -> Optional[Key]:
         if len(self._data) == 0:
             return None
         return next(reversed(self._data))
@@ -157,7 +143,7 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
     # Helper method to remove all expired timestamps
     def _remove_expired_items(self, latest_timestamp: Key):
         while len(self._data) > self._capacity or (
-            (oldest_timestamp := self._get_oldest_timestamp())
+            (oldest_timestamp := self._oldest_timestamp)
             and abs(latest_timestamp - oldest_timestamp) > Duration(self._maximum_entry_age)
         ):
             _, _ = self._data.popitem(last=False)
