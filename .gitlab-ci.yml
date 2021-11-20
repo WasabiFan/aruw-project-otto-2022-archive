@@ -5,8 +5,9 @@ cache:
   key: "${CI_JOB_NAME}"
   paths:
     - .cache/pip
-    - .venv
     - node_modules
+# Note: the virtualenv takes a huge amount of time to zip (just shy of two minutes) and 30+ seconds to extract.
+#    - .venv
 
 default:
   image: aruw/project-otto-ci:2021-10-20.1
@@ -17,19 +18,37 @@ default:
     - poetry install -vv
     - npm install
 
-test:
+.only-mrs-template: &only-mrs
+  only:
+    - main
+    - merge_requests
+
+quality:
   <<: *install-deps
+  <<: *only-mrs
   script:
     - poetry run test
     - poetry run ui-test
+    - poetry run typecheck
+    - poetry run lint
 
-lint:
-  <<: *install-deps
-  script: poetry run lint
+# Note: temporarily combined jobs to save on CI minutes. Most of the pipeline time is spent preparing and tearing down the environment.
+# test:
+#   <<: *install-deps
+#   <<: *only-mrs
+#   script:
+#     - poetry run test
+#     - poetry run ui-test
 
-typecheck:
-  <<: *install-deps
-  script: poetry run typecheck
+# lint:
+#   <<: *install-deps
+#   <<: *only-mrs
+#   script: poetry run lint
+
+# typecheck:
+#   <<: *install-deps
+#   <<: *only-mrs
+#   script: poetry run typecheck
 
 # docs build
 docs:
