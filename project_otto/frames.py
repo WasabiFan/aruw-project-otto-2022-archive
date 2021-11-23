@@ -23,3 +23,11 @@ class WorldFrame(Frame):
     """
 
     pass
+
+
+class TurretFrame(Frame):
+    """
+    Frame of reference: the turret frame of the robot.
+    """
+
+    pass
