@@ -1,28 +1,35 @@
 """Data class to represent a target, with a bounding rectangle and color."""
-from abc import ABC
 from dataclasses import dataclass
+from typing import Generic, TypeVar
 
-from project_otto.geometry import Rectangle
+from project_otto.geometry.rectangle import IntRectangle
 from project_otto.robomaster import TeamColor
+from project_otto.spatial import Frame, Position
+
+InFrame = TypeVar("InFrame", bound="Frame")
 
 
 @dataclass(frozen=True)
-class DetectedTargetRegion(ABC):
+class DetectedTargetRegion:
     """
-    Represents an individual target, such as a single plate or robot.
+    Represents an individual target, such as a single plate.
 
     Contains the :class:`~project_otto.robomaster.TeamColor` of the target and the
     :class:`~project_otto.geometry.Rectangle` bounding it.
     """
 
     color: TeamColor
-    rectangle: Rectangle[float]
+    rectangle: IntRectangle
 
 
 @dataclass(frozen=True)
-class DetectedPlateRegion(DetectedTargetRegion):
+class DetectedTargetPosition(Generic[InFrame]):
     """
-    An individual robot plate.
+    An individual target's position in 3D space in the given frame.
+
+    Contains the 3D position in the given frame as a :class:`~project_otto.spatial.Position`, and
+    the `:class:`~project_otto.robomaster.TeamColor` of the target.
     """
 
-    pass
+    color: TeamColor
+    position: Position[InFrame]
