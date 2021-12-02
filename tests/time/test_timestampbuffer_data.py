@@ -1,3 +1,5 @@
+from typing import Any
+
 import pytest
 
 from project_otto.time import Timestamp, TimestampedHistoryBuffer
@@ -9,15 +11,14 @@ class T(Timestamp["T"]):
 
 
 class D:
-    x: int
-    y: str
-
     def __init__(self, x: int, y: str):
         self.x = x
         self.y = y
 
-    def __eq__(self, other: "D"):
-        return self.x == other.x and self.y == other.y
+    def __eq__(self, other: Any) -> bool:
+        if isinstance(other, self.__class__):
+            return self.x == other.x and self.y == other.y
+        return False
 
 
 def test__init__correct_values_init_properly():

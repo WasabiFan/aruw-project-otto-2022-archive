@@ -1,43 +1,12 @@
 import bisect
 from threading import Lock
-from typing import Any, Callable, Collection, Generic, Iterator, Optional, OrderedDict, TypeVar
+from typing import Any, Callable, Collection, Generic, Optional, OrderedDict, TypeVar
 
 from ._duration import Duration
 from ._timestamp import Timestamp
 
 Key = TypeVar("Key", bound="Timestamp[Any]")
 Value = TypeVar("Value")
-
-"""
-Intended changes
-change all public methods to do `with lock: blah blah blah`
-implement a custom iterator, must be used with `with` format to properly acquire lock
-A implements IterableInterface:
-inits with data and lock
-__enter__: lock acquire
-__exit__: lock release
-__next__: normal format (needs to check if lock has been acquired, probably with boolean)
-
-buffer gets a .locked_iterator() method
-
-
-"""
-
-class LockedIterator(Iterator[Key]):
-    def __init__(self, keys : Collection[Key], lock : Lock):
-        self.keys = iter(keys)
-        self.lock = lock
-        self.lock_acquired = False
-    def __enter__(self):
-        _ = self.lock.acquire()
-        self.lock_acquired = True
-    def __exit__(self):
-        self.lock.release()
-        self.lock_acquired = False
-    def __next__(self) -> Key:
-        if self.lock_acquired:
-            return next(self.keys)
-        raise RuntimeError(f"{str(self.lock)} is not held by iterator when calling next")
 
 
 class TimestampedHistoryBuffer(Generic[Key, Value]):
@@ -144,9 +113,6 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
         with self.lock:
             return_collection = [func(key) for key in self._data]
             return return_collection
-    
-    def locked_iter(self) -> LockedIterator[Key]:
-        return LockedIterator[Key](self._data.keys(), self.lock)
 
     @property
     def _oldest_timestamp(self) -> Optional[Key]:
@@ -187,4 +153,3 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
         Property decorator.
         """
         return self._maximum_entry_age
-
