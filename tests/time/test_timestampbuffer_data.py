@@ -1,3 +1,5 @@
+from typing import Any
+
 import pytest
 
 from project_otto.time import Timestamp, TimestampedHistoryBuffer
@@ -9,15 +11,14 @@ class T(Timestamp["T"]):
 
 
 class D:
-    x: int
-    y: str
-
     def __init__(self, x: int, y: str):
         self.x = x
         self.y = y
 
-    def __eq__(self, other: "D"):
-        return self.x == other.x and self.y == other.y
+    def __eq__(self, other: Any) -> bool:
+        if isinstance(other, self.__class__):
+            return self.x == other.x and self.y == other.y
+        return False
 
 
 def test__init__correct_values_init_properly():
@@ -63,10 +64,9 @@ def test__add__correct_values_no_overfill():
         b.add(T(i), D(i, str(i)))
         t.append(T(i))
     # When
-    length = len(b)
-    times = list(iter(b))
+    times = b.apply(lambda t: t)
     # Then
-    assert length == 5
+    assert len(times) == 5
     assert times == t
 
 
@@ -78,10 +78,9 @@ def test__add__correct_values_too_many_entries():
         b.add(T(i), D(i, str(i)))
         t.append(T(i))
     # When
-    length = len(b)
-    times = list(iter(b))
+    times = b.apply(lambda t: t)
     # Then
-    assert length == 10
+    assert len(times) == 10
     assert times == t[5:15]
 
 
@@ -93,10 +92,9 @@ def test__add__correct_values_too_old():
         b.add(T(i), D(i, str(i)))
         t.append(T(i))
     # When
-    length = len(b)
-    times = list(iter(b))
+    times = b.apply(lambda t: t)
     # Then
-    assert length == 11
+    assert len(times) == 11
     assert times == t[4:15]
 
 
