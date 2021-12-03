@@ -1,0 +1,39 @@
+from abc import ABC, abstractmethod
+
+
+class FloatStatistic(ABC):
+    """
+    Interface for FloatStatistics.
+
+    This ABC is an interface for FloatStatistics
+    """
+
+    @abstractmethod
+    def add(self, num: float) -> None:
+        """
+        Adds `num` to the current statistic value.
+
+        Args:
+            num: Float value to add to the current statistic value
+        """
+        pass
+
+    @abstractmethod
+    def subtract(self, num: float) -> None:
+        """
+        Subtracts `num` from the current statistic value.
+
+        Args:
+            num : Float value to subtract from the current statistic value
+        """
+        pass
+
+    @abstractmethod
+    def get_name(self) -> str:
+        """
+        Returns the name of the statistic.
+
+        Returns:
+            Returns the name of the statistic
+        """
+        pass
