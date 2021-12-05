@@ -6,11 +6,13 @@ authors = ["Advanced Robotics at the University of Washington <robomstr@uw.edu>"
 include = ["project_otto/py.typed"]
 
 [tool.poetry.dependencies]
-python = "^3.8"
+python = ">=3.8,<3.11"
 # transforms3d hasn't published a release since 2017, but is still intermittently maintained on GitHub
 transforms3d = { git = "https://github.com/matthew-brett/transforms3d.git" }
 numpy = "^1.21.1"
 pyserial = "^3.5"
+# headless due to: https://gitlab.com/aruw/vision/project-otto/-/issues/76
+opencv-python-headless = "^4.5.4"
 
 [tool.poetry.dev-dependencies]
 pytest = "^6.2.4"
@@ -28,6 +30,7 @@ sphinx-autodoc-typehints = "^1.12.0"
 myst-parser = { version = "^0.15.2", extras = ["linkify"] }
 sphinxcontrib-mermaid = "^0.7.1"
 sphinxcontrib-youtube = "^1.0.1"
+time-machine = "^2.4.1"
 
 [tool.flakehell]
 exclude = [
