@@ -18,9 +18,9 @@ class Position(Generic[InFrame]):
     "spatial" module for more information.
 
     Args:
-        x: X-coordinate of this Position
-        y: Y-coordinate of this Position
-        z: Z-coordinate of this Position
+        x: X-coordinate of this Position (Forward/Backward)
+        y: Y-coordinate of this Position (Left/Right)
+        z: Z-coordinate of this Position (Up/Down)
         in_frame: Optional reference frame (class type) in which this Position is specified.
             Constrains the frame type inferred by the type checker. Works only for concrete frame
             types (not generics). If you have a generic parameter for the frame, specify the frame
