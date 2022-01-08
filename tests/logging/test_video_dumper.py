@@ -6,13 +6,7 @@ import numpy.typing as npt
 from dummy_video_dumper import DummyVideoDumper
 
 from project_otto.logging import VideoDumperConfiguration
-from project_otto.time import Timestamp
-from tests.logging.dummy_video_dumper import DummyFrameset
-
-
-# Timestamp types for testing
-class T(Timestamp["T"]):
-    pass
+from tests.logging.dummy_video_dumper import DummyFrameset, DummyTimestamp
 
 
 def test__video_dumper__write_frames_calls_save_frames():
@@ -20,7 +14,7 @@ def test__video_dumper__write_frames_calls_save_frames():
         # Given
         color_arr: npt.NDArray[np.uint8] = np.ones(shape=(3, 3), dtype=np.uint8)
         depth_arr: npt.NDArray[np.uint16] = np.ones(shape=(3, 3), dtype=np.uint16)
-        frame = DummyFrameset(color_arr, depth_arr, T(1), "intrinsics")
+        frame = DummyFrameset(color_arr, depth_arr, DummyTimestamp(1), "intrinsics")
         config: VideoDumperConfiguration = VideoDumperConfiguration(30 * 30, 30, "testpath")
         video_dumper = DummyVideoDumper(config)
 
