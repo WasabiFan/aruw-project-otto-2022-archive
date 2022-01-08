@@ -112,3 +112,25 @@ class Transform(Generic[SourceFrame, TargetFrame]):
         )
         rotated = self.apply_to_vector(un_rotated)
         return Position(*rotated.as_tuple())
+
+    def get_inverse(self) -> "Transform[TargetFrame, SourceFrame]":
+        """
+        Returns the inverse of this transform.
+
+        This function should only be used in the transform provider.
+
+        Returns: the inverse of this transform
+        """
+        pos_x, pos_y, pos_z = self.translation.as_tuple()
+
+        # The inverse of a rotation is its conjugate.
+        rot_inverse: Orientation[TargetFrame] = self.rotation.conjugate()
+
+        # The inverse of a translation is the opposite of the original
+        # translation with the inverse rotation applied to it.
+        pos_inverse: Position[TargetFrame] = Position.from_values((-pos_x, -pos_y, -pos_z))
+        pos_inverse: Position[TargetFrame] = Position.from_values(
+            _rotate_vector(Vector.from_values(pos_inverse.as_tuple()), rot_inverse).as_tuple()
+        )
+
+        return Transform(pos_inverse, rot_inverse)
