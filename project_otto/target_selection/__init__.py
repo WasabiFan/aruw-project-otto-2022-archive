@@ -1,9 +1,11 @@
 """Target selection rules."""
-from project_otto.target_selection._rules import (
-    DistanceRule,
-    NearExistingAimLocationRule,
-    Rule,
-    Target,
-)
+from ._target_selection_rules import TurretDistanceRule, TurretRotationDifferenceRule
+from ._target_selector import TargetSelector
+from ._target_selector_config import TargetSelectorConfig
 
-__all__ = ["Target", "Rule", "DistanceRule", "NearExistingAimLocationRule"]
+__all__ = [
+    "TurretDistanceRule",
+    "TurretRotationDifferenceRule",
+    "TargetSelectorConfig",
+    "TargetSelector",
+]

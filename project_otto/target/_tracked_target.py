@@ -1,8 +1,7 @@
-from frames import WorldFrame
-from spatial import Position
-from timestamps import JetsonTimestamp
-
+from project_otto.frames import WorldFrame
+from project_otto.spatial import Position
 from project_otto.time import Duration
+from project_otto.timestamps import JetsonTimestamp
 
 
 class TrackedTarget:
