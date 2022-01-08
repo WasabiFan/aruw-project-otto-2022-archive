@@ -51,7 +51,7 @@ class Frameset(Generic[InFrame, TimeType], metaclass=abc.ABCMeta):
 
     color: npt.NDArray[np.uint8]
     depth: npt.NDArray[np.uint16]
-    time: Timestamp[Any]
+    time: TimeType
     intrinsics: Any  # TODO: replace with wrapper (probably will have a generic dummy interface one)
 
     def subsection_color(self, rect: Rectangle[int]) -> npt.NDArray[np.uint8]:
