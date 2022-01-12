@@ -4,9 +4,9 @@ from typing import Any, Generic, Optional, Set, TypeVar
 
 import numpy as np
 
+from project_otto.frames import ColorCameraFrame
 from project_otto.geometry.rectangle import IntRectangle
 from project_otto.image import Frameset
-from project_otto.spatial import Frame
 from project_otto.time import Timestamp
 
 from ._target import DetectedTargetPosition
@@ -14,12 +14,11 @@ from ._target_set import ImageDetectedTargetSet
 
 _THRESHOLD_DEPTH_NAN = 0.7
 
-InFrame = TypeVar("InFrame", bound="Frame")
 TimeType = TypeVar("TimeType", bound="Timestamp[Any]")
 
 
 def _median_depth(
-    frameset: Frameset[InFrame, TimeType], rectangle: IntRectangle
+    frameset: Frameset[ColorCameraFrame, TimeType], rectangle: IntRectangle
 ) -> Optional[float]:
     depth_rect = frameset.subsection_depth(rectangle)
     if depth_rect.size == 0:
@@ -31,16 +30,16 @@ def _median_depth(
 
 
 @dataclass
-class CameraRelativeDetectedTargetSet(Generic[InFrame, TimeType]):
+class CameraRelativeDetectedTargetSet(Generic[TimeType]):
     """Set of targets at a certain timestamp, including their Positions in InFrame."""
 
-    positions: Set[DetectedTargetPosition[InFrame]]
-    timestamp: Timestamp[TimeType]
+    positions: Set[DetectedTargetPosition[ColorCameraFrame]]
+    timestamp: TimeType
 
     @staticmethod
     def from_detected_rectangles(
-        frameset: Frameset[InFrame, TimeType], target_set: ImageDetectedTargetSet
-    ) -> "CameraRelativeDetectedTargetSet[InFrame, TimeType]":
+        frameset: Frameset[ColorCameraFrame, TimeType], target_set: ImageDetectedTargetSet
+    ) -> "CameraRelativeDetectedTargetSet[TimeType]":
         """
         Create a set of 3D target :class:`~project_otto.spatial.Position` relative to the camera.
 
@@ -48,7 +47,7 @@ class CameraRelativeDetectedTargetSet(Generic[InFrame, TimeType]):
             frameset: A set of color and depth frames from the RealSense at a certain timestamp.
             target_set: Set of detected 2D target regions.
         """
-        positions: Set[DetectedTargetPosition[InFrame]] = set()
+        positions: Set[DetectedTargetPosition[ColorCameraFrame]] = set()
         for target in target_set.plates:
             depth = _median_depth(frameset, target.rectangle)
             if depth is not None:
