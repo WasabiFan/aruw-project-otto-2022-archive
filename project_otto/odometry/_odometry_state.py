@@ -3,7 +3,6 @@ from dataclasses import dataclass
 
 from project_otto.frames import WorldFrame
 from project_otto.spatial import Orientation, Position
-from project_otto.time import Timestamp
 from project_otto.timestamps import OdometryTimestamp
 
 
@@ -19,4 +18,4 @@ class OdometryState:
 
     position: Position[WorldFrame]
     orientation: Orientation[WorldFrame]
-    timestamp: Timestamp[OdometryTimestamp]
+    timestamp: OdometryTimestamp

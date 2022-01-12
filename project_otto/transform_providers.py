@@ -26,3 +26,19 @@ Example::
         ) -> Transform[CameraRelative, WorldRelative]:
             ...
 """
+
+from typing import Protocol
+
+from project_otto.frames import ColorCameraFrame, WorldFrame
+from project_otto.spatial import Transform
+
+
+class CameraRelativeToWorldRelativeTransformProvider(Protocol):
+    """Provide a transform from the camera frame to the world frame."""
+
+    @property
+    def camera_relative_to_world_relative_transform(
+        self,
+    ) -> Transform[ColorCameraFrame, WorldFrame]:
+        """Returns a transform from camera frame to world frame."""
+        ...

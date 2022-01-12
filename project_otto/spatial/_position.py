@@ -7,7 +7,7 @@ from ._vector import Vector
 InFrame = TypeVar("InFrame", bound="Frame")
 
 
-@dataclass
+@dataclass(frozen=True)
 class Position(Generic[InFrame]):
     """
     Represents a point in 3D space.
