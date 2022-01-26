@@ -11,6 +11,7 @@ python = ">=3.8,<3.11"
 transforms3d = { git = "https://github.com/matthew-brett/transforms3d.git" }
 numpy = "^1.21.1"
 pyserial = "^3.5"
+bitstruct = "^8.12.1"
 PyYAML = "^6.0"
 # headless due to: https://gitlab.com/aruw/vision/project-otto/-/issues/76
 opencv-python-headless = "^4.5.4"

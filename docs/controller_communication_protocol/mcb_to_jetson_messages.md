@@ -25,3 +25,47 @@ Odometry messages can be stored in byte format where offset is from the left and
 | 12     | Turret Pitch               | 4 bytes | float    |
 | 16     | Turret Yaw                 | 4 bytes | float    |
 | 20     | Timestamp (time_microsecs) | 4 bytes | int      |
+
+## Referee realtime data message (message ID 3)
+
+Sent at 1Hz from MCB to Jetson.
+
+### Encoding
+
+| Offset | Data                                      | Size    | Datatype                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Notes                                                                                                                                                                                                                                                               |
+| ------ | ----------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0      | Competition Type and Stage                | 1 byte  | Two 4-bit integers:<br>0-3 bit: Competition type<br>- 1 = RoboMaster Competitions<br>- 2 = RoboMaster University Technical Challenge<br>- 3 = ICRA RoboMaster University AI Challenge<br>- 4 = RoboMaster University League 3V3 Confrontation<br>- 5 = RoboMaster University League Standard Confrontation<br><br>4-7 bit: Current stage<br>- 0 = Pre-competition stage<br>- 1 = Setup period<br>- 2 = Initialization stage<br>- 3 = 5-second countdown<br>- 4 = In combat<br>- 5 = calculating competition results |                                                                                                                                                                                                                                                                     |
+| 1      | Remaining time in current round (seconds) | 2 bytes | int                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |                                                                                                                                                                                                                                                                     |
+| 3      | Unix time of competition status update    | 8 bytes | int                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |                                                                                                                                                                                                                                                                     |
+| 11     | Main controller power supply condition    | 1 byte  | 3 bits:<br>(0 = no 24V output, 1 = 24V output)<br>- 0 bit: output from gimbal port<br>- 1 bit: output from chassis port<br>- 2 bit: output from shooter port                                                                                                                                                                                                                                                                                                                                                        | Data is actually updated at 10Hz from the referee system, but we only transmit from MCB to Jetson at 1Hz.<br>Example of byte format: if data is True, False, True, byte content should be `00000101`. (padding on left, fill bits from least significant bit first) |
+
+## Referee competition result message (message ID 4)
+
+Sent when the competition ends.
+
+### Encoding
+
+| Offset | Data               | Size   | Datatype                                                                  |
+| ------ | ------------------ | ------ | ------------------------------------------------------------------------- |
+| 0      | Competition result | 1 byte | int <br>- 0 = Draw <br>- 1 = Red Team victory <br>- 2 = Blue Team victory |
+
+## Referee warning message (message ID 5)
+
+Sent when our team receives a warning from the referee system.
+
+### Encoding
+
+| Offset | Data          | Size   | Datatype                                                                                                                                 |
+| ------ | ------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| 0      | Warning level | 1 byte | int<br>- 1 = Yellow Card<br>- 2 = Red Card<br>- 3 = Forfeiture                                                                           |
+| 1      | Foul robot ID | 1 byte | int<br>- When receiving a punitive forfeiture, robot ID = 0.<br>- When receiving Yellow Card or Red Card, robot ID is the foul robot ID. |
+
+## Referee robot ID message (message ID 6)
+
+MCB receives this data at 10Hz from referee, but MCB only sends a message to Jetson when there is a change detected in the value.
+
+### Encoding
+
+| Offset | Data             | Size   | Datatype                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------ | ---------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0      | Current robot ID | 1 byte | int<br>- 1 = Red Team hero robot<br>- 2 = Red Team engineer robot<br>- 3/4/5 = Red Team standard robot<br>- 6 = Red Team aerial robot<br>- 7 = Red Team sentry robot<br>- 8 = Red Team dart robot<br>- 9 = Red Team radar station<br>- 101 = Blue Team hero robot<br>- 102 = Blue Team engineer robot<br>- 103/104/105 = Blue Team standard robot<br>- 106 = Blue Team aerial robot<br>- 107 = Blue Team sentry robot<br>- 108 = Blue Team dart robot<br>- 109 = Blue Team radar station |
