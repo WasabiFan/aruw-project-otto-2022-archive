@@ -2,9 +2,20 @@ from abc import ABC, abstractmethod
 
 import serial  # type: ignore
 
-BAUD_RATE = 115200
-PORT_NAME = "/dev/ttyTHS0"
-TIMEOUT = 0.1
+
+class SerialPortOpenException(RuntimeError):
+    """
+    Exception thrown when the user opens a serial port which returns an error upon connection.
+
+    Args:
+        port_name: the serial port path or identifier
+        baud_rate: the baud rate used when opening the port
+    """
+
+    def __init__(self, port_name: str, baud_rate: int):
+        super(SerialPortOpenException, self).__init__(
+            f"Failed to open serial port {port_name} for baud rate {baud_rate}"
+        )
 
 
 class AbstractSerial(ABC):
@@ -45,20 +56,26 @@ class AbstractSerial(ABC):
 class Serial(AbstractSerial):
     """
     Simple type-explicit wrapper for serial.Serial library object.
+
+    Raises:
+        SerialPortOpenException: if the port was not opened successfully
     """
 
-    def __init__(self):
+    def __init__(self, port_name: str, baud_rate: int):
 
-        self.port = serial.Serial(
-            PORT_NAME,
-            baudrate=BAUD_RATE,
-            parity=serial.PARITY_NONE,
-            stopbits=serial.STOPBITS_ONE,
-            timeout=TIMEOUT,
-        )
+        try:
+            self.port = serial.Serial(
+                port_name,
+                baudrate=baud_rate,
+                parity=serial.PARITY_NONE,
+                stopbits=serial.STOPBITS_ONE,
+                timeout=None,
+            )
 
-        if not self.port.is_open:
-            self.port.open()
+            if not self.port.is_open:
+                self.port.open()
+        except serial.SerialException as e:  # type: ignore[reportUnknownVariableType]
+            raise SerialPortOpenException(port_name, baud_rate) from e
 
     @property
     def in_waiting(self) -> int:
@@ -79,7 +96,7 @@ class Serial(AbstractSerial):
         """
         Sends bytes through port.
         """
-        self.port.write(data)
+        _: int = self.port.write(data)
 
     def close(self):
         """
