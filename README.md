@@ -38,21 +38,11 @@ It will guide you through learning how to work with Project Otto.
 
   ```powershell
   (Invoke-WebRequest -Uri https://raw.githubusercontent.com/python-poetry/poetry/master/install-poetry.py -UseBasicParsing).Content | python -
+
   ```
 - [Node.js](https://nodejs.org/), for type-checking outside of your editor.
   - If you're on Ubuntu, download via [NVM](https://github.com/nvm-sh/nvm)
 - (recommended) [Visual Studio Code](https://code.visualstudio.com/)
-
-### System setup
-
-Install the prerequisites above.
-
-If you have Node.js installed, you can also install Pyright, to enable type-checking from the
-terminal. From the repository root dir:
-
-```bash
-npm install
-```
 
 ### Prepping this repo
 
@@ -83,6 +73,14 @@ says "poetry" at the end. It will look of the form:
 > ```
 
 If this is not the selected environment, click the status bar item and select the correct one.
+
+### Node setup
+
+If you have Node.js installed, you can also install Pyright, to enable type-checking from the terminal. From the repository root dir:
+
+```bash
+npm install
+```
 
 ### Important commands
 
