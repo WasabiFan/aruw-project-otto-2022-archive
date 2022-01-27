@@ -83,6 +83,9 @@ pep8-naming = ["+*"]
 [tool.flakehell.exceptions."tests/"]
 flake8-docstrings = ["-*"]
 
+[tool.flakehell.exceptions."tools/"]
+flake8-docstrings = ["-*"]
+
 [tool.flakehell.exceptions."tasks.py"]
 flake8-docstrings = ["-*"]
 
@@ -102,23 +105,27 @@ aruw-lightning-models
 '''
 
 [tool.poetry.scripts]
+##### Development tasks #####
 # correctness tasks
-test = "tasks:test"
-ui-test = "tasks:ui_test"
-lightning-model-test = "tasks:lightning_model_test"
-update-snapshots = "tasks:update_snapshots"
-typecheck = "tasks:typecheck"
+test                  = "tasks:test"
+ui-test               = "tasks:ui_test"
+lightning-model-test  = "tasks:lightning_model_test"
+update-snapshots      = "tasks:update_snapshots"
+typecheck             = "tasks:typecheck"
 # policy tasks
-lint = "tasks:lint"
-format = "tasks:format"
+lint                  = "tasks:lint"
+format                = "tasks:format"
 # docs tasks
-gen-docs = "tasks:gen_docs"
-serve-docs = "tasks:serve_docs"
-clean-docs = "tasks:clean_docs"
+gen-docs              = "tasks:gen_docs"
+serve-docs            = "tasks:serve_docs"
+clean-docs            = "tasks:clean_docs"
 # misc util tasks
-relock = "tasks:relock"
-check = "tasks:check"
+relock                = "tasks:relock"
+check                 = "tasks:check"
 get-lightning-weights = "tasks:get_lightning_weights"
+
+##### System operation tools #####
+uart-terminal         = "tools.uart_terminal:main"
 
 [tool.pyright]
 exclude = [
