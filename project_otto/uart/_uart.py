@@ -1,7 +1,9 @@
 import struct
 from enum import Enum
-from typing import Any, Dict, List
+from typing import Any, Callable, Dict, Generic, List, TypeVar
 from warnings import warn
+
+from project_otto.timestamps import Timestamp
 
 from ._crc import crc8, crc16
 from ._handler import RxHandler
@@ -14,6 +16,8 @@ HEADER_SIZE = 4
 MSG_TYPE_SIZE = 2
 FOOTER_SIZE = 2
 
+TimestampType = TypeVar("TimestampType", bound="Timestamp[Any]")
+
 
 class States(Enum):
     """
@@ -25,7 +29,7 @@ class States(Enum):
     READING_BODY = 2
 
 
-class Transceiver:
+class Transceiver(Generic[TimestampType]):
     """
     General purpose UART.
 
@@ -46,10 +50,18 @@ class Transceiver:
             _serial.Serial instance in implementation; _serial.AbstractSerial is for unit-testing.
     """
 
-    def __init__(self, msg_handlers: List[RxHandler[Any]], serial: AbstractSerial):
+    last_header_receipt_timestamp: TimestampType
+    get_current_time: Callable[[], TimestampType]
+
+    def __init__(
+        self,
+        msg_handlers: List[RxHandler[Any, TimestampType]],
+        serial: AbstractSerial,
+        get_current_time: Callable[[], TimestampType],
+    ):
 
         # Register handlers into dictionary for easy lookup, make sure they don't collide
-        self._handler_dict: Dict[int, RxHandler[Any]] = dict()
+        self._handler_dict: Dict[int, RxHandler[Any, TimestampType]] = dict()
         for handler in msg_handlers:
             if self._handler_dict.get(handler.type) is not None:
                 raise ValueError(
@@ -61,6 +73,7 @@ class Transceiver:
                 self._handler_dict[handler.type] = handler
 
         self.serial = serial
+        self.get_current_time = get_current_time
 
         self._state = States.WAITING_FOR_HEADER
         self._enough_to_read = True
@@ -110,6 +123,7 @@ class Transceiver:
 
             if self.serial.read() == HEADER_START:
                 self._state = States.READING_HEADER
+                self.last_header_receipt_timestamp = self.get_current_time()
 
         # Block-process frame header
         if self._state == States.READING_HEADER:
@@ -162,7 +176,9 @@ class Transceiver:
             if handler is None:
                 warn(f"No handler for message of type {msg_type}, data {msg_data}.", RuntimeWarning)
             else:
-                handler.handle(handler.msg_class.parse(msg_data))
+                handler.handle(
+                    handler.msg_class.parse(msg_data), self.last_header_receipt_timestamp
+                )
 
             self.reset_states()
 

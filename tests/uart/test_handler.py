@@ -1,4 +1,12 @@
+from project_otto.time import Timestamp
 from project_otto.uart import ReadableMessage, RxHandler
+
+
+class FakeTimestamp(Timestamp["FakeTimestamp"]):
+    @classmethod
+    def get_fake_time(cls):
+        seconds_from_epoch: float = 99 * 1000  # type: ignore
+        return cls(int(seconds_from_epoch))
 
 
 class MR(ReadableMessage):
@@ -11,11 +19,11 @@ class MR(ReadableMessage):
         return cls()
 
 
-class H(RxHandler[MR]):
+class H(RxHandler[MR, FakeTimestamp]):
 
     _msg_cls = MR
 
-    def handle(self, msg: MR):
+    def handle(self, msg: MR, timestamp: FakeTimestamp):
 
         pass
 

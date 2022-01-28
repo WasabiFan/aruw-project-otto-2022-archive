@@ -1,12 +1,15 @@
 from abc import ABC, abstractmethod
-from typing import Generic, Type, TypeVar
+from typing import Any, Generic, Type, TypeVar
+
+from project_otto.time import Timestamp
 
 from ._message import ReadableMessage
 
 InReadableMessage = TypeVar("InReadableMessage", bound="ReadableMessage")
+TimestampType = TypeVar("TimestampType", bound="Timestamp[Any]")
 
 
-class RxHandler(ABC, Generic[InReadableMessage]):
+class RxHandler(ABC, Generic[InReadableMessage, TimestampType]):
     """
     Base class for message handlers.
 
@@ -31,7 +34,7 @@ class RxHandler(ABC, Generic[InReadableMessage]):
         return self._msg_cls
 
     @abstractmethod
-    def handle(self, msg: InReadableMessage):
+    def handle(self, msg: InReadableMessage, timestamp: TimestampType):
         """
         What the handler does based on the message received.
 
