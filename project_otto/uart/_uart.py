@@ -1,6 +1,6 @@
 import struct
 from enum import Enum
-from typing import Any, Callable, Dict, Generic, List, TypeVar
+from typing import Any, Callable, Dict, Generic, Sequence, TypeVar
 from warnings import warn
 
 from project_otto.timestamps import Timestamp
@@ -55,7 +55,7 @@ class Transceiver(Generic[TimestampType]):
 
     def __init__(
         self,
-        msg_handlers: List[RxHandler[Any, TimestampType]],
+        msg_handlers: Sequence[RxHandler[Any, TimestampType]],
         serial: AbstractSerial,
         get_current_time: Callable[[], TimestampType],
     ):
