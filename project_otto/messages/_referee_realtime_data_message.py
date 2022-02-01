@@ -31,7 +31,12 @@ class RefereeRealtimeDataMessage(ReadableMessage):
     power_chassis: bool
     power_shooter: bool
 
-    _type: int = 0x0003
+    @staticmethod
+    def get_type_id():
+        """
+        Returns this message's type ID, 0x0003.
+        """
+        return 0x0003
 
     @classmethod
     def parse(cls, data: bytes) -> "RefereeRealtimeDataMessage":

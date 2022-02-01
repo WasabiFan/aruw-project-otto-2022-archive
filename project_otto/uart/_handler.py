@@ -20,11 +20,11 @@ class RxHandler(ABC, Generic[InReadableMessage, TimestampType]):
     _msg_cls: Type[InReadableMessage]
 
     @property
-    def type(self) -> int:
+    def type_id(self) -> int:
         """
-        Returns type.
+        Returns the type, or "message ID", of the message this handler can receive.
         """
-        return self._msg_cls().type
+        return self._msg_cls.get_type_id()
 
     @property
     def msg_class(self) -> Type[InReadableMessage]:

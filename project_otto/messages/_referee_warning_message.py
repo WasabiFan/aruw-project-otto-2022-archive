@@ -20,7 +20,12 @@ class RefereeWarningMessage(ReadableMessage):
     warning_level: int
     foul_robot_id: int
 
-    _type: int = 0x0005
+    @staticmethod
+    def get_type_id():
+        """
+        Returns this message's type ID, 0x0005.
+        """
+        return 0x0005
 
     @classmethod
     def parse(cls, data: bytes) -> "RefereeWarningMessage":

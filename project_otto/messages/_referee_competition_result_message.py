@@ -18,7 +18,12 @@ class RefereeCompetitionResultMessage(ReadableMessage):
 
     competition_result: int
 
-    _type: int = 0x0004
+    @staticmethod
+    def get_type_id():
+        """
+        Returns this message's type ID, 0x0004.
+        """
+        return 0x0004
 
     @classmethod
     def parse(cls, data: bytes) -> "RefereeCompetitionResultMessage":

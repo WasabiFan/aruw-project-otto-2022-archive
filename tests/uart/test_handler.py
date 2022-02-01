@@ -10,13 +10,18 @@ class FakeTimestamp(Timestamp["FakeTimestamp"]):
 
 
 class MR(ReadableMessage):
+    @staticmethod
+    def get_type_id():
+        return 0x0001
 
-    _type = 0x0001
+    def __init__(self, dummy_parameter: int):
+        # dummy_parameter included to enforce that no one tries to construct this message type
+        pass
 
     @classmethod
     def parse(cls, data: bytes) -> "MR":
 
-        return cls()
+        return cls(0)
 
 
 class H(RxHandler[MR, FakeTimestamp]):
@@ -33,7 +38,7 @@ def test__type__returns_correct_type():
     handler = H()
 
     # Then
-    assert handler.type == 0x0001
+    assert handler.type_id == 0x0001
 
 
 def test__msg_class__returns_class_object():
@@ -41,4 +46,4 @@ def test__msg_class__returns_class_object():
     handler = H()
 
     # Then
-    assert isinstance(MR(), handler.msg_class)
+    assert MR == handler.msg_class
