@@ -252,8 +252,9 @@ def test__process_in__rejects_invalid_crc16_msg():
 def test__process_in__multiple_handlers():
     # Given
     handler1, handler2 = H1(), H2()
+    handlers = [handler1, handler2]
     serial = FakeSerial()
-    uart = Transceiver([handler1, handler2], serial, FakeTimestamp.get_fake_time)
+    uart = Transceiver(handlers, serial, FakeTimestamp.get_fake_time)
     msg1_bytes = bytes.fromhex("A501000068010000CA2F")
     msg2_bytes = bytes.fromhex("A5010000680200FFD6CF")
     serial.fake_receive(msg1_bytes)
