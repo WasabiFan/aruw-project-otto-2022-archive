@@ -25,7 +25,13 @@ class OdometryMessage(ReadableMessage):
     turret_pitch: float
     turret_yaw: float
     timestamp: OdometryTimestamp
-    _type: int = 0x0001
+
+    @staticmethod
+    def get_type_id():
+        """
+        Returns this message's type ID, 0x0001.
+        """
+        return 0x0001
 
     @classmethod
     def parse(cls, data: bytes) -> "OdometryMessage":

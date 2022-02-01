@@ -19,7 +19,12 @@ class RefereeRobotIDMessage(ReadableMessage):
 
     robot_id: int
 
-    _type: int = 0x0006
+    @staticmethod
+    def get_type_id():
+        """
+        Returns this message's type ID, 0x0006.
+        """
+        return 0x0006
 
     @classmethod
     def parse(cls, data: bytes) -> "RefereeRobotIDMessage":

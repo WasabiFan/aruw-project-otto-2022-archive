@@ -9,14 +9,13 @@ class Message(ABC):
     data.
     """
 
-    _type: int
-
-    @property
-    def type(self):
+    @staticmethod
+    @abstractmethod
+    def get_type_id() -> int:
         """
-        Returns type.
+        The type, or "message ID", of this message when sent over UART.
         """
-        return self._type
+        raise NotImplementedError()
 
 
 class SerializableMessage(Message):

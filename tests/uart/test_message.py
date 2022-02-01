@@ -2,13 +2,15 @@ from project_otto.uart import Message, ReadableMessage, SerializableMessage
 
 
 class M1(Message):
-
-    _type = 0x0001
+    @staticmethod
+    def get_type_id():
+        return 0x0001
 
 
 class M2(Message):
-
-    _type = 0x0002
+    @staticmethod
+    def get_type_id():
+        return 0x0002
 
     def __init__(self, val: bytes):
         self.val: bytes = val
@@ -28,8 +30,9 @@ class M2R(M2, ReadableMessage):
 
 
 class M3S(SerializableMessage):
-
-    _type = 0x0003
+    @staticmethod
+    def get_type_id():
+        return 0x0003
 
     def serialize(self) -> bytes:
         return b"\x00"
@@ -40,7 +43,7 @@ def test__message__type_correct():
     msg = M1()
 
     # Then
-    assert msg.type == 0x0001
+    assert msg.get_type_id() == 0x0001
 
 
 def test__serialize_parse__correct():

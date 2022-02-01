@@ -27,7 +27,12 @@ class AutoAimTargetUpdateMessage(SerializableMessage):
     has_target: bool
     mcb_timestamp: OdometryTimestamp
 
-    _type: int = 0x0002
+    @staticmethod
+    def get_type_id():
+        """
+        Returns this message's type ID, 0x0002.
+        """
+        return 0x0002
 
     def serialize(self) -> bytes:
         """

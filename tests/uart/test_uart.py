@@ -43,8 +43,9 @@ class FakeTimestamp(Timestamp["FakeTimestamp"]):
 
 
 class M1S(SerializableMessage):
-
-    _type = 0x0001
+    @staticmethod
+    def get_type_id():
+        return 0x0001
 
     def serialize(self) -> bytes:
 
@@ -52,8 +53,9 @@ class M1S(SerializableMessage):
 
 
 class M1R(ReadableMessage):
-
-    _type = 0x0001
+    @staticmethod
+    def get_type_id():
+        return 0x0001
 
     data = b""
 
@@ -77,8 +79,9 @@ class H1(RxHandler[M1R, FakeTimestamp]):
 
 
 class M2S(SerializableMessage):
-
-    _type = 0x0002
+    @staticmethod
+    def get_type_id():
+        return 0x0002
 
     def serialize(self) -> bytes:
 
@@ -86,8 +89,9 @@ class M2S(SerializableMessage):
 
 
 class M2R(ReadableMessage):
-
-    _type = 0x0002
+    @staticmethod
+    def get_type_id():
+        return 0x0002
 
     data = b""
 

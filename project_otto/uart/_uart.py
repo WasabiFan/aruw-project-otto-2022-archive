@@ -63,14 +63,14 @@ class Transceiver(Generic[TimestampType]):
         # Register handlers into dictionary for easy lookup, make sure they don't collide
         self._handler_dict: Dict[int, RxHandler[Any, TimestampType]] = dict()
         for handler in msg_handlers:
-            if self._handler_dict.get(handler.type) is not None:
+            if self._handler_dict.get(handler.type_id) is not None:
                 raise ValueError(
                     f"Given handlers \
-{type(self._handler_dict.get(handler.type)).__name__} and \
-{type(handler).__name__} share a msg type {handler.type}."
+{type(self._handler_dict.get(handler.type_id)).__name__} and \
+{type(handler).__name__} share a msg type {handler.type_id}."
                 )
             else:
-                self._handler_dict[handler.type] = handler
+                self._handler_dict[handler.type_id] = handler
 
         self.serial = serial
         self.get_current_time = get_current_time
@@ -98,7 +98,7 @@ class Transceiver(Generic[TimestampType]):
         header += struct.pack("<HB", len(data), seq_num)
         header += struct.pack("B", crc8(header))
 
-        body = struct.pack("<H", msg.type) + data
+        body = struct.pack("<H", msg.get_type_id()) + data
         body += struct.pack("<H", crc16(header + body))
 
         package = header + body
