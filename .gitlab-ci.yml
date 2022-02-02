@@ -10,7 +10,7 @@ cache:
 #    - .venv
 
 default:
-  image: aruw/project-otto-ci:2021-10-20.1
+  image: aruw/project-otto-ci:2022-02-01.1
 
 .install-deps-template: &install-deps
   before_script:
