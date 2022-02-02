@@ -3,10 +3,9 @@ from unittest.mock import patch
 
 import numpy as np
 import numpy.typing as npt
-from dummy_video_dumper import DummyVideoDumper
+from dummy_video_dumper import DummyFrameset, DummyTimestamp, DummyVideoDumper
 
 from project_otto.logging import VideoDumperConfiguration
-from tests.logging.dummy_video_dumper import DummyFrameset, DummyTimestamp
 
 
 def test__video_dumper__write_frames_calls_save_frames():

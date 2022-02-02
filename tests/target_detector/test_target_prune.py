@@ -1,14 +1,14 @@
 from typing import Set
 
-from project_otto.detectors import (
+from project_otto.geometry import Point, Rectangle
+from project_otto.robomaster import TeamColor
+from project_otto.spatial import Frame
+from project_otto.target_detector import (
     DetectedTargetRegion,
     ImageDetectedTargetSet,
     TargetPruneConfiguration,
     _target_prune,
 )
-from project_otto.geometry import Point, Rectangle
-from project_otto.robomaster import TeamColor
-from project_otto.spatial import Frame
 
 
 class F(Frame):

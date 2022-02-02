@@ -1,8 +1,8 @@
 from typing import Set
 
-from project_otto.detectors._target import DetectedTargetRegion
 from project_otto.geometry.rectangle import Rectangle
 from project_otto.robomaster import TeamColor
+from project_otto.target_detector._target import DetectedTargetRegion
 
 
 def test__target_class__can_be_added_to_set():

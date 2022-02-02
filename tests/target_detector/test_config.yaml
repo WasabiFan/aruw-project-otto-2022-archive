@@ -1,0 +1,23 @@
+# Model architecture name
+model_architecture_name: "CenterNetSimple"
+
+# Path to weights
+weights_path: "0f534e601ff5afd2fa08674f6007d054"
+
+# Number of gpus to use
+gpus: 0
+
+# Tensor datatype (half precision fails for current checkpoint)
+precision: float
+
+# Number of time steps to iterate the recurrent model over
+time_size: 1
+
+# The image dimensions for the model to use.
+# The below dimensions have been empirically found to work well.
+image_height: 272
+image_width: 480
+channel_count: 3
+
+# Threshold for detector positive
+threshold: 0.5

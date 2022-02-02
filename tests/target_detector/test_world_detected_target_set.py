@@ -6,19 +6,19 @@ import numpy as np
 import numpy.typing as npt
 import pytest
 
-from project_otto.detectors import (
-    CameraRelativeDetectedTargetSet,
-    DetectedTargetRegion,
-    ImageDetectedTargetSet,
-    MissingOdometryDataError,
-    WorldDetectedTargetSet,
-)
 from project_otto.frames import ColorCameraFrame, WorldFrame
 from project_otto.geometry import IntRectangle, Point
 from project_otto.image import Frameset
 from project_otto.odometry import OdometryState
 from project_otto.robomaster import TeamColor
 from project_otto.spatial import Orientation, Position, Transform
+from project_otto.target_detector import (
+    CameraRelativeDetectedTargetSet,
+    DetectedTargetRegion,
+    ImageDetectedTargetSet,
+    MissingOdometryDataError,
+    WorldDetectedTargetSet,
+)
 from project_otto.time import Timestamp, TimestampedHistoryBuffer
 from project_otto.timestamps import OdometryTimestamp
 

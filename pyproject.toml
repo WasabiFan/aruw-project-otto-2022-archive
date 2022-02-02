@@ -10,11 +10,15 @@ python = ">=3.8,<3.11"
 # transforms3d hasn't published a release since 2017, but is still intermittently maintained on GitHub
 transforms3d = { git = "https://github.com/matthew-brett/transforms3d.git" }
 numpy = "^1.21.1"
+lightning_models = { path = "./aruw-lightning-models/", develop = true }
 pyserial = "^3.5"
 bitstruct = "^8.12.1"
 PyYAML = "^6.0"
 # headless due to: https://gitlab.com/aruw/vision/project-otto/-/issues/76
 opencv-python-headless = "^4.5.4"
+# Workaround for the below. Remove once fixed in PyTorch.
+# https://github.com/pytorch/pytorch/pull/69904
+setuptools = "59.5.0"
 
 [tool.poetry.dev-dependencies]
 pytest = "^6.2.4"
@@ -49,6 +53,7 @@ exclude = [
     "*.md",
     "*.rst",
     "node_modules",
+    "aruw-lightning-models",
 ]
 format = "colored"
 # Note: line length is also specified in tasks.py and other tools below
@@ -83,18 +88,22 @@ flake8-docstrings = ["-*"]
 flake8-docstrings = ["-*"]
 
 [tool.isort]
-skip = [".venv", ".cache", ".git", ".pytest_cache", "node_modules"]
+skip = [".venv", ".cache", ".git", ".pytest_cache", "node_modules", "aruw-lightning-models"]
 profile = "black"
 line_length = 100
 multi_line_output = 3
 
 [tool.black]
 line-length = 100
+extend-exclude = '''
+aruw-lightning-models
+'''
 
 [tool.poetry.scripts]
 # correctness tasks
 test = "tasks:test"
 ui-test = "tasks:ui_test"
+lightning-model-test = "tasks:lightning_model_test"
 update-snapshots = "tasks:update_snapshots"
 typecheck = "tasks:typecheck"
 # policy tasks
@@ -107,11 +116,13 @@ clean-docs = "tasks:clean_docs"
 # misc util tasks
 relock = "tasks:relock"
 check = "tasks:check"
+get-lightning-weights = "tasks:get_lightning_weights"
 
 [tool.pyright]
 exclude = [
     ".venv",
     "node_modules",
+    "aruw-lightning-models/"
 ]
 pythonVersion = "3.8"
 typeCheckingMode  = "strict"
@@ -137,7 +148,9 @@ reportUnusedImport = "warning"
 [tool.pytest.ini_options]
 markers = [
     "ui_test: tests checking code behavior under the Pyright type-checker, which require Pyright to be installed globally",
+    "lightning_model_test: tests checking code whose functionality depends on running a PyTorch model",
 ]
+norecursedirs = "aruw-lightning-models"
 
 [build-system]
 requires = ["poetry-core>=1.0.0"]

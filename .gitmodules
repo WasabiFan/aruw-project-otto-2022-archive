@@ -1,3 +1,6 @@
 [submodule "docs/assets"]
 	path = docs/assets
 	url = ../project-otto-docs-assets.git
+[submodule "aruw-lightning-models"]
+	path = aruw-lightning-models
+	url = ../detector/aruw-lightning-models.git
