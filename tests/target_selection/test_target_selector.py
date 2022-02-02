@@ -1,12 +1,12 @@
 from project_otto.frames import WorldFrame
 from project_otto.spatial import Position
-from project_otto.target import TrackedTarget
 from project_otto.target_selection import (
     TargetSelector,
     TargetSelectorConfig,
     TurretDistanceRule,
     TurretRotationDifferenceRule,
 )
+from project_otto.target_tracker import TrackedTarget
 from project_otto.timestamps import JetsonTimestamp
 
 
