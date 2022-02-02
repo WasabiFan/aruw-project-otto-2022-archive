@@ -1,12 +1,12 @@
 """Function to filter out targets."""
 from typing import Set
 
-from project_otto.detectors import (
+from project_otto.robomaster import TeamColor
+from project_otto.target_detector import (
     DetectedTargetRegion,
     ImageDetectedTargetSet,
     TargetPruneConfiguration,
 )
-from project_otto.robomaster import TeamColor
 
 
 def prune_invalid_targets(

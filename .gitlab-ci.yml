@@ -1,5 +1,6 @@
 variables:
   PIP_CACHE_DIR: "${CI_PROJECT_DIR}/.cache/pip"
+  GIT_SUBMODULE_STRATEGY: recursive
 
 cache:
   key: "${CI_JOB_NAME}"
@@ -16,6 +17,7 @@ default:
   before_script:
     - poetry config virtualenvs.in-project true
     - poetry install -vv
+    - poetry run pip install setuptools==59.5.0
     - npm install
 
 .only-mrs-template: &only-mrs
@@ -39,6 +41,7 @@ quality:
 #   script:
 #     - poetry run test
 #     - poetry run ui-test
+#     - poetry run pytorch-model-test
 
 # lint:
 #   <<: *install-deps
@@ -68,7 +71,6 @@ docs:
 
   variables:
     PUBLIC_URL: "/-/vision/$CI_PROJECT_NAME/-/jobs/$CI_JOB_ID/artifacts/public"
-    GIT_SUBMODULE_STRATEGY: recursive
 
 # docs deploy
 pages:

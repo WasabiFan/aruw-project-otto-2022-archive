@@ -25,11 +25,15 @@ def _command(command: Union[List[str], str], shell: bool = False):
 
 
 def test():
-    _command(["pytest", "-m", "not ui_test"])
+    _command(["pytest", "-m", "not (ui_test or lightning_model_test)"])
 
 
 def ui_test():
     _command(["pytest", "-m", "ui_test"])
+
+
+def lightning_model_test():
+    _command(["pytest", "-m", "lightning_model_test"])
 
 
 def update_snapshots():
@@ -50,6 +54,7 @@ def check():
     lint()
     test()
     ui_test()
+    # Note: lightning_model_test omitted, requires data files downloaded manually
 
 
 def typecheck():
@@ -81,3 +86,22 @@ def serve_docs():
 
 def clean_docs():
     shutil.rmtree("docs/_build/", ignore_errors=True)
+
+
+PATH_TO_WEIGHTS = "0f534e601ff5afd2fa08674f6007d054"
+
+
+def get_lightning_weights():
+    # Shortcut for getting weights from gitlab
+    _command(
+        [
+            "git",
+            "archive",
+            "-o",
+            "data",
+            "--remote=git@gitlab.com:aruw/vision/detector/aruw-lightning-models-data.git",
+            "HEAD",
+            PATH_TO_WEIGHTS,
+        ]
+    )
+    _command(["tar", "-x", "-f", "data"])
