@@ -1,0 +1,67 @@
+from dataclasses import dataclass
+from typing import Tuple
+
+import numpy as np
+import numpy.typing as npt
+
+Tensor = npt.NDArray[np.float64]
+
+
+def assert_valid_covariance(tensor_name: str, tensor: Tensor):
+    """Shortcut for covariance property checking."""
+    flattened_tensor: Tensor = np.reshape(tensor, 2 * (int(np.sqrt(np.prod(tensor.shape))),))
+    if np.any(np.diag(flattened_tensor) < 0):
+        raise ValueError(f"Expected tensor {tensor_name} to be positive semi-definite.")
+    if np.any(flattened_tensor != np.transpose(flattened_tensor)):
+        raise ValueError(f"Expected tensor {tensor_name} to be symmetric.")
+
+
+def assert_shape_equals(tensor_name: str, shape: Tuple[int, ...], expected_shape: Tuple[int, ...]):
+    """Shortcut for tensor shape-checking."""
+    if shape != expected_shape:
+        raise ValueError(f"Expected tensor {tensor_name} of shape {expected_shape}, got {shape}.")
+
+
+@dataclass
+class TrackerConfiguration:
+    """
+    Config class for tracker.
+
+    Args:
+        num_independent_vars: Number of state variables, i.e., independent variables in the
+            system. (n)
+        num_derivatives: Highest differentiation order to track for each state variable. (m)
+        num_measured_vars: Number of variables being measured. (k)
+        ode_coefficients: (n, m, n) shape tensor. The ijk-th term gives the coefficient for the
+            j-th derivative of the k-th variable on the m-th derivative of the i-th variable.
+        intrinsic_noise: (m + 1, n) shape tensor. The ij-th term gives the variance of real systemic
+            noise for the i-th derivative of the j-th variable.
+        measurement_map: (k, m + 1, n) shape tensor. Linear map from the (m + 1, n) shape state to
+            the (k,) shape measurement.
+        measurement_covariance: (k, k) shape tensor. Gives the covariance of measurement tensor.
+    """
+
+    num_independent_vars: int
+    num_derivatives: int
+    num_measured_vars: int
+    ode_coefficients: Tensor
+    intrinsic_noise: Tensor
+    measurement_map: Tensor
+    measurement_covariance: Tensor
+
+    def __post_init__(self):
+        """
+        Validates config attributes.
+        """
+        m = (self.num_independent_vars, self.num_derivatives, self.num_independent_vars)
+        n = (self.num_derivatives + 1, self.num_independent_vars)
+        k = (self.num_measured_vars,)
+        assert_shape_equals("ode_coefficients", self.ode_coefficients.shape, m)
+        assert_shape_equals("intrinsic_noise", self.intrinsic_noise.shape, n)
+        assert_shape_equals("measurement_map", self.measurement_map.shape, k + n)
+        assert_shape_equals("measurement_covariance", self.measurement_covariance.shape, 2 * k)
+
+        if np.any(self.intrinsic_noise < 0):
+            raise ValueError("Expected intrinsic_noise to have non-negative entries.")
+
+        assert_valid_covariance("measurement_covariance", self.measurement_covariance)

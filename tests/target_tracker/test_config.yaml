@@ -1,0 +1,32 @@
+# Number of orthogonal variables
+num_independent_vars: 3
+
+# Highest order derivative to track
+num_derivatives: 2
+
+# Number of measured variables
+num_measured_vars: 3
+
+# Differential equation coefficients
+ode_coefficients: !array
+  - [ [ 0, 0, 0 ], [ 0, 0, 0 ] ]
+  - [ [ 0, 0, 0 ], [ 0, 0, 0 ] ]
+  - [ [ 0, 0, 0 ], [ 0, 0, 0 ] ]
+
+# Variance of variables and their derivatives
+intrinsic_noise: !array
+  - [ 0, 0, 0 ]
+  - [ 0, 0, 0 ]
+  - [ 1, 1, 1 ]
+
+# Linear map from independent variables to measured variables
+measurement_map: !array
+  - [ [ 1, 0, 0 ], [ 0, 0, 0 ], [ 0, 0, 0 ] ]
+  - [ [ 0, 1, 0 ], [ 0, 0, 0 ], [ 0, 0, 0 ] ]
+  - [ [ 0, 0, 1 ], [ 0, 0, 0 ], [ 0, 0, 0 ] ]
+
+# Measurement covariance matrix
+measurement_covariance: !array
+  - [ 1, 0, 0 ]
+  - [ 0, 1, 0 ]
+  - [ 0, 0, 1 ]

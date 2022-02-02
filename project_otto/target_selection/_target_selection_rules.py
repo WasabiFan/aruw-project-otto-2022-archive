@@ -4,7 +4,7 @@ from typing import Optional
 
 from project_otto.frames import TurretFrame, WorldFrame
 from project_otto.spatial import Orientation, Position, Transform
-from project_otto.target import TrackedTarget
+from project_otto.target_tracker import TrackedTarget
 
 
 class TargetSelectionRule(ABC):

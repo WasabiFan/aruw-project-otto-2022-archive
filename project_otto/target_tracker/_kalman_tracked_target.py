@@ -1,0 +1,241 @@
+from typing import Tuple
+
+import numpy as np
+import numpy.typing as npt
+
+from project_otto.frames import WorldFrame
+from project_otto.robomaster import TeamColor
+from project_otto.spatial import Position, Vector
+from project_otto.target_tracker._config import TrackerConfiguration
+from project_otto.target_tracker._tracked_target import TrackedTarget
+from project_otto.target_tracker.estimators import Estimation, KalmanFilter
+from project_otto.timestamps import JetsonTimestamp
+
+Tensor = npt.NDArray[np.float64]
+
+
+def assert_shape_equals(tensor_name: str, shape: Tuple[int, ...], expected_shape: Tuple[int, ...]):
+    """Shortcut for tensor shape-checking."""
+    if shape != expected_shape:
+        raise ValueError(f"Expected tensor {tensor_name} of shape {expected_shape}, got {shape}.")
+
+
+class KalmanTrackedTarget(TrackedTarget):
+    """
+    Represents the 3D position and velocity of a single target (plate).
+
+    This class has an internal state which estimates its position, velocity, and acceleration the
+    last time it was updated. It can extrapolate its position into a future timestamp and updates
+    its internal state given new positional measurements.
+
+    Note that velocity and acceleration are expressed in terms of microseconds.
+
+    Args:
+        config: Config class containing constants.
+        init_position: The initial position of the tracked target.
+        init_timestamp: The initial timestamp of the tracked target.
+        color: Team color of tracked target.
+    """
+
+    def __init__(
+        self,
+        config: TrackerConfiguration,
+        init_position: Position[WorldFrame],
+        init_timestamp: JetsonTimestamp,
+        color: TeamColor,
+    ):
+
+        n = (config.num_derivatives + 1, config.num_independent_vars)
+        k = (config.num_measured_vars,)
+
+        self._ode_coefficients: Tensor = config.ode_coefficients
+        self._intrinsic_noise: Tensor = config.intrinsic_noise
+
+        self._k_filter = KalmanFilter(
+            n,
+            k,
+            config.measurement_map,
+            config.measurement_covariance,
+        )
+
+        max_float = np.finfo(np.float64).max
+
+        # Initializes by updating from prior assumption that object is at 0 position, velocity,
+        # and acceleration, then subsequently updating using measurement
+        self._t: int = init_timestamp.time_microsecs
+        self._x: Tensor = np.array([[0, 0, 0], [0, 0, 0], [0, 0, 0]])
+        self._s: Tensor = var_to_covar(
+            np.array(
+                [
+                    [max_float, max_float, max_float],  # Max uncertainty
+                    [max_float, max_float, max_float],
+                    [max_float, max_float, max_float],
+                ]
+            )
+        )
+
+        self.update_from_new_position_measurement(init_position, init_timestamp)
+
+        self._color = color
+
+    @property
+    def color(self):
+        """
+        Property getter.
+        """
+        return self._color
+
+    @property
+    def latest_estimated_position(self) -> Position[WorldFrame]:
+        """
+        Property getter.
+
+        Returns:
+            The current position from the most recent update.
+        """
+        return Position(*self._x[0, :])
+
+    @property
+    def latest_estimated_velocity(self) -> Vector[WorldFrame]:
+        """
+        Property getter.
+
+        Returns:
+            The current velocity from the most recent update.
+        """
+        return Vector(*self._x[1, :])
+
+    @property
+    def latest_time_stamp(self) -> JetsonTimestamp:
+        """
+        Property getter.
+
+        Returns:
+            The current time stamp from the most recent update.
+        """
+        return JetsonTimestamp(self._t)
+
+    def extrapolate_position(self, timestamp: JetsonTimestamp) -> Position[WorldFrame]:
+        """
+        Extrapolates position in some future time.
+
+        Args:
+            timestamp: how much into the future to estimate position for.
+        Returns:
+            The estimated position.
+        """
+        dt = timestamp.time_microsecs - self._t
+
+        taylor_tensor = self._taylor_tensor(dt)
+
+        prior = Estimation(self._x, self._s)
+
+        prediction = self._k_filter.predict(
+            prior, self._evolution_map(taylor_tensor), self._evolution_noise(taylor_tensor)
+        )
+
+        return Position(*prediction.expectation[0, :])
+
+    def update_from_new_position_measurement(
+        self, position: Position[WorldFrame], timestamp: JetsonTimestamp
+    ):
+        """
+        Updates position, velocity, and acceleration using measured position and timestamp.
+
+        Args:
+            position: the newly measured position.
+            timestamp: the time to update to.
+        """
+        dt = timestamp.time_microsecs - self._t
+
+        taylor_tensor = self._taylor_tensor(dt)
+
+        prior = Estimation(self._x, self._s)
+        measurement: Tensor = np.array([position.x, position.y, position.z])
+
+        new_estimate = self._k_filter.update(
+            prior,
+            self._evolution_map(taylor_tensor),
+            self._evolution_noise(taylor_tensor),
+            measurement,
+        )
+
+        self._t = timestamp.time_microsecs
+        self._x = new_estimate.expectation
+        self._s = new_estimate.covariance
+
+    def update_from_extrapolation(self, timestamp: JetsonTimestamp):
+        """
+        Updates target state using un-filtered extrapolation in absence of a new measurement.
+
+        Args:
+            timestamp: the time to update to.
+        """
+        dt = timestamp.time_microsecs - self._t
+
+        taylor_tensor = self._taylor_tensor(dt)
+
+        prior = Estimation(self._x, self._s)
+
+        prediction = self._k_filter.predict(
+            prior, self._evolution_map(taylor_tensor), self._evolution_noise(taylor_tensor)
+        )
+
+        self._t = timestamp.time_microsecs
+        self._x = prediction.expectation
+        self._s = prediction.covariance
+
+    def _taylor_tensor(self, dt: float) -> Tensor:
+        """
+        Generates tensor containing Taylor series coefficients up to m+1 terms.
+
+        Returns a slightly more complicated equivalent of the tensor:
+        [[ 1,   dt / 1!, dt^2 / 2!, dt^3 / 3!, ... ],
+         [ 0,         1,   dt / 1!, dt^2 / 2!, ... ],
+         [ 0,         0,         1,   dt / 1!, ... ],
+         ...                                        ]
+        """
+        taylor: Tensor = np.zeros(2 * self._k_filter.state_shape)
+        p: Tensor = np.ones((taylor.shape[0],))
+
+        for i in range(1, taylor.shape[0]):
+            p[i] = dt * p[i - 1] / i
+
+        for i in range(taylor.shape[0]):
+            for k in range(i, taylor.shape[0]):
+                for j in range(taylor.shape[1]):
+                    taylor[i, j, k, j] = p[k - i]
+
+        return taylor
+
+    def _evolution_map(self, taylor: Tensor) -> Tensor:
+        """
+        Uses taylor tensor to calculate evolution map.
+        """
+        evol_map: Tensor = taylor
+        evol_map[-1, :, :-1, :] = self._ode_coefficients
+        evol_map[-1, :, -1, :] = 0
+
+        return evol_map
+
+    def _evolution_noise(self, taylor: Tensor) -> Tensor:
+        """
+        Uses taylor tensor to calculate expected evolution noise.
+        """
+        noise: Tensor = np.einsum("ijkl,kl,mnkl->ijmn", taylor, self._intrinsic_noise, taylor)
+
+        return noise
+
+
+def var_to_covar(var: Tensor):
+    """
+    Helper function converts a variance tensor into a covariance matrix assuming no correlation.
+    """
+    return np.einsum(
+        "ij,ik,jl,im,jn->klmn",
+        var,
+        np.eye(var.shape[0]),
+        np.eye(var.shape[1]),
+        np.eye(var.shape[0]),
+        np.eye(var.shape[1]),
+    )

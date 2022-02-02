@@ -1,7 +1,7 @@
 import logging
 from typing import List, Optional
 
-from project_otto.target import TrackedTarget
+from project_otto.target_tracker import TrackedTarget
 
 from ._target_selector_config import TargetSelectorConfig
 

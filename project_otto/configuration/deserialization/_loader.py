@@ -3,6 +3,8 @@ from typing import Any, Dict, List, Type, TypeVar, Union
 from typing import _GenericAlias as TypingGeneric  # type: ignore
 from typing import _SpecialForm as TypingSpecial  # type: ignore
 
+import numpy as np
+import numpy.typing as npt
 import yaml
 
 
@@ -11,6 +13,15 @@ def _is_primitive_type(type_class: Any):
 
 
 Construct = TypeVar("Construct")
+
+
+def array_constructor(loader: yaml.FullLoader, node: yaml.SequenceNode) -> npt.NDArray[np.float64]:
+    """YAML Constructor for numpy arrays."""
+    ar: npt.NDArray[np.float64] = np.array(loader.construct_sequence(node, deep=True))
+    return ar
+
+
+yaml.FullLoader.add_constructor("!array", array_constructor)
 
 
 def load_yaml_from_str(yaml_str: str, construct: Type[Construct]) -> Construct:
@@ -79,6 +90,7 @@ def load_from_dict(values: Dict[str, Any], construct: Type[Construct]) -> Constr
     Types that are supported include:
         - Python classes with type annotations
         - Basic types: int, float, bool, str
+        - Numpy arrays (float64 dtype)
         - Lists of the above types
 
     Args:
@@ -102,6 +114,14 @@ def load_from_dict(values: Dict[str, Any], construct: Type[Construct]) -> Constr
             value = values[key]
             if isinstance(value, type_val):
                 result_params[key] = value
+            else:
+                raise TypedYAMLLoadInvalidTypeError(key, type_val, type(value))
+        elif type_val == npt.NDArray[np.float64]:
+            if key not in values:
+                raise TypedYAMLLoadMissingError(key)
+            value = values[key]
+            if isinstance(value, np.ndarray):
+                result_params[key] = value.astype("float64")
             else:
                 raise TypedYAMLLoadInvalidTypeError(key, type_val, type(value))
         else:
