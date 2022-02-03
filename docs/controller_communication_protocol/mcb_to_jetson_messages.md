@@ -69,3 +69,13 @@ MCB receives this data at 10Hz from referee, but MCB only sends a message to Jet
 | Offset | Data             | Size   | Datatype                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | ------ | ---------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0      | Current robot ID | 1 byte | int<br>- 1 = Red Team hero robot<br>- 2 = Red Team engineer robot<br>- 3/4/5 = Red Team standard robot<br>- 6 = Red Team aerial robot<br>- 7 = Red Team sentry robot<br>- 8 = Red Team dart robot<br>- 9 = Red Team radar station<br>- 101 = Blue Team hero robot<br>- 102 = Blue Team engineer robot<br>- 103/104/105 = Blue Team standard robot<br>- 106 = Blue Team aerial robot<br>- 107 = Blue Team sentry robot<br>- 108 = Blue Team dart robot<br>- 109 = Blue Team radar station |
+
+# Select New Target Message (message ID 7)
+
+Select new target messages represents a request from the MCB for a new target selection to be done. This message will come with a request id.
+
+- request_id: a unique ID, aside from eventual wrap-around, representing this selection command
+
+### Encoding
+
+4-byte unsigned integer.
