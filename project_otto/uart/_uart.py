@@ -1,6 +1,6 @@
 import struct
 from enum import Enum
-from typing import Any, Callable, Dict, Generic, Sequence, TypeVar
+from typing import Any, Callable, Dict, Generic, Optional, Sequence, TypeVar
 from warnings import warn
 
 from project_otto.timestamps import Timestamp
@@ -73,10 +73,9 @@ class Transceiver(Generic[TimestampType]):
                 self._handler_dict[handler.type_id] = handler
 
         self.serial = serial
-        self.get_current_time = get_current_time
+        self._get_current_time = get_current_time
 
         self._state = States.WAITING_FOR_HEADER
-        self._enough_to_read = True
 
         # Memory for receiving
         self._msg_len = 0
@@ -104,83 +103,100 @@ class Transceiver(Generic[TimestampType]):
         package = header + body
         self.serial.write(package)
 
-    def process_in(self):
+    def process_in(self, max_packets: Optional[int] = None):
         """
-        Main receiver method. Attempts to process a single packet.
+        Main receiver method. Attempts to process up to `max_packets` packets.
 
-        Terminates either when a single package is successfully parsed, rejected, or has not yet
-        been completely received.
+        Terminates upon completing processing of `max_packet` packets,
+        or when no data remains in the serial buffer
+
+        Args:
+            max_packets: max number of packets to process
         """
-        self._enough_to_read = True
+        num_processed_packets: int = 0
 
-        # If nothing to do
-        if self.serial.in_waiting == 0:
-            self._enough_to_read = False
-            return
+        # If blocking, loop forever; else loop until reach max_packets
+        while max_packets is None or (
+            self.serial.in_waiting != 0 and num_processed_packets < max_packets
+        ):
 
-        # Waiting for start of frame
-        if self._state == States.WAITING_FOR_HEADER:
+            # Reached max iterations?
+            if max_packets is not None:
+                if num_processed_packets > max_packets:
+                    break
 
-            if self.serial.read() == HEADER_START:
-                self._state = States.READING_HEADER
-                self.last_header_receipt_timestamp = self.get_current_time()
+            # Waiting for start of frame
+            if self._state == States.WAITING_FOR_HEADER:
+                if max_packets is not None and self.serial.in_waiting < 1:
+                    break
 
-        # Block-process frame header
-        if self._state == States.READING_HEADER:
+                if self.serial.read() == HEADER_START:
+                    self._state = States.READING_HEADER
+                    self.last_header_receipt_timestamp = self._get_current_time()
 
-            # If able to, read header
-            if self.serial.in_waiting < HEADER_SIZE:
-                self._enough_to_read = False
-                return
+            # Block-process frame header
+            if self._state == States.READING_HEADER:
 
-            header_bytes = self.serial.read(HEADER_SIZE)
-            header = struct.unpack("<HBB", header_bytes)
+                # Eagerly return if we don't yet have sufficient data queued
+                if max_packets is not None and self.serial.in_waiting < HEADER_SIZE:
+                    break
 
-            self._msg_len = header[0]
-            received_crc8 = header[2]
+                # Read header (blocking if necessary)
+                header_bytes = self.serial.read(HEADER_SIZE)
+                header = struct.unpack("<HBB", header_bytes)
 
-            # Validate header checksum; if fail, reject and drop frame
-            calculated_crc8 = crc8(HEADER_START + header_bytes[:3])
-            if calculated_crc8 != received_crc8:
-                self._state = States.WAITING_FOR_HEADER
-                return
+                self._msg_len = header[0]
+                received_crc8 = header[2]
 
-            # For memory convenience
-            self._msg_running_crc16 = crc16(HEADER_START + header_bytes)
+                # Validate header checksum; if fail, reject and drop frame
+                calculated_crc8 = crc8(HEADER_START + header_bytes[:3])
+                if calculated_crc8 != received_crc8:
+                    self._state = States.WAITING_FOR_HEADER
+                    num_processed_packets += 1
+                    continue
 
-            self._state = States.READING_BODY
+                # For memory convenience
+                self._msg_running_crc16 = crc16(HEADER_START + header_bytes)
 
-        # Block-process message type, message data, and footer
-        if self._state == States.READING_BODY:
+                self._state = States.READING_BODY
 
-            # If able to, read message type, data, and footer
-            if self.serial.in_waiting < MSG_TYPE_SIZE + self._msg_len + FOOTER_SIZE:
-                self._enough_to_read = False
-                return
+            # Block-process message type, message data, and footer
+            if self._state == States.READING_BODY:
 
-            msg_type_raw = self.serial.read(MSG_TYPE_SIZE)
-            msg_data = self.serial.read(self._msg_len)
-            received_crc16_raw = self.serial.read(FOOTER_SIZE)
+                # Read message type, data, and footer (blocking if necessary)
 
-            msg_type = struct.unpack("<H", msg_type_raw)[0]
-            received_crc16 = struct.unpack("<H", received_crc16_raw)[0]
+                body_size = MSG_TYPE_SIZE + self._msg_len + FOOTER_SIZE
+                if max_packets is not None and self.serial.in_waiting < body_size:
+                    break
 
-            # Validate footer checksum; if fail, reject and drop frame
-            self._msg_running_crc16 = crc16(msg_type_raw + msg_data, self._msg_running_crc16)
-            if self._msg_running_crc16 != received_crc16:
-                self._state = States.WAITING_FOR_HEADER
-                return
+                msg_type_raw = self.serial.read(MSG_TYPE_SIZE)
+                msg_data = self.serial.read(self._msg_len)
+                received_crc16_raw = self.serial.read(FOOTER_SIZE)
 
-            # Execute appropriate handler
-            handler = self._handler_dict.get(msg_type)
-            if handler is None:
-                warn(f"No handler for message of type {msg_type}, data {msg_data}.", RuntimeWarning)
-            else:
-                handler.handle(
-                    handler.msg_class.parse(msg_data), self.last_header_receipt_timestamp
-                )
+                msg_type = struct.unpack("<H", msg_type_raw)[0]
+                received_crc16 = struct.unpack("<H", received_crc16_raw)[0]
 
-            self.reset_states()
+                # Validate footer checksum; if fail, reject and drop frame
+                self._msg_running_crc16 = crc16(msg_type_raw + msg_data, self._msg_running_crc16)
+                if self._msg_running_crc16 != received_crc16:
+                    self._state = States.WAITING_FOR_HEADER
+                    num_processed_packets += 1
+                    continue
+
+                # Execute appropriate handler
+                handler = self._handler_dict.get(msg_type)
+                if handler is None:
+                    warn(
+                        f"No handler for message of type {msg_type}, data {msg_data}.",
+                        RuntimeWarning,
+                    )
+                else:
+                    handler.handle(
+                        handler.msg_class.parse(msg_data), self.last_header_receipt_timestamp
+                    )
+
+                self.reset_states()
+                num_processed_packets += 1
 
     def reset_states(self):
         """
@@ -190,13 +206,6 @@ class Transceiver(Generic[TimestampType]):
         self._enough_to_read = True
         self._msg_len = 0
         self._msg_running_crc16 = 0
-
-    @property
-    def enough_to_read(self):
-        """
-        Small flag for checking whether UART is "finished" processing.
-        """
-        return self._enough_to_read
 
     @property
     def handler_dict(self):

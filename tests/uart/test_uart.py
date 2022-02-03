@@ -1,3 +1,6 @@
+from typing import List
+
+import pytest
 from pytest import raises, warns
 
 from project_otto.time import Timestamp
@@ -35,11 +38,46 @@ class FakeSerial(AbstractSerial):
         self.buffer_in.extend(data)
 
 
+class SuccessError(Exception):
+    """
+    Thrown when a call to FakeSerialBlocking would have blocked on read.
+    """
+
+    pass
+
+
+class FakeSerialBlocking(AbstractSerial):
+    """
+    Fake class with buffers in place of incoming and outgoing signals.
+    """
+
+    def __init__(self):
+        self.buffer_in = bytearray()
+        self.buffer_out = bytearray()
+
+    @property
+    def in_waiting(self) -> int:
+        raise Exception("Blocking mode requested in_waiting")
+
+    def read(self, size: int = 1) -> bytes:
+        if size > len(self.buffer_in):
+            raise SuccessError()
+        b = bytes(self.buffer_in[:size])
+        del self.buffer_in[:size]
+        return b
+
+    def write(self, data: bytes):
+        self.buffer_out.extend(data)
+
+    def close(self):
+        pass
+
+    def fake_receive(self, data: bytes):
+        self.buffer_in.extend(data)
+
+
 class FakeTimestamp(Timestamp["FakeTimestamp"]):
-    @classmethod
-    def get_fake_time(cls):
-        seconds_from_epoch: float = 99 * 1000  # type: ignore
-        return cls(int(seconds_from_epoch))
+    pass
 
 
 class M1S(SerializableMessage):
@@ -48,7 +86,6 @@ class M1S(SerializableMessage):
         return 0x0001
 
     def serialize(self) -> bytes:
-
         return b"\x00"
 
 
@@ -68,14 +105,15 @@ class M1R(ReadableMessage):
 
 
 class H1(RxHandler[M1R, FakeTimestamp]):
-
     _msg_cls = M1R
-    num_correct_msgs_received = 0
+
+    def __init__(self):
+        self.payload_history = []
+        self.timestamp_history = []
 
     def handle(self, msg: M1R, timestamp: FakeTimestamp):
-
-        if msg.data == b"\x00":
-            self.num_correct_msgs_received += 1
+        self.payload_history.append(msg.data)
+        self.timestamp_history.append(timestamp)
 
 
 class M2S(SerializableMessage):
@@ -84,7 +122,6 @@ class M2S(SerializableMessage):
         return 0x0002
 
     def serialize(self) -> bytes:
-
         return b"\xff"
 
 
@@ -104,185 +141,346 @@ class M2R(ReadableMessage):
 
 
 class H2(RxHandler[M2R, FakeTimestamp]):
-
     _msg_cls = M2R
-    num_correct_msgs_received = 0
+
+    def __init__(self):
+        self.payload_history = []
+        self.timestamp_history = []
 
     def handle(self, msg: M2R, timestamp: FakeTimestamp):
-
-        if msg.data == b"\xff":
-            self.num_correct_msgs_received += 1
-
-
-def test__send__correct_time():
-    # Given
-    msg = M1S()
-    serial = FakeSerial()
-    uart = Transceiver([], serial, FakeTimestamp.get_fake_time)
-
-    # When
-    uart.send(msg)
-    sent_time = FakeTimestamp.get_fake_time()
-
-    # Then
-    print("hello")
-    assert sent_time == uart.get_current_time()
+        self.payload_history.append(msg.data)
+        self.timestamp_history.append(timestamp)
 
 
-def test__process_in__correct_time():
-    # Given
-    handler = H1()
-    serial = FakeSerial()
-    uart = Transceiver([handler], serial, FakeTimestamp.get_fake_time)
-    received_bytes = bytes.fromhex("A501000068010000CA2F")
-    serial.fake_receive(received_bytes)
-
-    # When
-    uart.process_in()
-
-    # Then
-    assert uart.get_current_time() == FakeTimestamp.get_fake_time()
+###########################
+# Sending & serialization #
+###########################
 
 
 def test__send__correct_msg():
     # Given
     msg = M1S()
     serial = FakeSerial()
-    uart = Transceiver([], serial, FakeTimestamp.get_fake_time)
+    uart = Transceiver([], serial, lambda: FakeTimestamp(123))
     expected_bytes = bytes.fromhex("A501000068010000CA2F")
 
     # When
     uart.send(msg)
-    sent_bytes = bytes(serial.buffer_out)
 
     # Then
+    sent_bytes = bytes(serial.buffer_out)
     assert sent_bytes == expected_bytes
 
 
-def test__process_in__parses_msg():
+#################
+# Basic parsing #
+#################
+
+
+@pytest.mark.parametrize(
+    "message_data,expected_payloads",
+    [
+        ("A501000068010000CA2F", [b"\x00"]),  # basic correct message
+        (
+            "A501000068010000CA2FA5010000680100FFB220",
+            [b"\x00", b"\xFF"],
+        ),  # multiple messages back-to-back
+        (
+            "A5",
+            [],
+        ),  # start byte only causes process_in to attempt to read more data than queued
+        # having received no messages
+        ("A5010000", []),  # partial message, same as above
+        ("A501000068", []),  # header only, same as above
+        ("A5010000680100", []),  # partial message, same as above
+    ],
+)
+def test__parsing__blocking(message_data: str, expected_payloads: List[bytes]):
+    # Given
+    handler = H1()
+    serial = FakeSerialBlocking()
+    uart = Transceiver([handler], serial, lambda: FakeTimestamp(123))
+    received_bytes = bytes.fromhex(message_data)
+    serial.fake_receive(received_bytes)
+
+    # When
+    with pytest.raises(SuccessError):
+        uart.process_in(max_packets=None)
+
+    # Then
+    assert handler.payload_history == expected_payloads
+
+
+@pytest.mark.parametrize(
+    "message_data,expected_payloads",
+    [
+        ("A501000068010000CA2F", [b"\x00"]),  # basic correct message
+        (
+            "A501000068010000CA2FA5010000680100FFB220",
+            [b"\x00", b"\xFF"],
+        ),  # multiple messages back-to-back
+        (
+            "A5",
+            [],
+        ),  # start byte only causes process_in to return immediately having received no messages
+        ("A5010000", []),  # partial message, same as above
+        ("A501000068", []),  # header only, same as above
+        ("A5010000680100", []),  # partial message, same as above
+    ],
+)
+def test__parsing__nonblocking(message_data: str, expected_payloads: List[bytes]):
     # Given
     handler = H1()
     serial = FakeSerial()
-    uart = Transceiver([handler], serial, FakeTimestamp.get_fake_time)
+    uart = Transceiver([handler], serial, lambda: FakeTimestamp(123))
+    received_bytes = bytes.fromhex(message_data)
+    serial.fake_receive(received_bytes)
+
+    # When
+    uart.process_in(max_packets=2)
+
+    # Then
+    assert handler.payload_history == expected_payloads
+
+
+################
+# Timestamping #
+################
+
+
+def test__timestamping__blocking():
+    # Given
+    handler = H1()
+    serial = FakeSerialBlocking()
+    uart = Transceiver([handler], serial, lambda: FakeTimestamp(123))
     received_bytes = bytes.fromhex("A501000068010000CA2F")
     serial.fake_receive(received_bytes)
 
     # When
-    uart.process_in()
+    with pytest.raises(SuccessError):
+        uart.process_in(max_packets=None)
 
     # Then
-    assert handler.num_correct_msgs_received == 1
+    assert handler.timestamp_history == [FakeTimestamp(123)]
 
 
-def test__process_in__ignores_bytes_before_header():
+def test__timestamping__nonblocking():
     # Given
     handler = H1()
     serial = FakeSerial()
-    uart = Transceiver([handler], serial, FakeTimestamp.get_fake_time)
-    received_bytes = bytes.fromhex("CA2FA501000068010000CA2F")
+    uart = Transceiver([handler], serial, lambda: FakeTimestamp(123))
+    received_bytes = bytes.fromhex("A501000068010000CA2F")
     serial.fake_receive(received_bytes)
 
     # When
-    while uart.enough_to_read:
-        uart.process_in()
+    uart.process_in(max_packets=1)
 
     # Then
-    assert handler.num_correct_msgs_received == 1
+    assert handler.timestamp_history == [FakeTimestamp(123)]
 
 
-def test__process_in__reads_multiple_msgs():
+###############################
+# Iterative nonblocking calls #
+###############################
+
+
+def test__process_in__partial_receive_nonblocking():
     # Given
     handler = H1()
     serial = FakeSerial()
-    uart = Transceiver([handler], serial, FakeTimestamp.get_fake_time)
-    received_bytes = bytes.fromhex("A501000068010000CA2FA501000068010000CA2F")
+    uart = Transceiver([handler], serial, lambda: FakeTimestamp(123))
+
+    # When
+    received_bytes = bytes.fromhex("A501000068010000CA2F")
+    serial.fake_receive(received_bytes[:4])
+    uart.process_in(max_packets=1)
+    serial.fake_receive(received_bytes[4:])
+    uart.process_in(max_packets=1)
+
+    # Then
+    assert handler.payload_history == [b"\x00"]
+
+
+################
+# Invalid CRCs #
+################
+
+# TODO: When mismatched CRCs are logged or notify the caller, add that side-effect to below tests
+
+
+def test__process_in__mismatched_crc8_thrown_out_blocking():
+    # Given
+    handler = H1()
+    serial = FakeSerialBlocking()
+    uart = Transceiver([handler], serial, lambda: FakeTimestamp(123))
+    received_bytes = bytes.fromhex("A5010000FF010000CA2F")
     serial.fake_receive(received_bytes)
 
     # When
-    while uart.enough_to_read:
-        uart.process_in()
+    with pytest.raises(SuccessError):
+        uart.process_in(max_packets=None)
 
     # Then
-    assert handler.num_correct_msgs_received == 2
+    assert handler.payload_history == []
 
 
-def test__process_in__reads_cut_off_msg():
+def test__process_in__mismatched_crc8_thrown_out_nonblocking():
     # Given
     handler = H1()
     serial = FakeSerial()
-    uart = Transceiver([handler], serial, FakeTimestamp.get_fake_time)
-    msg_bytes = bytes.fromhex("A501000068010000CA2F")
+    uart = Transceiver([handler], serial, lambda: FakeTimestamp(123))
+    received_bytes = bytes.fromhex("A5010000FF010000CA2F")
+    serial.fake_receive(received_bytes)
 
     # When
-    serial.fake_receive(msg_bytes[:4])
-    uart.process_in()
-    serial.fake_receive(msg_bytes[4:])
-    uart.process_in()
+    uart.process_in(max_packets=1)
 
     # Then
-    assert handler.num_correct_msgs_received == 1
+    assert handler.payload_history == []
 
 
-def test__process_in__rejects_invalid_crc8_msg():
+def test__process_in__mismatched_crc16_thrown_out_blocking():
+    # Given
+    handler = H1()
+    serial = FakeSerialBlocking()
+    uart = Transceiver([handler], serial, lambda: FakeTimestamp(123))
+    received_bytes = bytes.fromhex("A501000068010000FFFF")
+    serial.fake_receive(received_bytes)
+
+    # When
+    with pytest.raises(SuccessError):
+        uart.process_in(max_packets=None)
+
+    # Then
+    assert handler.payload_history == []
+
+
+def test__process_in__mismatched_crc16_thrown_out_nonblocking():
     # Given
     handler = H1()
     serial = FakeSerial()
-    uart = Transceiver([handler], serial, FakeTimestamp.get_fake_time)
-    corrupted_bytes = bytes.fromhex("A501000067010000CA2F")
-    serial.fake_receive(corrupted_bytes)
+    uart = Transceiver([handler], serial, lambda: FakeTimestamp(123))
+    received_bytes = bytes.fromhex("A501000068010000FFFF")
+    serial.fake_receive(received_bytes)
 
     # When
-    uart.process_in()
+    uart.process_in(max_packets=1)
 
     # Then
-    assert handler.num_correct_msgs_received == 0
+    assert handler.payload_history == []
 
 
-def test__process_in__rejects_invalid_crc16_msg():
+##################################
+# Garbage bytes between messages #
+##################################
+
+# TODO: test for side-effects when logging or callbacks implemented
+
+
+@pytest.mark.parametrize(
+    "message_data,expected_payloads",
+    [
+        ("CAFEA501000068010000CA2F", [b"\x00"]),  # garbage bytes 0xCAFE before message
+        (
+            "A501000068010000CA2FCAFEA501000068010000CA2F",
+            [b"\x00", b"\x00"],
+        ),  # garbage bytes 0xCAFE between messages
+    ],
+)
+def test__process_in__garbage_bytes_before_message_are_ignored_blocking(
+    message_data: str, expected_payloads: List[bytes]
+):
+    # Given
+    handler = H1()
+    serial = FakeSerialBlocking()
+    uart = Transceiver([handler], serial, lambda: FakeTimestamp(123))
+    received_bytes = bytes.fromhex(message_data)
+    serial.fake_receive(received_bytes)
+
+    # When
+    with pytest.raises(SuccessError):
+        uart.process_in(max_packets=None)
+
+    # Then
+    assert handler.payload_history == expected_payloads
+
+
+@pytest.mark.parametrize(
+    "message_data,expected_payloads",
+    [
+        ("CAFEA501000068010000CA2F", [b"\x00"]),  # garbage bytes 0xCAFE before message
+        (
+            "A501000068010000CA2FCAFEA501000068010000CA2F",
+            [b"\x00", b"\x00"],
+        ),  # garbage bytes 0xCAFE between messages
+    ],
+)
+def test__process_in__garbage_bytes_before_message_are_ignored_nonblocking(
+    message_data: str, expected_payloads: List[bytes]
+):
     # Given
     handler = H1()
     serial = FakeSerial()
-    uart = Transceiver([handler], serial, FakeTimestamp.get_fake_time)
-    corrupted_bytes = bytes.fromhex("A501000068010000CA2E")
-    serial.fake_receive(corrupted_bytes)
+    uart = Transceiver([handler], serial, lambda: FakeTimestamp(123))
+    received_bytes = bytes.fromhex(message_data)
+    serial.fake_receive(received_bytes)
 
     # When
-    uart.process_in()
+    uart.process_in(max_packets=2)
 
     # Then
-    assert handler.num_correct_msgs_received == 0
+    assert handler.payload_history == expected_payloads
+
+
+#####################
+# Multiple handlers #
+#####################
 
 
 def test__process_in__multiple_handlers():
+    class IncrementingCounter:
+        def __init__(self):
+            self._time = 0
+
+        def return_incrementing_counter(self):
+            self._time += 1
+            return FakeTimestamp(self._time)
+
     # Given
     handler1, handler2 = H1(), H2()
     handlers = [handler1, handler2]
     serial = FakeSerial()
-    uart = Transceiver(handlers, serial, FakeTimestamp.get_fake_time)
+    uart = Transceiver(handlers, serial, IncrementingCounter().return_incrementing_counter)
     msg1_bytes = bytes.fromhex("A501000068010000CA2F")
     msg2_bytes = bytes.fromhex("A5010000680200FFD6CF")
     serial.fake_receive(msg1_bytes)
     serial.fake_receive(msg2_bytes)
 
     # When
-    while uart.enough_to_read:
-        uart.process_in()
+    uart.process_in(max_packets=2)
 
     # Then
-    assert handler1.num_correct_msgs_received == 1
-    assert handler2.num_correct_msgs_received == 1
+    assert handler1.payload_history == [b"\x00"]
+    assert handler2.payload_history == [b"\xFF"]
+    assert handler1.timestamp_history == [FakeTimestamp(1)]
+    assert handler2.timestamp_history == [FakeTimestamp(2)]
+
+
+####################
+# Invalid handlers #
+####################
 
 
 def test__process_in__warns_if_cannot_find_matching_handler():
-
+    # Given
     serial = FakeSerial()
-    uart = Transceiver([], serial, FakeTimestamp.get_fake_time)
+    uart = Transceiver([], serial, lambda: FakeTimestamp(123))
     msg_bytes = bytes.fromhex("A501000068010000CA2F")
     serial.fake_receive(msg_bytes)
 
     # When
     with warns(RuntimeWarning) as warn_info:
-        uart.process_in()
+        uart.process_in(max_packets=1)
 
     # Then
     assert str(warn_info[0].message) == "No handler for message of type 1, data b'\\x00'."
@@ -295,7 +493,7 @@ def test__init__raises_error_on_handler_type_collision():
 
     # When
     with raises(ValueError) as exc_info:
-        _ = Transceiver([handler1, handler2], serial, FakeTimestamp.get_fake_time)
+        _ = Transceiver([handler1, handler2], serial, lambda: FakeTimestamp(123))
 
     # Then
     assert str(exc_info.value) == "Given handlers H1 and H1 share a msg type 1."
