@@ -10,6 +10,7 @@ from ._referee_competition_result_message import RefereeCompetitionResultMessage
 from ._referee_realtime_data_message import RefereeRealtimeDataMessage
 from ._referee_robot_id_message import RefereeRobotIDMessage
 from ._referee_warning_message import RefereeWarningMessage
+from ._select_new_target_message import SelectNewTargetMessage
 
 __all__ = [
     "AutoAimTargetUpdateMessage",
@@ -18,4 +19,5 @@ __all__ = [
     "RefereeCompetitionResultMessage",
     "RefereeWarningMessage",
     "RefereeRobotIDMessage",
+    "SelectNewTargetMessage",
 ]
