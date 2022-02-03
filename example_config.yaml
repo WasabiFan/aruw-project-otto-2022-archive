@@ -1,0 +1,58 @@
+detector:
+
+  # Model architecture name
+  model_architecture_name: "CenterNetSimple"
+
+  # Path to weights
+  weights_path: "../model-weights/0f534e601ff5afd2fa08674f6007d054"
+
+  # Number of gpus to use
+  gpus: 1
+
+  # Tensor datatype (half precision fails for current checkpoint)
+  precision: half
+
+  # Number of time steps to iterate the recurrent model over
+  time_size: 1
+
+  # The image dimensions that this model expects.
+  image_height: 320
+  image_width: 320
+  channel_count: 3
+
+  # Threshold for detector positive
+  threshold: 0.5
+
+tracker:
+  # Number of orthogonal variables
+  num_independent_vars: 3
+
+  # Highest order derivative to track
+  num_derivatives: 2
+
+  # Number of measured variables
+  num_measured_vars: 3
+
+  # Differential equation coefficients
+  ode_coefficients: !array
+    - [ [ 0, 0, 0 ], [ 0, 0, 0 ] ]
+    - [ [ 0, 0, 0 ], [ 0, 0, 0 ] ]
+    - [ [ 0, 0, 0 ], [ 0, 0, 0 ] ]
+
+  # Variance of variables and their derivatives
+  intrinsic_noise: !array
+    - [ 0, 0, 0 ]
+    - [ 0, 0, 0 ]
+    - [ 1, 1, 1 ]
+
+  # Linear map from independent variables to measured variables
+  measurement_map: !array
+    - [ [ 1, 0, 0 ], [ 0, 0, 0 ], [ 0, 0, 0 ] ]
+    - [ [ 0, 1, 0 ], [ 0, 0, 0 ], [ 0, 0, 0 ] ]
+    - [ [ 0, 0, 1 ], [ 0, 0, 0 ], [ 0, 0, 0 ] ]
+
+  # Measurement covariance matrix
+  measurement_covariance: !array
+    - [ 1, 0, 0 ]
+    - [ 0, 1, 0 ]
+    - [ 0, 0, 1 ]
