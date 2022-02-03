@@ -3,10 +3,7 @@ from project_otto.uart import ReadableMessage, RxHandler
 
 
 class FakeTimestamp(Timestamp["FakeTimestamp"]):
-    @classmethod
-    def get_fake_time(cls):
-        seconds_from_epoch: float = 99 * 1000  # type: ignore
-        return cls(int(seconds_from_epoch))
+    pass
 
 
 class MR(ReadableMessage):
