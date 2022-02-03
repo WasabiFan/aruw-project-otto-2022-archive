@@ -1,7 +1,8 @@
+import logging
 import struct
+import warnings
 from enum import Enum
 from typing import Any, Callable, Dict, Generic, Optional, Sequence, TypeVar
-from warnings import warn
 
 from project_otto.timestamps import Timestamp
 
@@ -151,6 +152,11 @@ class Transceiver(Generic[TimestampType]):
                 # Validate header checksum; if fail, reject and drop frame
                 calculated_crc8 = crc8(HEADER_START + header_bytes[:3])
                 if calculated_crc8 != received_crc8:
+                    logging.warning(
+                        "Incoming UART header failed CRC check!"
+                        + f" Computed f{calculated_crc8}, was sent {received_crc8}."
+                        + f" Header data: {repr(list(map(hex, header_bytes)))}"
+                    )
                     self._state = States.WAITING_FOR_HEADER
                     num_processed_packets += 1
                     continue
@@ -179,6 +185,11 @@ class Transceiver(Generic[TimestampType]):
                 # Validate footer checksum; if fail, reject and drop frame
                 self._msg_running_crc16 = crc16(msg_type_raw + msg_data, self._msg_running_crc16)
                 if self._msg_running_crc16 != received_crc16:
+                    logging.warning(
+                        "Incoming UART body failed CRC check!"
+                        + f" Computed f{self._msg_running_crc16}, was sent {received_crc16}."
+                        + f" Dropping {self._msg_len} body bytes."
+                    )
                     self._state = States.WAITING_FOR_HEADER
                     num_processed_packets += 1
                     continue
@@ -186,7 +197,7 @@ class Transceiver(Generic[TimestampType]):
                 # Execute appropriate handler
                 handler = self._handler_dict.get(msg_type)
                 if handler is None:
-                    warn(
+                    warnings.warn(
                         f"No handler for message of type {msg_type}, data {msg_data}.",
                         RuntimeWarning,
                     )
