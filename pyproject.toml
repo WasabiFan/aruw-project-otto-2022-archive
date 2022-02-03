@@ -9,16 +9,18 @@ include = ["project_otto/py.typed"]
 python = ">=3.8,<3.11"
 # transforms3d hasn't published a release since 2017, but is still intermittently maintained on GitHub
 transforms3d = { git = "https://github.com/matthew-brett/transforms3d.git" }
-numpy = "^1.21.1"
+numpy = "1.21.4"
 lightning_models = { path = "./aruw-lightning-models/", develop = true }
 pyserial = "^3.5"
 bitstruct = "^8.12.1"
 PyYAML = "^6.0"
 # headless due to: https://gitlab.com/aruw/vision/project-otto/-/issues/76
-opencv-python-headless = "^4.5.4"
+opencv-python-headless = "^4.5.3"
 # Workaround for the below. Remove once fixed in PyTorch.
 # https://github.com/pytorch/pytorch/pull/69904
 setuptools = "59.5.0"
+torch = "1.10.0"
+pyrealsense2 = "2.47.0.*"
 
 [tool.poetry.dev-dependencies]
 pytest = "^6.2.4"
