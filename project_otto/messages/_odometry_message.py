@@ -2,9 +2,6 @@
 import struct
 from dataclasses import dataclass
 
-from project_otto.frames import TurretFrame
-from project_otto.spatial import Position
-from project_otto.timestamps import OdometryTimestamp
 from project_otto.uart import ReadableMessage
 
 
@@ -14,20 +11,23 @@ class OdometryMessage(ReadableMessage):
     Message that contains odometry data.
 
     Args:
-        position: a :class:`Position` that represents the chassis position
-        turret_pitch: a float representing the turret pitch
-        turret_yaw: a float representing the turret yaw
-        timestamp: a :class:`OdometryTimestamp` that represents
-            the time the odometry data was recorded
+        x_pos: a float that represents the chassis x position
+        y_pos: a float that represents the chassis y position
+        z_pos: a float that represents the chassis z position
+        turret_pitch: a float (in degrees) representing the turret pitch
+        turret_yaw: a float (in degrees) representing the turret yaw
+        time: a int representing the odometry timestamp of this message
     """
 
-    position: Position[TurretFrame]
+    x_pos: float
+    y_pos: float
+    z_pos: float
     turret_pitch: float
     turret_yaw: float
-    timestamp: OdometryTimestamp
+    time: int
 
     @staticmethod
-    def get_type_id():
+    def get_type_id() -> int:
         """
         Returns this message's type ID, 0x0001.
         """
@@ -46,7 +46,4 @@ class OdometryMessage(ReadableMessage):
 
         x_pos, y_pos, z_pos, turret_pitch, turret_yaw, time = struct.unpack(packet_format, data)
 
-        pos: Position[TurretFrame] = Position(x_pos, y_pos, z_pos)
-        timestamp: OdometryTimestamp = OdometryTimestamp(time)
-
-        return OdometryMessage(pos, turret_pitch, turret_yaw, timestamp)
+        return OdometryMessage(x_pos, y_pos, z_pos, turret_pitch, turret_yaw, time)
