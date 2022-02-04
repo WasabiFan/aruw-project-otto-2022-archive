@@ -20,7 +20,10 @@ opencv-python-headless = "^4.5.3"
 # https://github.com/pytorch/pytorch/pull/69904
 setuptools = "59.5.0"
 torch = "1.10.0"
-pyrealsense2 = "2.47.0.*"
+# pyrealsense2 only has official builds on PyPI for x86. On other platforms (Jetson, Apple
+# Silicon), we have to manually compile and install a wheel if we want the package.
+# pyrealsense2 is unused in our tests and only required for full-system operation.
+pyrealsense2 = { version = "2.47.0.*", markers = "platform_machine == 'x86_64'" }
 
 [tool.poetry.dev-dependencies]
 pytest = "^6.2.4"
