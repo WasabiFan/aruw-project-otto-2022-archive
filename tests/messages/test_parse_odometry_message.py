@@ -2,10 +2,7 @@ import struct
 
 from pytest import approx, raises
 
-from project_otto.frames import TurretFrame
 from project_otto.messages import OdometryMessage
-from project_otto.spatial import Position
-from project_otto.timestamps import OdometryTimestamp
 
 
 def pack_data(
@@ -36,18 +33,20 @@ def test__parse__packs_and_unpacks_valid_data():
     test_data: bytes = pack_data(pos_x, pos_y, pos_z, t_pitch, t_yaw, time)
 
     result: OdometryMessage = OdometryMessage.parse(test_data)
-    pos_res: Position[TurretFrame] = result.position
-    pos_t_yaw: float = result.turret_yaw
-    pos_t_pitch: float = result.turret_pitch
-    pos_timestamp: OdometryTimestamp = result.timestamp
+    result_x_pos: float = result.x_pos
+    result_y_pos: float = result.y_pos
+    result_z_pos: float = result.z_pos
+    result_t_yaw: float = result.turret_yaw
+    result_t_pitch: float = result.turret_pitch
+    result_time: int = result.time
 
     # Then
-    assert pos_res.x == approx(pos_x)
-    assert pos_res.y == approx(pos_y)
-    assert pos_res.z == approx(pos_z)
-    assert pos_t_pitch == approx(t_pitch)
-    assert pos_t_yaw == approx(t_yaw)
-    assert pos_timestamp.time_microsecs == time
+    assert result_x_pos == approx(pos_x)
+    assert result_y_pos == approx(pos_y)
+    assert result_z_pos == approx(pos_z)
+    assert result_t_yaw == approx(t_yaw)
+    assert result_t_pitch == approx(t_pitch)
+    assert result_time == time
 
 
 def test__parse__raises_error_on_invalid_data():
@@ -84,15 +83,17 @@ def test__parse__time_is_definitely_unsigned():
     test_data: bytes = pack_data(pos_x, pos_y, pos_z, t_pitch, t_yaw, time)
 
     result: OdometryMessage = OdometryMessage.parse(test_data)
-    pos_res: Position[TurretFrame] = result.position
-    pos_t_yaw: float = result.turret_yaw
-    pos_t_pitch: float = result.turret_pitch
-    pos_timestamp: OdometryTimestamp = result.timestamp
+    result_x_pos: float = result.x_pos
+    result_y_pos: float = result.y_pos
+    result_z_pos: float = result.z_pos
+    result_t_yaw: float = result.turret_yaw
+    result_t_pitch: float = result.turret_pitch
+    result_time: int = result.time
 
     # Then
-    assert pos_res.x == approx(pos_x)
-    assert pos_res.y == approx(pos_y)
-    assert pos_res.z == approx(pos_z)
-    assert pos_t_pitch == approx(t_pitch)
-    assert pos_t_yaw == approx(t_yaw)
-    assert pos_timestamp.time_microsecs == time
+    assert result_x_pos == approx(pos_x)
+    assert result_y_pos == approx(pos_y)
+    assert result_z_pos == approx(pos_z)
+    assert result_t_yaw == approx(t_yaw)
+    assert result_t_pitch == approx(t_pitch)
+    assert result_time == time
