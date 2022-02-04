@@ -2,6 +2,7 @@ from dataclasses import InitVar, dataclass
 from typing import Any, Collection, Generic, Tuple, Type, TypeVar
 
 import transforms3d  # type: ignore
+from numpy import isnan, sum
 from numpy.typing import NDArray
 
 from ._frame import Frame
@@ -128,3 +129,57 @@ class Orientation(Generic[InFrame]):
         """
         arr: NpArray = transforms3d.quaternions.qconjugate(self.as_tuple())
         return Orientation.from_values(arr)
+
+    @staticmethod
+    def from_euler_angles(ai: float, aj: float, ak: float) -> "Orientation[InFrame]":
+        """
+        Converts an euler-angle orientation (in radians) to the equivalent quaternion.
+
+        Computes an Orientation in the form of Quaternions by converting Euler's rotation
+        (roll, pitch, yaw) into Quaternions that can then be processed to calculate Orientation.
+
+        Makes use of an imported library called transforms3d.
+
+        Args:
+            ai: first angle of rotation value of the Euler rotation. MUST be float.
+            aj: first angle of rotation value of the Euler's rotation. MUST be float.
+            ak: first angle of rotation value of the Euler's rotation. MUST be float.
+
+        Returns:
+            An Orientation representing the Quarternion coordinates attained by converting
+            Euler's rotation to Quaternions. Return Tuple is of size 4 in the (w, x, y, z) format.
+        """
+        quat: NpArray = transforms3d.euler.euler2quat(ai, aj, ak, axes="rzyx")
+        return Orientation(quat[0], quat[1], quat[2], quat[3])
+
+    @staticmethod
+    def from_axis_and_angle(
+        theta_angle: float, vector: Tuple[float, float, float]
+    ) -> "Orientation[InFrame]":
+        """
+        Converts an axis-angle orientation (in radians) to the equivalent quaternion.
+
+        Computes an Orientation in the form of Quaternions by converting Axis angle and vector
+        in the form of (angle, vector[3,]) into Quaternions that can then be processed to calculate
+        Orientation.
+
+        Makes use of an imported library called transforms3d.
+
+        Args:
+            theta_angle: angle of rotation around vector. In Radians.
+            vector: Vector coordinates associated with the axis angles.
+                    MUST be a Tuple of type float.
+
+        Returns:
+            An Orientation representing the Quarternion coordinates attained by converting
+            angle of rotation around vector to Quaternions. Return Tuple is of size 4 in the
+            (w, x, y, z) format.
+        """
+        quat_array: NpArray = transforms3d.quaternions.axangle2quat(vector, theta_angle)
+        array_has_nan: bool = isnan(sum(quat_array))
+        if array_has_nan:
+            raise ValueError(
+                f"Axis-angle form with axis vector {vector} and angle {theta_angle} describes "
+                + "undefined orientation"
+            )
+        return Orientation(quat_array[0], quat_array[1], quat_array[2], quat_array[3])
