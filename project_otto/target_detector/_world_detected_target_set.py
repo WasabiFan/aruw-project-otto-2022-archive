@@ -6,7 +6,7 @@ from project_otto.frames import WorldFrame
 from project_otto.odometry import OdometryState
 from project_otto.time import Timestamp, TimestampedHistoryBuffer
 from project_otto.timestamps import OdometryTimestamp
-from project_otto.transform_providers import CameraRelativeToWorldRelativeTransformProvider
+from project_otto.transform_providers import CameraFrameToWorldFrameTransformProvider
 
 from ._camera_relative_detected_target_set import CameraRelativeDetectedTargetSet
 from ._target import DetectedTargetPosition
@@ -28,7 +28,7 @@ class WorldDetectedTargetSet(Generic[TimeType]):
     def from_camera_relative(
         camera_relative_target_set: CameraRelativeDetectedTargetSet[TimeType],
         odometry_buffer: TimestampedHistoryBuffer[TimeType, OdometryState],
-        to_world_transform_provider: CameraRelativeToWorldRelativeTransformProvider,
+        to_world_transform_provider: CameraFrameToWorldFrameTransformProvider,
     ) -> "WorldDetectedTargetSet[TimeType]":
         """
         Converts a set of targets detected in the frame relative to the camera to the world frame.
@@ -45,7 +45,7 @@ class WorldDetectedTargetSet(Generic[TimeType]):
         odometry_state = odometry_buffer.search(jetson_timestamp)
         if odometry_state is None:
             raise MissingOdometryDataError(jetson_timestamp)
-        to_world_transform = to_world_transform_provider.camera_relative_to_world_relative_transform
+        to_world_transform = to_world_transform_provider.camera_frame_to_world_frame_transform
         positions = set(
             (
                 DetectedTargetPosition(

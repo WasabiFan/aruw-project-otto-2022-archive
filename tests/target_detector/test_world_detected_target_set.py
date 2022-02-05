@@ -39,7 +39,7 @@ class FS1(Frameset[ColorCameraFrame, TimeType], metaclass=abc.ABCMeta):
 
 class TransformProvider:
     @property
-    def camera_relative_to_world_relative_transform(
+    def camera_frame_to_world_frame_transform(
         self,
     ) -> Transform[ColorCameraFrame, WorldFrame]:
         ...
@@ -54,15 +54,13 @@ def test_build_world_dts_success():
     odometry_state = OdometryState(Position(1, 1, 1), Orientation(1, 1, 1, 1), odometry_timestamp)
     buffer.add(timestamp, odometry_state)
     tp = Mock(spec=TransformProvider)
-    tp.camera_relative_to_world_relative_transform.apply_to_position.return_value = Position(
-        2, 2, 2
-    )
+    tp.camera_frame_to_world_frame_transform.apply_to_position.return_value = Position(2, 2, 2)
 
     # When
     world_dts = WorldDetectedTargetSet.from_camera_relative(camera_dts, buffer, tp)
 
     # Then
-    tp.camera_relative_to_world_relative_transform.apply_to_position.assert_has_calls(
+    tp.camera_frame_to_world_frame_transform.apply_to_position.assert_has_calls(
         [call(pos.position) for pos in camera_dts.positions]
     )
     assert world_dts.jetson_timestamp == timestamp
