@@ -84,7 +84,7 @@ class LightningTargetDetector(TargetDetector):
             raise RuntimeError("Expected method to be run within torch.no_grad() context.")
 
         osize = frameset.color.shape
-        rsize = (self._config.image_width, self._config.image_height)
+        rsize = (self._config.image_height, self._config.image_width)
         color = frameset.color
         color: npt.NDArray[np.uint8] = cv2.resize(color, dsize=rsize, interpolation=cv2.INTER_CUBIC)
 
