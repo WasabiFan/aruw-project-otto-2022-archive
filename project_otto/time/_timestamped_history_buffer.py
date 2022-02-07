@@ -1,4 +1,5 @@
 import bisect
+from dataclasses import dataclass
 from threading import Lock
 from typing import Any, Callable, Collection, Generic, Optional, OrderedDict, TypeVar
 
@@ -7,6 +8,16 @@ from ._timestamp import Timestamp
 
 Key = TypeVar("Key", bound="Timestamp[Any]")
 Value = TypeVar("Value")
+
+
+@dataclass
+class TimestampedHistoryBufferConfiguration:
+    """
+    Configuration for a :class:`TimestampedHistoryBuffer`.
+    """
+
+    max_entries: int
+    maximum_entry_age_micros: int
 
 
 class TimestampedHistoryBuffer(Generic[Key, Value]):
@@ -38,6 +49,15 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
 
         self._data: OrderedDict[Key, Value] = OrderedDict()
         self._lock = Lock()
+
+    @classmethod
+    def from_config(cls, config: TimestampedHistoryBufferConfiguration):
+        """
+        Creates a TimestampedHistoryBuffer from the provided config parameters.
+        """
+        return cls(
+            max_entries=config.max_entries, maximum_entry_age_micros=config.maximum_entry_age_micros
+        )
 
     def add(self, timestamp: Key, value: Value):
         """
