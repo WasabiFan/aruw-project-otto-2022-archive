@@ -18,21 +18,26 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
     older than existing.
 
     Args:
-        _capacity: maximum number of timestamp-entry pairs stored. Must be greater than 0.
-        _maximum_entry_age:
+        max_entries: maximum number of timestamp-entry pairs stored. Must be greater than 0.
+        max_entry_age_micros:
             maximum time in microseconds that timestamp-entry pairs are stored. Updated whenever
             new timestamp-entry pair is added. Must be greater than 0.
     """
 
-    def __init__(self, max_entries: int, max_time: int):
+    def __init__(self, max_entries: int, maximum_entry_age_micros: int):
         if max_entries <= 0:
-            raise ValueError(f"expected capacity = {str(max_entries)} to be greater than 0")
-        if max_time <= 0:
-            raise ValueError(f"expected maximum_entry_age = {str(max_time)} to be greater than 0")
-        self._capacity = max_entries
-        self._maximum_entry_age = max_time
+            raise ValueError(f"max_entries must be greater than 0, got {str(max_entries)}")
+        if maximum_entry_age_micros <= 0:
+            raise ValueError(
+                "maximum_entry_age_micros must be greater than 0, got "
+                + str(maximum_entry_age_micros)
+            )
+
+        self._max_entries = max_entries
+        self._maximum_entry_age = maximum_entry_age_micros
+
         self._data: OrderedDict[Key, Value] = OrderedDict()
-        self.lock = Lock()
+        self._lock = Lock()
 
     def add(self, timestamp: Key, value: Value):
         """
@@ -47,8 +52,8 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
             timestamp: the Timestamp to add as a key
             value: an associated value
         """
-        with self.lock:
-            latest_timestamp = self._latest_timestamp
+        with self._lock:
+            latest_timestamp = self.latest_timestamp
             if latest_timestamp is not None and timestamp <= latest_timestamp:
                 raise ValueError(
                     f"Provided timestamp {str(timestamp)} is not newer than most recent entry in "
@@ -63,7 +68,7 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
         """
         Clears the data queue.
         """
-        with self.lock:
+        with self._lock:
             self._data.clear()
 
     def search(self, timestamp: Key) -> Optional[Value]:
@@ -80,29 +85,33 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
         Returns:
             An Optional value if it exists and None if the timestamp is too old or in the future
         """
-        with self.lock:
-            latest_timestamp = self._latest_timestamp
-            oldest_timestamp = self._oldest_timestamp
+        with self._lock:
+            latest_timestamp = self.latest_timestamp
+            oldest_timestamp = self.oldest_timestamp
 
             if len(self._data) == 0:
                 return None
+
             if latest_timestamp is None or oldest_timestamp is None:
                 return None
+
             if timestamp < oldest_timestamp or timestamp > latest_timestamp:
                 return None
+
             key_list = list(self._data.keys())
             pos = bisect.bisect_left(key_list, timestamp)
+
             if pos == 0:
-                return_value = self._data[key_list[0]]
+                return self._data[key_list[0]]
             elif pos == len(key_list):
-                return_value = self._data[key_list[-1]]
+                return self._data[key_list[-1]]
             else:
                 earlier_t = key_list[pos - 1]
                 later_t = key_list[pos]
-                return_value = self._data[
+                closest_key = (
                     earlier_t if abs(earlier_t - timestamp) < abs(later_t - timestamp) else later_t
-                ]
-            return return_value
+                )
+                return self._data[closest_key]
 
     def apply(self, func: Callable[[Key], Any]) -> Collection[Any]:
         """
@@ -110,12 +119,12 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
 
         Returns: a collection of the result of the lambda function
         """
-        with self.lock:
+        with self._lock:
             return_collection = [func(key) for key in self._data]
             return return_collection
 
     @property
-    def _oldest_timestamp(self) -> Optional[Key]:
+    def oldest_timestamp(self) -> Optional[Key]:
         """
         Returns: the oldest timestamp, None if there are no timestamps.
         """
@@ -124,7 +133,7 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
         return next(iter(self._data))
 
     @property
-    def _latest_timestamp(self) -> Optional[Key]:
+    def latest_timestamp(self) -> Optional[Key]:
         """
         Returns: the latest timestamp, None if there are no timestamps.
         """
@@ -134,8 +143,8 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
 
     # Helper method to remove all expired timestamps
     def _remove_expired_items(self, latest_timestamp: Key):
-        while len(self._data) > self._capacity or (
-            (oldest_timestamp := self._oldest_timestamp)
+        while len(self._data) > self._max_entries or (
+            (oldest_timestamp := self.oldest_timestamp)
             and abs(latest_timestamp - oldest_timestamp) > Duration(self._maximum_entry_age)
         ):
             _, _ = self._data.popitem(last=False)
@@ -145,7 +154,7 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
         """
         Property decorator.
         """
-        return self._capacity
+        return self._max_entries
 
     @property
     def max_time(self) -> int:
