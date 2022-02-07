@@ -8,7 +8,7 @@ handlers. Converts messages into byte strings and writes them to the serial inte
 from ._crc import compute_table, crc8, crc16
 from ._handler import RxHandler
 from ._message import Message, ReadableMessage, SerializableMessage
-from ._serial import AbstractSerial, Serial
+from ._serial import AbstractSerial, Serial, SerialConfiguration
 from ._uart import Transceiver
 
 __all__ = [
@@ -19,6 +19,7 @@ __all__ = [
     "RxHandler",
     "AbstractSerial",
     "Serial",
+    "SerialConfiguration",
     "crc8",
     "crc16",
     "compute_table",
