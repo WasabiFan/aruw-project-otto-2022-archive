@@ -6,7 +6,7 @@ from ._target import DetectedTargetPosition, DetectedTargetRegion
 from ._target_detector import LightningTargetDetector, TargetDetector
 from ._target_prune_configuration import TargetPruneConfiguration
 from ._target_set import ImageDetectedTargetSet
-from ._world_detected_target_set import MissingOdometryDataError, WorldDetectedTargetSet
+from ._world_detected_target_set import WorldDetectedTargetSet
 
 __all__ = [
     "CameraRelativeDetectedTargetSet",
@@ -15,7 +15,6 @@ __all__ = [
     "DetectedTargetRegion",
     "ImageDetectedTargetSet",
     "LightningTargetDetector",
-    "MissingOdometryDataError",
     "TargetDetector",
     "TargetPruneConfiguration",
     "WorldDetectedTargetSet",
