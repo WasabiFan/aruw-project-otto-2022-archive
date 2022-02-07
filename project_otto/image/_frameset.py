@@ -24,14 +24,12 @@ def _subsection(
         raise IndexError("Expected non-negative x0, got " + str(rect.x0))
     if rect.y0 < 0:
         raise IndexError("Expected non-negative y0, got " + str(rect.y0))
-    if rect.x1 > arr.shape[0]:
-        raise IndexError(
-            "Expected x1 less/equal than " + str(arr.shape[0]) + ", got " + str(rect.x1)
-        )
-    if rect.y1 > arr.shape[1]:
-        raise IndexError(
-            "Expected y1 less/equal than " + str(arr.shape[1]) + ", got " + str(rect.y1)
-        )
+
+    arr_height, arr_width = arr.shape[:2]
+    if rect.x1 > arr_width:
+        raise IndexError(f"Expected x1 less than or equal to {arr_width}, got {rect.x1}")
+    if rect.y1 > arr_height:
+        raise IndexError(f"Expected y1 less than or equal to {arr_height}, got {rect.y1}")
 
     return arr[rect.y0 : rect.y1, rect.x0 : rect.x1]
 
