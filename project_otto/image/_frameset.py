@@ -51,11 +51,23 @@ class Frameset(Generic[InFrame, TimeType], metaclass=abc.ABCMeta):
     intrinsics: Any  # TODO: replace with wrapper (probably will have a generic dummy interface one)
 
     def subsection_color(self, rect: Rectangle[int]) -> npt.NDArray[np.uint8]:
-        """Returns a subsection of the color array bounded by `rect`."""
+        """
+        Returns a subsection of the color array bounded by `rect`.
+
+        The column specified by the right coordinate, and the row specified by the bottom one, are
+        *not* included in the cropped result. i.e., the rightmost and bottommost bounds are
+        *exclusive* while the leftmost and rightmost are inclusive.
+        """
         return _subsection(self.color, rect)
 
     def subsection_depth(self, rect: Rectangle[int]) -> npt.NDArray[np.uint16]:
-        """Returns a subsection of the depth array bounded by `rect`."""
+        """
+        Returns a subsection of the depth array bounded by `rect`.
+
+        The column specified by the right coordinate, and the row specified by the bottom one, are
+        *not* included in the cropped result. i.e., the rightmost and bottommost bounds are
+        *exclusive* while the leftmost and rightmost are inclusive.
+        """
         return _subsection(self.depth, rect)
 
     @abc.abstractmethod

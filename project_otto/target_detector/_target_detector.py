@@ -173,6 +173,17 @@ class LightningTargetDetector(TargetDetector):
             x1 = int((x_c + 0.5 * w) * scale_width)
             y1 = int((y_c + 0.5 * h) * scale_height)
 
+            def clamp_to_width(x: int) -> int:
+                return min(max(x, 0), scale_width)
+
+            def clamp_to_height(y: int) -> int:
+                return min(max(y, 0), scale_height)
+
+            x0 = clamp_to_width(x0)
+            y0 = clamp_to_height(y0)
+            x1 = clamp_to_width(x1)
+            y1 = clamp_to_height(y1)
+
             plate_set.add(DetectedTargetRegion(color, IntRectangle(x0, y0, x1, y1)))
 
         return plate_set

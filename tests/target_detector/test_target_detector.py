@@ -198,6 +198,35 @@ def test__detect_targets__raises_error_on_incorrect_context():
     assert str(exc_info.value) == "Expected method to be run within torch.no_grad() context."
 
 
+def test__create_plate_set__coordinates_outside_image_clamped_to_boundaries():
+    # Given
+    target_heatmap = torch.zeros(272, 480)
+    target_heatmap[0, 0] = 1
+    offset_map = torch.zeros(2, 272, 480)
+    offset_map[0, 0, 0] = 272 / 2
+    offset_map[1, 0, 0] = 480 / 2
+    size_map = torch.zeros(2, 272, 480)
+    size_map[0, 0, 0] = 1.1
+    size_map[1, 0, 0] = 1.1
+    detector_config = load_yaml_from_file(
+        "tests/target_detector/test_config.yaml", DetectorConfiguration
+    )
+    dummy_model = DummyModel()
+    detector = LightningTargetDetector(detector_config, dummy_model)
+    expected_plate = DetectedTargetRegion(
+        TeamColor.BLUE,
+        Rectangle(0, 0, 480, 272),
+    )
+
+    # When
+    plate_set = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
+        TeamColor.BLUE, target_heatmap, offset_map, size_map, 272, 480
+    )
+
+    # Then
+    assert expected_plate in plate_set
+
+
 @lightning_model_test
 def test__detect_targets__detects_nothing_from_nothing():
     # Given
