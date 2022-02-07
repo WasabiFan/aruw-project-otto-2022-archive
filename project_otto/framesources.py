@@ -17,11 +17,26 @@ from project_otto.timestamps import JetsonTimestamp
 @dataclass
 class RealsenseConfig:
     """
-    Dataclass that defines settings for the Realsense camera.
+    Settings for the RealSense camera.
+
+    Args:
+        color_width: width of the color camera image, in pixels
+        color_height: height of the color camera image, in pixels
+        color_fps: desired frames-per-second of the color camera stream
+        color_auto_exposure: boolean indicating whether auto-exposure should be enabled
+        color_exposure: manual exposure setting of the color camera in underlying driver units
+        color_brightness: brightness setting of the color camera in underlying driver units
+        color_contrast: contrast setting of the color camera in underlying driver units
+        color_gain: gain setting of the color camera in underlying driver units
+        color_gamma: gamma setting of the color camera in underlying driver units
+        color_saturation: saturation setting of the color camera in underlying driver units
+        depth_width: width of the depth camera image, in pixels
+        depth_height: height of the depth camera image, in pixels
+        depth_fps: desired frames-per-second of the depth camera stream
     """
 
-    color_res_x: int = 960
-    color_res_y: int = 540
+    color_width: int = 960
+    color_height: int = 540
     color_fps: int = 60
     color_auto_exposure: bool = False
     color_exposure: int = 60
@@ -31,8 +46,8 @@ class RealsenseConfig:
     color_gamma: int = 500
     color_saturation: int = 64
 
-    depth_res_x: int = 640
-    depth_res_y: int = 360
+    depth_width: int = 640
+    depth_height: int = 360
     depth_fps: int = 60
 
 
@@ -52,15 +67,15 @@ class RealsenseFramesetSource(FrameSource[RealsenseFrameset], metaclass=abc.ABCM
         self.rs_config: Any = rs.config()
         self.rs_config.enable_stream(
             rs.stream.depth,
-            self.config.depth_res_x,
-            self.config.depth_res_y,
+            self.config.depth_width,
+            self.config.depth_height,
             rs.format.z16,
             self.config.depth_fps,
         )
         self.rs_config.enable_stream(
             rs.stream.color,
-            self.config.color_res_x,
-            self.config.color_res_y,
+            self.config.color_width,
+            self.config.color_height,
             rs.format.bgr8,
             self.config.color_fps,
         )
