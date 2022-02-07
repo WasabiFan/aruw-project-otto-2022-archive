@@ -10,13 +10,10 @@ from project_otto.frames import ColorCameraFrame
 from project_otto.geometry import Point
 from project_otto.image import Frameset
 from project_otto.spatial import Position
-from project_otto.time import Timestamp
 from project_otto.timestamps import JetsonTimestamp
 
 
-class RealsenseFrameset(
-    Frameset[ColorCameraFrame, Timestamp[JetsonTimestamp]], metaclass=abc.ABCMeta
-):
+class RealsenseFrameset(Frameset[ColorCameraFrame, JetsonTimestamp], metaclass=abc.ABCMeta):
     """
     Frameset relative to ColorCameraFrame and JetsonTimestamp.
     """

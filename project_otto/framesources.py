@@ -9,6 +9,7 @@ import numpy as np
 import numpy.typing as npt
 import pyrealsense2 as rs  # type: ignore
 
+from project_otto.frames import ColorCameraFrame
 from project_otto.framesets import RealsenseFrameset
 from project_otto.image import FrameSource
 from project_otto.timestamps import JetsonTimestamp
@@ -52,7 +53,9 @@ class RealsenseConfig:
 
 
 @dataclass
-class RealsenseFramesetSource(FrameSource[RealsenseFrameset], metaclass=abc.ABCMeta):
+class RealsenseFramesetSource(
+    FrameSource[ColorCameraFrame, JetsonTimestamp], metaclass=abc.ABCMeta
+):
     """
     FrameSource that outputs RealsenseFramesets.
     """

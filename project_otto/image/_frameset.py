@@ -12,8 +12,6 @@ from project_otto.time import Timestamp
 InFrame = TypeVar("InFrame", bound="Frame", covariant=True)
 TimeType = TypeVar("TimeType", bound="Timestamp[Any]")
 
-FramesetType = TypeVar("FramesetType", bound="Frameset[Frame, Timestamp[Any]]")
-
 NumpyDataType = TypeVar("NumpyDataType", np.uint8, np.uint16)
 
 

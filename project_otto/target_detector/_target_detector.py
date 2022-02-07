@@ -59,7 +59,7 @@ class LightningTargetDetector(TargetDetector):
         if config.gpus > 0:
             _ = self._model.cuda()
 
-    def detect_targets(self, frameset: Frameset[InFrame, Timestamp[Any]]) -> ImageDetectedTargetSet:
+    def detect_targets(self, frameset: Frameset[InFrame, Any]) -> ImageDetectedTargetSet:
         """
         Takes color frame of frameset, runs it through ML model, draws rectangles around targets.
 

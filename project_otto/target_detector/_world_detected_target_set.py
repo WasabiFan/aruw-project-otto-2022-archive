@@ -21,7 +21,7 @@ class WorldDetectedTargetSet(Generic[TimeType]):
     """
 
     positions: Set[DetectedTargetPosition[WorldFrame]]
-    jetson_timestamp: Timestamp[TimeType]
+    jetson_timestamp: TimeType
     odometry_timestamp: OdometryTimestamp
 
     @staticmethod
