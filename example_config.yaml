@@ -1,5 +1,18 @@
-detector:
+# Serial/UART link between this host and the Jetson
+mcb_comms:
+  # Port name or path corresponding to the serial port to use
+  port_name: "/dev/ttyTHS0"
+  # Baud rate (bits per second) to communicate at
+  baud_rate: 1_000_000
 
+# Queue which stores odometry for a short period while waiting for associated frames
+odometry_buffer:
+  # Maximum number of entries total before the oldest are dropped
+  max_entries: 1000
+  # Age in microseconds beyond which odometry should be thrown out
+  maximum_entry_age_micros: 1_000_000
+
+detector:
   # Model architecture name
   model_architecture_name: "CenterNetSimple"
 
@@ -23,7 +36,14 @@ detector:
   # Threshold for detector positive
   threshold: 0.5
 
+# Target correlation and object permanence
 tracker:
+  # Maximum distance that a single starget could move between updates
+  max_distance: 0.5
+  # Age in microseconds beyond which known targets are forgotten
+  max_staleness: 100_000
+
+target_estimation:
   # Number of orthogonal variables
   num_independent_vars: 3
 
