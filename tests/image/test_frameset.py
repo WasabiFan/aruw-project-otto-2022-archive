@@ -104,9 +104,8 @@ def test__subsection_color_out_of_bounds_lt_x():
 
 def test__subsection_color_out_of_bounds_gt_x():
     # Given
-    color_arr: npt.NDArray[np.uint8] = np.ones(shape=(3, 3), dtype=np.uint8)
-    depth_arr: npt.NDArray[np.uint16] = np.ones(shape=(3, 3), dtype=np.uint16)
-    color_arr[1, 1] = 0
+    color_arr: npt.NDArray[np.uint8] = np.ones(shape=(10, 3), dtype=np.uint8)
+    depth_arr: npt.NDArray[np.uint16] = np.ones(shape=(10, 3), dtype=np.uint16)
     f1 = FS1(color_arr, depth_arr, T(1), "intrinsics")
 
     # When
@@ -114,14 +113,13 @@ def test__subsection_color_out_of_bounds_gt_x():
         _ = f1.subsection_color(Rectangle(0, 0, 5, 2))
 
     # Then
-    assert str(exception.value) == "Expected x1 less/equal than 3, got 5"
+    assert str(exception.value) == "Expected x1 less than or equal to 3, got 5"
 
 
 def test__subsection_color_out_of_bounds_lt_y():
     # Given
     color_arr: npt.NDArray[np.uint8] = np.ones(shape=(3, 3), dtype=np.uint8)
     depth_arr: npt.NDArray[np.uint16] = np.ones(shape=(3, 3), dtype=np.uint16)
-    color_arr[1, 1] = 0
     f1 = FS1(color_arr, depth_arr, T(1), "intrinsics")
 
     # When
@@ -134,9 +132,8 @@ def test__subsection_color_out_of_bounds_lt_y():
 
 def test__subsection_color_out_of_bounds_gt_y():
     # Given
-    color_arr: npt.NDArray[np.uint8] = np.ones(shape=(3, 3), dtype=np.uint8)
-    depth_arr: npt.NDArray[np.uint16] = np.ones(shape=(3, 3), dtype=np.uint16)
-    color_arr[1, 1] = 0
+    color_arr: npt.NDArray[np.uint8] = np.ones(shape=(3, 10), dtype=np.uint8)
+    depth_arr: npt.NDArray[np.uint16] = np.ones(shape=(3, 10), dtype=np.uint16)
     f1 = FS1(color_arr, depth_arr, T(1), "intrinsics")
 
     # When
@@ -144,7 +141,7 @@ def test__subsection_color_out_of_bounds_gt_y():
         _ = f1.subsection_color(Rectangle(0, 0, 2, 5))
 
     # Then
-    assert str(exception.value) == "Expected y1 less/equal than 3, got 5"
+    assert str(exception.value) == "Expected y1 less than or equal to 3, got 5"
 
 
 def test__subsection_color_extract_center_row():
@@ -195,7 +192,6 @@ def test__subsection_depth_out_of_bounds_lt_x():
     # Given
     color_arr: npt.NDArray[np.uint8] = np.ones(shape=(3, 3), dtype=np.uint8)
     depth_arr: npt.NDArray[np.uint16] = np.ones(shape=(3, 3), dtype=np.uint16)
-    depth_arr[1, 1] = 0
     f1 = FS1(color_arr, depth_arr, T(1), "intrinsics")
 
     # When
@@ -208,9 +204,8 @@ def test__subsection_depth_out_of_bounds_lt_x():
 
 def test__subsection_depth_out_of_bounds_gt_x():
     # Given
-    color_arr: npt.NDArray[np.uint8] = np.ones(shape=(3, 3), dtype=np.uint8)
-    depth_arr: npt.NDArray[np.uint16] = np.ones(shape=(3, 3), dtype=np.uint16)
-    depth_arr[1, 1] = 0
+    color_arr: npt.NDArray[np.uint8] = np.ones(shape=(10, 3), dtype=np.uint8)
+    depth_arr: npt.NDArray[np.uint16] = np.ones(shape=(10, 3), dtype=np.uint16)
     f1 = FS1(color_arr, depth_arr, T(1), "intrinsics")
 
     # When
@@ -218,14 +213,13 @@ def test__subsection_depth_out_of_bounds_gt_x():
         _ = f1.subsection_depth(Rectangle(0, 0, 5, 2))
 
     # Then
-    assert str(exception.value) == "Expected x1 less/equal than 3, got 5"
+    assert str(exception.value) == "Expected x1 less than or equal to 3, got 5"
 
 
 def test__subsection_depth_out_of_bounds_lt_y():
     # Given
     color_arr: npt.NDArray[np.uint8] = np.ones(shape=(3, 3), dtype=np.uint8)
     depth_arr: npt.NDArray[np.uint16] = np.ones(shape=(3, 3), dtype=np.uint16)
-    depth_arr[1, 1] = 0
     f1 = FS1(color_arr, depth_arr, T(1), "intrinsics")
 
     # When
@@ -238,9 +232,8 @@ def test__subsection_depth_out_of_bounds_lt_y():
 
 def test__subsection_depth_out_of_bounds_gt_y():
     # Given
-    color_arr: npt.NDArray[np.uint8] = np.ones(shape=(3, 3), dtype=np.uint8)
-    depth_arr: npt.NDArray[np.uint16] = np.ones(shape=(3, 3), dtype=np.uint16)
-    depth_arr[1, 1] = 0
+    color_arr: npt.NDArray[np.uint8] = np.ones(shape=(3, 10), dtype=np.uint8)
+    depth_arr: npt.NDArray[np.uint16] = np.ones(shape=(3, 10), dtype=np.uint16)
     f1 = FS1(color_arr, depth_arr, T(1), "intrinsics")
 
     # When
@@ -248,7 +241,7 @@ def test__subsection_depth_out_of_bounds_gt_y():
         _ = f1.subsection_depth(Rectangle(0, 0, 2, 5))
 
     # Then
-    assert str(exception.value) == "Expected y1 less/equal than 3, got 5"
+    assert str(exception.value) == "Expected y1 less than or equal to 3, got 5"
 
 
 def test__subsection_depth_extract_center_pixel():

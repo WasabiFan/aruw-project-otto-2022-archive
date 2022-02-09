@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 
 import serial  # type: ignore
 
@@ -53,6 +54,14 @@ class AbstractSerial(ABC):
         pass
 
 
+@dataclass
+class SerialConfiguration:
+    """Configuration for a :class:`Serial`."""
+
+    port_name: str
+    baud_rate: int
+
+
 class Serial(AbstractSerial):
     """
     Simple type-explicit wrapper for serial.Serial library object.
@@ -76,6 +85,13 @@ class Serial(AbstractSerial):
                 self.port.open()
         except serial.SerialException as e:  # type: ignore[reportUnknownVariableType]
             raise SerialPortOpenException(port_name, baud_rate) from e
+
+    @classmethod
+    def from_config(cls, config: SerialConfiguration):
+        """
+        Creates a Serial from the provided config parameters.
+        """
+        return cls(port_name=config.port_name, baud_rate=config.baud_rate)
 
     @property
     def in_waiting(self) -> int:

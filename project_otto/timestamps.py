@@ -28,8 +28,9 @@ class JetsonTimestamp(Timestamp["JetsonTimestamp"]):
 
         `clock_gettime` is only supported on UNIX systems.
         """
-        seconds_from_epoch: float = time.clock_gettime(time.CLOCK_REALTIME) * 1000  # type: ignore
-        return cls(int(seconds_from_epoch))
+        nanoseconds_from_epoch: int = time.clock_gettime_ns(time.CLOCK_REALTIME)  # type: ignore
+        microseconds_from_epoch = nanoseconds_from_epoch / 1000
+        return cls(int(microseconds_from_epoch))
 
 
 class OdometryTimestamp(Timestamp["OdometryTimestamp"]):

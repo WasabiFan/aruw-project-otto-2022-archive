@@ -12,8 +12,6 @@ from project_otto.time import Timestamp
 InFrame = TypeVar("InFrame", bound="Frame", covariant=True)
 TimeType = TypeVar("TimeType", bound="Timestamp[Any]")
 
-FramesetType = TypeVar("FramesetType", bound="Frameset[Frame, Timestamp[Any]]")
-
 NumpyDataType = TypeVar("NumpyDataType", np.uint8, np.uint16)
 
 
@@ -26,14 +24,12 @@ def _subsection(
         raise IndexError("Expected non-negative x0, got " + str(rect.x0))
     if rect.y0 < 0:
         raise IndexError("Expected non-negative y0, got " + str(rect.y0))
-    if rect.x1 > arr.shape[0]:
-        raise IndexError(
-            "Expected x1 less/equal than " + str(arr.shape[0]) + ", got " + str(rect.x1)
-        )
-    if rect.y1 > arr.shape[1]:
-        raise IndexError(
-            "Expected y1 less/equal than " + str(arr.shape[1]) + ", got " + str(rect.y1)
-        )
+
+    arr_height, arr_width = arr.shape[:2]
+    if rect.x1 > arr_width:
+        raise IndexError(f"Expected x1 less than or equal to {arr_width}, got {rect.x1}")
+    if rect.y1 > arr_height:
+        raise IndexError(f"Expected y1 less than or equal to {arr_height}, got {rect.y1}")
 
     return arr[rect.y0 : rect.y1, rect.x0 : rect.x1]
 
@@ -55,11 +51,23 @@ class Frameset(Generic[InFrame, TimeType], metaclass=abc.ABCMeta):
     intrinsics: Any  # TODO: replace with wrapper (probably will have a generic dummy interface one)
 
     def subsection_color(self, rect: Rectangle[int]) -> npt.NDArray[np.uint8]:
-        """Returns a subsection of the color array bounded by `rect`."""
+        """
+        Returns a subsection of the color array bounded by `rect`.
+
+        The column specified by the right coordinate, and the row specified by the bottom one, are
+        *not* included in the cropped result. i.e., the rightmost and bottommost bounds are
+        *exclusive* while the leftmost and rightmost are inclusive.
+        """
         return _subsection(self.color, rect)
 
     def subsection_depth(self, rect: Rectangle[int]) -> npt.NDArray[np.uint16]:
-        """Returns a subsection of the depth array bounded by `rect`."""
+        """
+        Returns a subsection of the depth array bounded by `rect`.
+
+        The column specified by the right coordinate, and the row specified by the bottom one, are
+        *not* included in the cropped result. i.e., the rightmost and bottommost bounds are
+        *exclusive* while the leftmost and rightmost are inclusive.
+        """
         return _subsection(self.depth, rect)
 
     @abc.abstractmethod

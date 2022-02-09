@@ -24,16 +24,23 @@ def _command(command: Union[List[str], str], shell: bool = False):
         sys.exit(command_exit_code)
 
 
+def get_additional_args():
+    return sys.argv[1:]
+
+
 def test():
-    _command(["pytest", "-m", "not (ui_test or lightning_model_test)"])
+    forwarded_args = get_additional_args()
+    _command(["pytest", "-m", "not (ui_test or lightning_model_test)", *forwarded_args])
 
 
 def ui_test():
-    _command(["pytest", "-m", "ui_test"])
+    forwarded_args = get_additional_args()
+    _command(["pytest", "-m", "ui_test", *forwarded_args])
 
 
 def lightning_model_test():
-    _command(["pytest", "-m", "lightning_model_test"])
+    forwarded_args = get_additional_args()
+    _command(["pytest", "-m", "lightning_model_test", *forwarded_args])
 
 
 def update_snapshots():

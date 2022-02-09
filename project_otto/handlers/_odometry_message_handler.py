@@ -19,6 +19,8 @@ class OdometryMessageHandler(RxHandler[OdometryMessage, JetsonTimestamp]):
             into which received :class:`OdometryState` objects should be put.
     """
 
+    _msg_cls = OdometryMessage
+
     def __init__(self, odometry_buffer: TimestampedHistoryBuffer[JetsonTimestamp, OdometryState]):
         self._odometry_buffer = odometry_buffer
 

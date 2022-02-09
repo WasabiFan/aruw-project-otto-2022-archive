@@ -26,7 +26,7 @@ def main():
 
     fourcc = cv2.VideoWriter_fourcc(*"XVID")  # type: ignore
     video_writer = cv2.VideoWriter(  # type: ignore
-        "output.avi", fourcc, rs_conf.color_fps, (rs_conf.color_res_x, rs_conf.color_res_y)
+        "output.avi", fourcc, rs_conf.color_fps, (rs_conf.color_width, rs_conf.color_height)
     )
 
     with torch.no_grad():

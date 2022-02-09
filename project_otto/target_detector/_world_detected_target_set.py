@@ -3,8 +3,7 @@ from dataclasses import dataclass
 from typing import Any, Generic, Set, TypeVar
 
 from project_otto.frames import WorldFrame
-from project_otto.odometry import OdometryState
-from project_otto.time import Timestamp, TimestampedHistoryBuffer
+from project_otto.time import Timestamp
 from project_otto.timestamps import OdometryTimestamp
 from project_otto.transform_providers import CameraFrameToWorldFrameTransformProvider
 
@@ -21,31 +20,26 @@ class WorldDetectedTargetSet(Generic[TimeType]):
     """
 
     positions: Set[DetectedTargetPosition[WorldFrame]]
-    jetson_timestamp: Timestamp[TimeType]
+    jetson_timestamp: TimeType
     odometry_timestamp: OdometryTimestamp
 
     @staticmethod
     def from_camera_relative(
         camera_relative_target_set: CameraRelativeDetectedTargetSet[TimeType],
-        odometry_buffer: TimestampedHistoryBuffer[TimeType, OdometryState],
         to_world_transform_provider: CameraFrameToWorldFrameTransformProvider,
+        odometry_timestamp: OdometryTimestamp,
     ) -> "WorldDetectedTargetSet[TimeType]":
         """
         Converts a set of targets detected in the frame relative to the camera to the world frame.
 
         Args:
             camera_relative_target_set: Set of detected target positions in the camera frame
-            odometry_buffer: Buffer of jetson timestamps to odometry states
             to_world_transform_provider: Guaranteed provider of transform from camera frame to world
-
-        Raises:
-            MissingOdometryDataError if odometry data is missing for the given jetson timestamp
+            odometry_timestamp: timestamp to which the given transform provider corresponds
         """
         jetson_timestamp = camera_relative_target_set.timestamp
-        odometry_state = odometry_buffer.search(jetson_timestamp)
-        if odometry_state is None:
-            raise MissingOdometryDataError(jetson_timestamp)
         to_world_transform = to_world_transform_provider.camera_frame_to_world_frame_transform
+
         positions = set(
             (
                 DetectedTargetPosition(
@@ -55,14 +49,5 @@ class WorldDetectedTargetSet(Generic[TimeType]):
                 for target in camera_relative_target_set.positions
             )
         )
-        return WorldDetectedTargetSet(positions, jetson_timestamp, odometry_state.timestamp)
 
-
-class MissingOdometryDataError(ValueError):
-    """Exception raised when odometry data matching the given timestamp is not found."""
-
-    def __init__(self, timestamp: Timestamp[Any]):
-        super().__init__(
-            "Error: Frameset received with no matching odometry state. "
-            + f"Jetson timestamp: {timestamp}"
-        )
+        return WorldDetectedTargetSet[TimeType](positions, jetson_timestamp, odometry_timestamp)

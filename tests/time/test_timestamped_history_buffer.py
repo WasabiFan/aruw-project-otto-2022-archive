@@ -40,9 +40,9 @@ def test__init__negative_or_zero_capacity_raises_valueerror():
     with pytest.raises(ValueError) as exception3:
         _ = TimestampedHistoryBuffer[T, D](0, 0)
     # Then
-    assert str(exception1.value) == "expected capacity = -10 to be greater than 0"
-    assert str(exception2.value) == "expected capacity = 0 to be greater than 0"
-    assert str(exception3.value) == "expected capacity = 0 to be greater than 0"
+    assert str(exception1.value) == "max_entries must be greater than 0, got -10"
+    assert str(exception2.value) == "max_entries must be greater than 0, got 0"
+    assert str(exception3.value) == "max_entries must be greater than 0, got 0"
 
 
 def test__init__negative_or_zero_max_time_raises_valueerror():
@@ -52,8 +52,8 @@ def test__init__negative_or_zero_max_time_raises_valueerror():
     with pytest.raises(ValueError) as exception2:
         _ = TimestampedHistoryBuffer[T, D](10, 0)
     # Then
-    assert str(exception1.value) == "expected maximum_entry_age = -100 to be greater than 0"
-    assert str(exception2.value) == "expected maximum_entry_age = 0 to be greater than 0"
+    assert str(exception1.value) == "maximum_entry_age_micros must be greater than 0, got -100"
+    assert str(exception2.value) == "maximum_entry_age_micros must be greater than 0, got 0"
 
 
 def test__add__correct_values_no_overfill():

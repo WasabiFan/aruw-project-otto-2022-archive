@@ -14,6 +14,7 @@ NpArray = NDArray[Any]
 
 SourceFrame = TypeVar("SourceFrame", bound="Frame")
 TargetFrame = TypeVar("TargetFrame", bound="Frame")
+NewTargetFrame = TypeVar("NewTargetFrame", bound="Frame")
 
 
 def _rotate_vector(vector: Vector[Any], rotation: Orientation[Any]) -> Vector[Any]:
@@ -21,6 +22,15 @@ def _rotate_vector(vector: Vector[Any], rotation: Orientation[Any]) -> Vector[An
         vector.as_tuple(), rotation.as_tuple()
     )
     return Vector.from_values(rotated_coords)
+
+
+def _rotate_orientation(
+    initial_orientation: Orientation[Any], rotation: Orientation[Any]
+) -> Orientation[Any]:
+    rotated_coords: NpArray = transforms3d.quaternions.qmult(
+        initial_orientation.as_tuple(), rotation.as_tuple()
+    )
+    return Orientation.from_values(rotated_coords)
 
 
 class Transform(Generic[SourceFrame, TargetFrame]):
@@ -128,9 +138,26 @@ class Transform(Generic[SourceFrame, TargetFrame]):
 
         # The inverse of a translation is the opposite of the original
         # translation with the inverse rotation applied to it.
-        pos_inverse: Position[TargetFrame] = Position.from_values((-pos_x, -pos_y, -pos_z))
+        pos_negation: Position[TargetFrame] = Position.from_values((-pos_x, -pos_y, -pos_z))
         pos_inverse: Position[TargetFrame] = Position.from_values(
-            _rotate_vector(Vector.from_values(pos_inverse.as_tuple()), rot_inverse).as_tuple()
+            _rotate_vector(Vector.from_values(pos_negation.as_tuple()), rot_inverse).as_tuple()
         )
 
-        return Transform(pos_inverse, rot_inverse)
+        return Transform[TargetFrame, SourceFrame](pos_inverse, rot_inverse)
+
+    def compose(
+        self, other: "Transform[TargetFrame, NewTargetFrame]"
+    ) -> "Transform[SourceFrame, NewTargetFrame]":
+        """
+        Computes a new transform equivalent to applying this transform followed by "other".
+        """
+        # TODO: remove typing ignores
+        new_translation = self.get_inverse().apply_to_position(
+            other.translation  # type: ignore[reportGeneralTypeIssues]
+        )
+        new_rotation: Orientation[SourceFrame] = _rotate_orientation(
+            self.rotation,  # type: ignore[reportGeneralTypeIssues]
+            other.rotation,  # type: ignore[reportGeneralTypeIssues]
+        )
+
+        return Transform(new_translation, new_rotation)
