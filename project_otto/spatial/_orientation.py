@@ -131,30 +131,31 @@ class Orientation(Generic[InFrame]):
         return Orientation.from_values(arr)
 
     @staticmethod
-    def from_euler_angles(ai: float, aj: float, ak: float) -> "Orientation[InFrame]":
+    def from_euler_angles(
+        roll: float, pitch: float, yaw: float, in_frame: Type[InFrame] = Any
+    ) -> "Orientation[InFrame]":
         """
-        Converts an euler-angle orientation (in radians) to the equivalent quaternion.
+        Converts an euler-angle orientation (in radians) to the equivalent Orientation.
 
-        Computes an Orientation in the form of Quaternions by converting Euler's rotation
-        (roll, pitch, yaw) into Quaternions that can then be processed to calculate Orientation.
+        Rotations are applied in "rotating" frame in the order yaw, pitch, roll. This means that we
+        first yaw, then pitch, then roll. The rotations are applied relative to the rotated frame
+        at each step.
 
-        Makes use of an imported library called transforms3d.
+        Assumes a right-handed coordinate system.
 
         Args:
-            ai: first angle of rotation value of the Euler rotation. MUST be float.
-            aj: first angle of rotation value of the Euler's rotation. MUST be float.
-            ak: first angle of rotation value of the Euler's rotation. MUST be float.
+            roll: the rotation about the X axis, in radians
+            pitch: the rotation about the Y axis, in radians
+            yaw: the rotation about the Z axis, in radians
 
-        Returns:
-            An Orientation representing the Quarternion coordinates attained by converting
-            Euler's rotation to Quaternions. Return Tuple is of size 4 in the (w, x, y, z) format.
+        Returns: An Orientation representing the requested rotation
         """
-        quat: NpArray = transforms3d.euler.euler2quat(ai, aj, ak, axes="rzyx")
+        quat: NpArray = transforms3d.euler.euler2quat(yaw, pitch, roll, axes="rzyx")
         return Orientation(quat[0], quat[1], quat[2], quat[3])
 
     @staticmethod
     def from_axis_and_angle(
-        theta_angle: float, vector: Tuple[float, float, float]
+        theta_angle: float, vector: Tuple[float, float, float], in_frame: Type[InFrame] = Any
     ) -> "Orientation[InFrame]":
         """
         Converts an axis-angle orientation (in radians) to the equivalent quaternion.

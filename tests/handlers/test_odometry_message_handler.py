@@ -24,7 +24,7 @@ def test__create_state_and_load_into_buffer():
     timestamp_value: int = 99999
     timestamp: JetsonTimestamp = JetsonTimestamp(timestamp_value)
 
-    expected_orientation = (0.5, 0.5, 0.5, -0.5)
+    expected_orientation = (0.5, -0.5, 0.5, 0.5)
 
     odometry_buffer: TimestampedHistoryBuffer[
         JetsonTimestamp, OdometryState
