@@ -19,7 +19,10 @@ class ColorCameraFrame(Frame):
 
 class WorldFrame(Frame):
     """
-    Frame of reference: the world/odometry frame of the robot.
+    Frame of reference: the world/odometry frame used by the MCB.
+
+    Odometry measurements sent to us by the MCB are in this frame, and give us the position of the
+    TurretFrame.
     """
 
     pass
@@ -28,6 +31,20 @@ class WorldFrame(Frame):
 class TurretFrame(Frame):
     """
     Frame of reference: the turret frame of the robot.
+
+    Refers loosely to a forward-facing frame centered near the barrel.
+    """
+
+    pass
+
+
+class OdometryReferencePointFrame(Frame):
+    """
+    Frame of reference: the turret frame of the robot.
+
+    The "reference" position is arbitrary and where exactly it corresponds to mechanically is not
+    specified. It must be on the rigid turret assembly. This position is what the MCB's odometry
+    defines, in world frame.
     """
 
     pass
