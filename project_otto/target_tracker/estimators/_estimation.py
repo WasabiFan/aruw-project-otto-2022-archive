@@ -11,7 +11,7 @@ def assert_valid_covariance(tensor_name: str, tensor: Tensor):
     flattened_tensor: Tensor = np.reshape(tensor, 2 * (int(np.sqrt(np.prod(tensor.shape))),))
     if np.any(np.diag(flattened_tensor) < 0):
         raise InvalidCovarianceDiagonalError(tensor_name)
-    if np.any(flattened_tensor != np.transpose(flattened_tensor)):
+    if not np.allclose(flattened_tensor, np.transpose(flattened_tensor)):
         raise InvalidCovarianceAsymmetricError(tensor_name)
 
 
