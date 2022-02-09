@@ -1,10 +1,11 @@
+import logging
 import math
 
 from project_otto.frames import WorldFrame
 from project_otto.messages import OdometryMessage
 from project_otto.odometry import OdometryState
 from project_otto.spatial import Orientation, Position
-from project_otto.time import TimestampedHistoryBuffer
+from project_otto.time import BufferEntryTooOldError, TimestampedHistoryBuffer
 from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
 from project_otto.uart import RxHandler
 
@@ -36,11 +37,15 @@ class OdometryMessageHandler(RxHandler[OdometryMessage, JetsonTimestamp]):
             timestamp: an :class:`JetsonTimestamp` that represents the time
             that this message was received.
         """
-        position: Position[WorldFrame] = Position(msg.x_pos, msg.y_pos, msg.z_pos, WorldFrame)
-        orientation: Orientation[WorldFrame] = Orientation.from_euler_angles(
-            0, math.radians(msg.turret_pitch), math.radians(msg.turret_yaw)
+        position = Position(msg.x_pos, msg.y_pos, msg.z_pos, WorldFrame)
+        orientation = Orientation.from_euler_angles(
+            0, math.radians(msg.turret_pitch), math.radians(msg.turret_yaw), WorldFrame
         )
-        odometry_timestamp: OdometryTimestamp = OdometryTimestamp(msg.time)
+        odometry_timestamp = OdometryTimestamp(msg.time)
 
         odometry_state = OdometryState(position, orientation, odometry_timestamp)
-        self._odometry_buffer.add(timestamp, odometry_state)
+
+        try:
+            self._odometry_buffer.add(timestamp, odometry_state)
+        except BufferEntryTooOldError[JetsonTimestamp] as e:
+            logging.warn(f"Failed to register new odometry data: {e}")
