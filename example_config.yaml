@@ -63,7 +63,7 @@ target_estimation:
   intrinsic_noise: !array
     - [ 0, 0, 0 ]
     - [ 0, 0, 0 ]
-    - [ 1, 1, 1 ]
+    - [ 0.000000000000000000015, 0.000000000000000000015, 0.000000000000000000015 ]
 
   # Linear map from independent variables to measured variables
   measurement_map: !array
@@ -73,6 +73,6 @@ target_estimation:
 
   # Measurement covariance matrix
   measurement_covariance: !array
-    - [ 1, 0, 0 ]
-    - [ 0, 1, 0 ]
-    - [ 0, 0, 1 ]
+    - [ 0.05, 0, 0 ]
+    - [ 0, 0.05, 0 ]
+    - [ 0, 0, 0.05 ]
