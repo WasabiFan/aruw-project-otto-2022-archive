@@ -134,6 +134,7 @@ get-lightning-weights = "tasks:get_lightning_weights"
 
 ##### System operation tools #####
 uart-terminal         = "tools.uart_terminal:main"
+k-means-demo          = "tools.k_means_demo:main"
 
 [tool.pyright]
 exclude = [

@@ -1,3 +1,4 @@
+import math
 from dataclasses import InitVar, dataclass
 from typing import Any, Collection, Generic, Tuple, Type, TypeVar
 
@@ -51,6 +52,18 @@ class Position(Generic[InFrame]):
             self.y,
             self.z,
         )
+
+    @staticmethod
+    def mean(a: "Position[InFrame]", b: "Position[InFrame]") -> "Position[InFrame]":
+        """Returns: the mean of a and b."""
+        return Position.from_values(
+            [0.5 * (a_i + b_i) for a_i, b_i in zip(a.as_tuple(), b.as_tuple())]
+        )
+
+    @staticmethod
+    def distance(a: "Position[InFrame]", b: "Position[InFrame]") -> float:
+        """Returns: the distance between of a and b."""
+        return math.sqrt(sum([(a_i - b_i) ** 2 for a_i, b_i in zip(a.as_tuple(), b.as_tuple())]))
 
     @staticmethod
     def from_values(

@@ -1,3 +1,4 @@
+import math
 from typing import Any
 
 import numpy as np
@@ -151,3 +152,21 @@ def test__subtract__returns_correct_coordinates():
 
     # Then
     assert result == Position(2.0, 2.0, 2.0)
+
+
+def test__mean__correct_coordinates():
+    # Given
+    a: Position[F] = Position(1.0, -2.0, 3.0)
+    b: Position[F] = Position(0.0, 4.0, 3.0)
+
+    # Then
+    assert Position.mean(a, b) == Position[F](0.5, 1.0, 3.0)
+
+
+def test__distance__correct_value():
+    # Given
+    a: Position[F] = Position(1.0, -2.0, 3.0)
+    b: Position[F] = Position(4.0, 1.0, 6.0)
+
+    # Then
+    assert Position.distance(a, b) == math.sqrt(27.0)
