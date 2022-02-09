@@ -75,6 +75,21 @@ class Vector(Generic[InFrame]):
         values_tuple = tuple(values)
         return Vector(values_tuple[0], values_tuple[1], values_tuple[2])
 
+    def __add__(self, vector: Any) -> "Vector[InFrame]":
+        """
+        Returns the Vector given by adding a given Vector ``vector`` to this Vector.
+
+        Args:
+            vector: the Vector to add to this vector
+
+        Returns:
+            The resulting vector of adding the Vector ``vector`` to this Vector.
+
+        """
+        if not isinstance(vector, Vector):
+            return NotImplemented
+        return Vector(self.x + vector.x, self.y + vector.y, self.z + vector.z)
+
     def __mul__(self, scalar: float) -> "Vector[InFrame]":
         """
         Returns the Vector given by element-wise multiplication.
