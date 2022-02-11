@@ -23,7 +23,7 @@ torch = "1.10.0"
 # pyrealsense2 only has official builds on PyPI for x86. On other platforms (Jetson, Apple
 # Silicon), we have to manually compile and install a wheel if we want the package.
 # pyrealsense2 is unused in our tests and only required for full-system operation.
-pyrealsense2 = { version = "2.47.0.*", markers = "platform_machine == 'x86_64'" }
+pyrealsense2 = { version = "2.47.0.*", optional = true }
 
 [tool.poetry.dev-dependencies]
 # test
