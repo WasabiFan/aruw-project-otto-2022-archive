@@ -1,9 +1,8 @@
 import logging
 from typing import List, Optional
 
+from project_otto.target_selection._target_selector_config import TargetSelectorConfig
 from project_otto.target_tracker import TrackedTarget
-
-from ._target_selector_config import TargetSelectorConfig
 
 
 class TargetSelector:
@@ -16,6 +15,14 @@ class TargetSelector:
 
     def __init__(self, config: TargetSelectorConfig):
         self._config = config
+        self._selected_target: Optional[TrackedTarget] = None
+
+    @property
+    def selected_target(self):
+        """
+        Returns the target returned the last time select_target was run.
+        """
+        return self._selected_target
 
     def select_target(self, targets: List[TrackedTarget]) -> Optional[TrackedTarget]:
         """
@@ -29,7 +36,6 @@ class TargetSelector:
         Returns:
             The target with the lowest evaluation score, None if no target is valid.
         """
-        # TODO: Add target permanence for sentry and human control.
         target_scores = list(map(lambda target: (target, self._evaluate_target(target)), targets))
         valid_targets = [(target, score) for target, score in target_scores if score is not None]
 
@@ -37,6 +43,7 @@ class TargetSelector:
             return None
 
         min_target, _ = min(valid_targets, key=lambda target_score: target_score[1])
+        self._selected_target = min_target
         return min_target
 
     def _evaluate_target(self, target: TrackedTarget) -> Optional[float]:

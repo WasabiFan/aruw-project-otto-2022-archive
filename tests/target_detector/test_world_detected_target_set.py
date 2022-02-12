@@ -17,16 +17,12 @@ from project_otto.target_detector import (
     WorldDetectedTargetSet,
 )
 from project_otto.time import Timestamp
-from project_otto.timestamps import OdometryTimestamp
+from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
 
 TimeType = TypeVar("TimeType", bound="Timestamp[Any]")
 
 
-class T1(Timestamp["T1"]):
-    pass
-
-
-class FS1(Frameset[ColorCameraFrame, TimeType], metaclass=abc.ABCMeta):
+class FS1(Frameset[ColorCameraFrame, JetsonTimestamp], metaclass=abc.ABCMeta):
     def position_to_point(self, pos: Position[ColorCameraFrame]) -> Point[Any]:
         return Point(1, 1)
 
@@ -44,7 +40,7 @@ class TransformProvider:
 
 def test_build_world_dts_success():
     # Given
-    timestamp = T1(1)
+    timestamp = JetsonTimestamp(0)
     camera_dts = create_camera_dts(timestamp)
     odometry_timestamp = OdometryTimestamp(2)
     tp = Mock(spec=TransformProvider)
@@ -67,7 +63,7 @@ def test_build_world_dts_success():
     )
 
 
-def create_camera_dts(timestamp: TimeType) -> CameraRelativeDetectedTargetSet[TimeType]:
+def create_camera_dts(timestamp: JetsonTimestamp) -> CameraRelativeDetectedTargetSet:
     color_arr = create_dummy_color_array()
     depth_arr = create_dummy_depth_array()
     frameset = FS1(color_arr, depth_arr, timestamp, "intrinsics")

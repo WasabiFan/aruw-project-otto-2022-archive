@@ -6,8 +6,15 @@ throw a NotImplementedError exception. This class stores and updates
 passed in position, time_stamp, velocity.
 """
 
-from ._config import TrackerConfiguration
+from ._config import TargetConfiguration, TrackerConfiguration
 from ._kalman_tracked_target import KalmanTrackedTarget
+from ._target_tracker import TargetTracker
 from ._tracked_target import TrackedTarget
 
-__all__ = ["TrackedTarget", "TrackerConfiguration", "KalmanTrackedTarget"]
+__all__ = [
+    "TargetTracker",
+    "TrackedTarget",
+    "TargetConfiguration",
+    "TrackerConfiguration",
+    "KalmanTrackedTarget",
+]

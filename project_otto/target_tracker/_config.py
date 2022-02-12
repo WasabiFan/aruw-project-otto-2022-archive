@@ -23,9 +23,9 @@ def assert_shape_equals(tensor_name: str, shape: Tuple[int, ...], expected_shape
 
 
 @dataclass
-class TrackerConfiguration:
+class TargetConfiguration:
     """
-    Config class for tracker.
+    Config class for TrackedTarget.
 
     Args:
         num_independent_vars: Number of state variables, i.e., independent variables in the
@@ -65,3 +65,19 @@ class TrackerConfiguration:
             raise ValueError("Expected intrinsic_noise to have non-negative entries.")
 
         assert_valid_covariance("measurement_covariance", self.measurement_covariance)
+
+
+@dataclass
+class TrackerConfiguration:
+    """
+    Config class for tracker.
+
+    Args:
+        max_distance: An assumed bound for velocity a target can go, used to determine max distance
+            when correlating old and new targets.
+        max_staleness: Duration of time a target will remain tracked without being correlated with
+            a measured target, in microseconds.
+    """
+
+    max_distance: float
+    max_staleness: int

@@ -1,5 +1,5 @@
 import math
-from abc import ABC, abstractclassmethod
+from abc import ABC, abstractmethod
 from typing import Optional
 
 from project_otto.frames import TurretFrame, WorldFrame
@@ -12,7 +12,7 @@ class TargetSelectionRule(ABC):
     Abstract class for target selection rules.
     """
 
-    @abstractclassmethod
+    @abstractmethod
     def get_score(self, target: TrackedTarget) -> Optional[float]:
         """
         Compute the target score for aiming based on the rules, ranging from 0 to 100.
