@@ -30,3 +30,6 @@ measurement_covariance: !array
   - [ 1, 0, 0 ]
   - [ 0, 1, 0 ]
   - [ 0, 0, 1 ]
+
+max_distance: 8.0
+max_staleness: 32

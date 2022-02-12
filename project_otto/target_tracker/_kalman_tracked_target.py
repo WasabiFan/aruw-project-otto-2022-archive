@@ -4,9 +4,8 @@ import numpy as np
 import numpy.typing as npt
 
 from project_otto.frames import WorldFrame
-from project_otto.robomaster import TeamColor
 from project_otto.spatial import Position, Vector
-from project_otto.target_tracker._config import TrackerConfiguration
+from project_otto.target_tracker._config import TargetConfiguration
 from project_otto.target_tracker._tracked_target import TrackedTarget
 from project_otto.target_tracker.estimators import Estimation, KalmanFilter
 from project_otto.timestamps import JetsonTimestamp
@@ -34,16 +33,15 @@ class KalmanTrackedTarget(TrackedTarget):
         config: Config class containing constants.
         init_position: The initial position of the tracked target.
         init_timestamp: The initial timestamp of the tracked target.
-        color: Team color of tracked target.
     """
 
     def __init__(
         self,
-        config: TrackerConfiguration,
+        config: TargetConfiguration,
         init_position: Position[WorldFrame],
         init_timestamp: JetsonTimestamp,
-        color: TeamColor,
     ):
+        super().__init__(config, init_position, init_timestamp)
 
         n = (config.num_derivatives + 1, config.num_independent_vars)
         k = (config.num_measured_vars,)
@@ -75,15 +73,6 @@ class KalmanTrackedTarget(TrackedTarget):
         )
 
         self.update_from_new_position_measurement(init_position, init_timestamp)
-
-        self._color = color
-
-    @property
-    def color(self):
-        """
-        Property getter.
-        """
-        return self._color
 
     @property
     def latest_estimated_position(self) -> Position[WorldFrame]:
@@ -146,6 +135,8 @@ class KalmanTrackedTarget(TrackedTarget):
             position: the newly measured position.
             timestamp: the time to update to.
         """
+        super().update_from_new_position_measurement(position, timestamp)
+
         dt = timestamp.time_microsecs - self._t
 
         taylor_tensor = self._taylor_tensor(dt)

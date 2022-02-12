@@ -1,5 +1,8 @@
+from abc import abstractmethod
+
 from project_otto.frames import WorldFrame
 from project_otto.spatial import Position, Vector
+from project_otto.target_tracker._config import TargetConfiguration
 from project_otto.timestamps import JetsonTimestamp
 
 
@@ -13,8 +16,13 @@ class TrackedTarget:
 
     """
 
-    def __init__(self, initial_position: Position[WorldFrame], initial_timestamp: JetsonTimestamp):
-        pass
+    def __init__(
+        self,
+        config: TargetConfiguration,
+        initial_position: Position[WorldFrame],
+        initial_timestamp: JetsonTimestamp,
+    ):
+        self._last_measured_timestamp = initial_timestamp
 
     @property
     def latest_estimated_position(self) -> Position[WorldFrame]:
@@ -46,6 +54,13 @@ class TrackedTarget:
         """
         raise NotImplementedError
 
+    @property
+    def last_measured_timestamp(self) -> JetsonTimestamp:
+        """
+        Returns how much time has passed since the target was last updated from measurement.
+        """
+        return self._last_measured_timestamp
+
     def extrapolate_position(self, timestamp: JetsonTimestamp) -> Position[WorldFrame]:
         """
         Extrapolates position at some future time.
@@ -57,6 +72,7 @@ class TrackedTarget:
         """
         raise NotImplementedError
 
+    @abstractmethod
     def update_from_new_position_measurement(
         self, position: Position[WorldFrame], timestamp: JetsonTimestamp
     ):
@@ -67,7 +83,7 @@ class TrackedTarget:
             position: the newly measured position.
             timestamp: the time to update to.
         """
-        raise NotImplementedError
+        self._last_measured_timestamp = timestamp
 
     def update_from_extrapolation(self, timestamp: JetsonTimestamp):
         """

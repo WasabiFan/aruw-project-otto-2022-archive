@@ -1,34 +1,31 @@
 """Target set in the world frame."""
 from dataclasses import dataclass
-from typing import Any, Generic, Set, TypeVar
+from typing import Set
 
 from project_otto.frames import WorldFrame
-from project_otto.time import Timestamp
-from project_otto.timestamps import OdometryTimestamp
+from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
 from project_otto.transform_providers import CameraFrameToWorldFrameTransformProvider
 
 from ._camera_relative_detected_target_set import CameraRelativeDetectedTargetSet
 from ._target import DetectedTargetPosition
 
-TimeType = TypeVar("TimeType", bound="Timestamp[Any]")
-
 
 @dataclass
-class WorldDetectedTargetSet(Generic[TimeType]):
+class WorldDetectedTargetSet:
     """
     Target set of target regions in the world frame.
     """
 
     positions: Set[DetectedTargetPosition[WorldFrame]]
-    jetson_timestamp: TimeType
+    jetson_timestamp: JetsonTimestamp
     odometry_timestamp: OdometryTimestamp
 
     @staticmethod
     def from_camera_relative(
-        camera_relative_target_set: CameraRelativeDetectedTargetSet[TimeType],
+        camera_relative_target_set: CameraRelativeDetectedTargetSet,
         to_world_transform_provider: CameraFrameToWorldFrameTransformProvider,
         odometry_timestamp: OdometryTimestamp,
-    ) -> "WorldDetectedTargetSet[TimeType]":
+    ) -> "WorldDetectedTargetSet":
         """
         Converts a set of targets detected in the frame relative to the camera to the world frame.
 
@@ -50,4 +47,4 @@ class WorldDetectedTargetSet(Generic[TimeType]):
             )
         )
 
-        return WorldDetectedTargetSet[TimeType](positions, jetson_timestamp, odometry_timestamp)
+        return WorldDetectedTargetSet(positions, jetson_timestamp, odometry_timestamp)

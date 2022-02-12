@@ -11,7 +11,7 @@ from project_otto.target_tracker.estimators import (
 Tensor = npt.NDArray[np.float64]
 
 
-def test__predict__absolute_evolution_certainty_yields_unchanged_covariance():
+def test__predict__absolute_evolution_certainty_and_id_evolution_yields_unchanged_covariance():
 
     # Given
     f: Tensor = np.array([[1]])
