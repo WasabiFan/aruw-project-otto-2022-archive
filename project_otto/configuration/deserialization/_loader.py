@@ -2,14 +2,18 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Type, TypeVar, Union
 from typing import _GenericAlias as TypingGeneric  # type: ignore
 from typing import _SpecialForm as TypingSpecial  # type: ignore
+from typing import get_args, get_origin, get_type_hints
 
 import numpy as np
 import numpy.typing as npt
 import yaml
 
+_PRIMITIVE_TYPES = (int, float, bool, str)
+_SPECIAL_TYPES = (npt.NDArray[np.float64],)
+
 
 def _is_primitive_type(type_class: Any):
-    return type_class in (int, float, bool, str)
+    return type_class in _PRIMITIVE_TYPES
 
 
 Construct = TypeVar("Construct")
@@ -106,74 +110,80 @@ def load_from_dict(values: Dict[str, Any], construct: Type[Construct]) -> Constr
         NotImplementedError if attempts to build a structure that is not supported
     """
     result_params: Dict[str, Any] = {}
-    types = construct.__annotations__
+    types = get_type_hints(construct)
     for key, type_val in types.items():
-        if _is_primitive_type(type_val):
-            if key not in values:
+        if key not in values or values[key] is None:
+            is_basic_type = (
+                _is_primitive_type(type_val)
+                or type_val in _SPECIAL_TYPES
+                or isinstance(type_val, (TypingGeneric, TypingSpecial))
+            )
+            is_allowed_to_be_missing = (  # is a Union[T, None] or Optional[T]
+                isinstance(type_val, TypingGeneric)
+                and get_origin(type_val) is Union
+                and type(None) in get_args(type_val)
+            )
+            if hasattr(construct, key):
+                result_params[key] = getattr(construct, key)
+            elif is_allowed_to_be_missing:
+                result_params[key] = None
+            elif not is_basic_type:
+                result_params[key] = load_from_dict({}, construct=type_val)
+            else:
                 raise TypedYAMLLoadMissingError(key)
+        elif _is_primitive_type(type_val):
             value = values[key]
             if isinstance(value, type_val):
                 result_params[key] = value
             else:
                 raise TypedYAMLLoadInvalidTypeError(key, type_val, type(value))
         elif type_val == npt.NDArray[np.float64]:
-            if key not in values:
-                raise TypedYAMLLoadMissingError(key)
             value = values[key]
             if isinstance(value, np.ndarray):
                 result_params[key] = value.astype("float64")
             else:
                 raise TypedYAMLLoadInvalidTypeError(key, type_val, type(value))
-        else:
-            if isinstance(type_val, TypingGeneric):
-                if type_val._name == "List":
-                    if key not in values:
-                        raise TypedYAMLLoadMissingError(key)
-                    value = values[key]
-                    if not isinstance(value, List):
-                        raise TypedYAMLLoadInvalidTypeError(key, type_val, type(value))
-                    expected_item_type = type_val.__args__[0]
-                    result_params[key] = _typecheck_list(value, expected_item_type, key)
-                elif type_val.__origin__ == Union:
-                    if key not in values:
-                        if type(None) in type_val.__args__:
-                            result_params[key] = None
-                        else:
-                            raise TypedYAMLLoadMissingError(key)
-                    else:
-                        value = values[key]
-                        for union_type in type_val.__args__:
-                            if not isinstance(None, union_type):
-
-                                @dataclass
-                                class TempConstruct:
-                                    temp: union_type
-
-                                try:
-                                    result = load_from_dict({"temp": value}, TempConstruct)
-                                    result_params[key] = result.temp
-                                    break
-                                except (TypedYAMLLoadInvalidTypeError, TypedYAMLLoadMissingError):
-                                    continue
-                        else:
-                            raise TypedYAMLLoadInvalidTypeError(key, type_val, type(value))
-                else:
-                    raise NotImplementedError(f"Handling type {type_val} is currently undefined")
-            elif isinstance(type_val, TypingSpecial):
-                if type_val._name == "Any":  # type: ignore
-                    if key not in values:
-                        raise TypedYAMLLoadMissingError(key)
-                    result_params[key] = values[key]
-                else:
-                    raise NotImplementedError(f"Handling type {type_val} is currently undefined")
+        elif isinstance(type_val, TypingGeneric):
+            value = values[key]
+            result_params[key] = _unpack_generic(type_val, key, value)
+        elif isinstance(type_val, TypingSpecial):
+            if type_val is Any:
+                result_params[key] = values[key]
             else:
-                if key not in values:
-                    raise TypedYAMLLoadMissingError(key)
-                value = values[key]
-                if value is None:
-                    raise TypedYAMLLoadMissingError(key)
-                result_params[key] = load_from_dict(value, construct=type_val)
+                raise NotImplementedError(f"Handling type {type_val} is currently undefined")
+        else:
+            value = values[key]
+            result_params[key] = load_from_dict(value, construct=type_val)
     return construct(**result_params)
+
+
+def _unpack_generic(type_val: TypingGeneric, key: str, value: Any) -> Any:
+    origin = get_origin(type_val)
+    if origin is list:
+        if not isinstance(value, List):
+            raise TypedYAMLLoadInvalidTypeError(key, type_val, type(value))
+        expected_item_type = get_args(type_val)[0]
+        return _typecheck_list(value, expected_item_type, key)
+    elif origin is Union:
+        possible_types = get_args(type_val)
+        for union_type in possible_types:
+            if not isinstance(None, union_type):
+
+                @dataclass
+                class TempConstruct:
+                    temp: union_type
+
+                try:
+                    result = load_from_dict({"temp": value}, TempConstruct)
+                    return result.temp
+                except (
+                    TypedYAMLLoadInvalidTypeError,
+                    TypedYAMLLoadMissingError,
+                ):
+                    continue
+        raise TypedYAMLLoadInvalidTypeError(key, type_val, type(value))
+    else:
+        raise NotImplementedError(f"Handling type {type_val} is currently undefined")
 
 
 def _typecheck_list(
