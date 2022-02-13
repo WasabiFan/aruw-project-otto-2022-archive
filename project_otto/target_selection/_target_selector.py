@@ -37,7 +37,15 @@ class TargetSelector:
             The target with the lowest evaluation score, None if no target is valid.
         """
         target_scores = list(map(lambda target: (target, self._evaluate_target(target)), targets))
-        valid_targets = [(target, score) for target, score in target_scores if score is not None]
+        valid_targets = [
+            (target, score)
+            for target, score in target_scores
+            if score is not None
+            and (
+                self._config.maximum_score_threshold is None
+                or score < self._config.maximum_score_threshold
+            )
+        ]
 
         if len(valid_targets) == 0:
             return None
