@@ -51,7 +51,7 @@ def test__init__approximately_accepts_init_position():
     # Then
     # Compensation for float precision
     half_eps = np.finfo(np.float64).eps / 2
-    assert tracked_target.latest_time_stamp == init_time
+    assert tracked_target.latest_update_timestamp == init_time
     assert tracked_target.latest_estimated_position == Position(
         1 - half_eps, 1 - half_eps, 1 - half_eps
     )

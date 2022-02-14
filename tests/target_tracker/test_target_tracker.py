@@ -25,28 +25,19 @@ class DummyTrackedTarget(TrackedTarget):
         initial_position: Position[WorldFrame],
         initial_timestamp: JetsonTimestamp,
     ):
-        super().__init__(config, initial_position, initial_timestamp)
+        super().__init__(initial_timestamp)
         self.position_history = [initial_position]
         self.time = initial_timestamp
-        self._last_measured_timestamp = initial_timestamp
 
     @property
     def latest_estimated_position(self) -> Position[WorldFrame]:
         return self.position_history[-1]
-
-    @property
-    def last_measured_timestamp(self) -> JetsonTimestamp:
-        return self._last_measured_timestamp
-
-    def set_last_measured_timestamp(self, timestamp: JetsonTimestamp):
-        self._last_measured_timestamp = timestamp
 
     def update_from_new_position_measurement(
         self, position: Position[WorldFrame], timestamp: JetsonTimestamp
     ):
         self.position_history.append(position)
         self.time = timestamp
-        self._last_measured_timestamp = timestamp
 
     def update_from_extrapolation(self, timestamp: JetsonTimestamp):
         self.time = timestamp

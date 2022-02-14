@@ -41,7 +41,7 @@ class KalmanTrackedTarget(TrackedTarget):
         init_position: Position[WorldFrame],
         init_timestamp: JetsonTimestamp,
     ):
-        super().__init__(config, init_position, init_timestamp)
+        super().__init__(init_timestamp)
 
         n = (config.num_derivatives + 1, config.num_independent_vars)
         k = (config.num_measured_vars,)
@@ -77,30 +77,21 @@ class KalmanTrackedTarget(TrackedTarget):
     @property
     def latest_estimated_position(self) -> Position[WorldFrame]:
         """
-        Property getter.
-
-        Returns:
-            The current position from the most recent update.
+        The position estimated at the time of the most recent update.
         """
         return Position(*self._x[0, :])
 
     @property
     def latest_estimated_velocity(self) -> Vector[WorldFrame]:
         """
-        Property getter.
-
-        Returns:
-            The current velocity from the most recent update.
+        The velocity estimated at the time of the most recent update.
         """
         return Vector(*self._x[1, :])
 
     @property
-    def latest_time_stamp(self) -> JetsonTimestamp:
+    def latest_update_timestamp(self) -> JetsonTimestamp:
         """
-        Property getter.
-
-        Returns:
-            The current time stamp from the most recent update.
+        The time at which this target was most recently updated.
         """
         return JetsonTimestamp(self._t)
 
