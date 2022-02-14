@@ -27,17 +27,13 @@ def assert_approx_equal(a: Position[InFrame], b: Position[InFrame]):
 def test__transform_compose__rotation_only_works():
     # Given
     # random transforms with arbitrarily chosen rotation and translation
-    transform_a = Transform(
+    transform_a = Transform[TestParentFrame, TestIntermediateFrame](
         Position[TestParentFrame](0, 0, 0),
         Orientation[TestParentFrame].from_euler_angles(34, 175, 58),
-        TestParentFrame,
-        TestIntermediateFrame,
     )
-    transform_b = Transform(
+    transform_b = Transform[TestIntermediateFrame, TestChildFrame](
         Position[TestIntermediateFrame](0, 0, 0),
         Orientation[TestIntermediateFrame].from_euler_angles(73, -12, -230),
-        TestIntermediateFrame,
-        TestChildFrame,
     )
     input_pos = Position(11, 9, 6, TestParentFrame)
 
@@ -54,17 +50,13 @@ def test__transform_compose__rotation_only_works():
 def test__transform_compose__rotation_and_translation_works():
     # Given
     # random transforms with arbitrarily chosen rotation and translation
-    transform_a = Transform(
+    transform_a = Transform[TestParentFrame, TestIntermediateFrame](
         Position[TestParentFrame](2, 12, -4),
         Orientation[TestParentFrame].from_euler_angles(34, 175, 58),
-        TestParentFrame,
-        TestIntermediateFrame,
     )
-    transform_b = Transform(
+    transform_b = Transform[TestIntermediateFrame, TestChildFrame](
         Position[TestIntermediateFrame](-3.5, 5, 2),
         Orientation[TestIntermediateFrame].from_euler_angles(73, -12, -230),
-        TestIntermediateFrame,
-        TestChildFrame,
     )
     input_pos = Position(11, 9, 6, TestParentFrame)
 

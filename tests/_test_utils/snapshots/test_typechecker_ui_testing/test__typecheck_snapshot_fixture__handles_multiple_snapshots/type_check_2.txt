@@ -1,2 +1,2 @@
 snippet.py
-  snippet.py:3:17 - info: Type of "value" is "Literal['foo']"
+  snippet.py:3:17 - information: Type of "value" is "Literal['foo']"

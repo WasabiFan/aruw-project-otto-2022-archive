@@ -13,7 +13,7 @@ def test__transform_constructor__constructs_from_objects():
     rot = Orientation(1, 0, 0, 0, F)
 
     # When
-    transform = Transform(trans, rot)
+    transform = Transform[F, F](trans, rot)
 
     # Then
     assert transform.translation == trans

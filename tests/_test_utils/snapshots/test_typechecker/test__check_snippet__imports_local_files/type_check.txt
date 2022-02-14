@@ -1,2 +1,2 @@
 snippet.py
-  snippet.py:3:17 - info: Type of "Rectangle" is "Type[Rectangle[Unknown]]"
+  snippet.py:3:17 - information: Type of "IntRectangle" is "Type[Rectangle[int]]"

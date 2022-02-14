@@ -37,9 +37,9 @@ class OdometryMessageHandler(RxHandler[OdometryMessage, JetsonTimestamp]):
             timestamp: an :class:`JetsonTimestamp` that represents the time
             that this message was received.
         """
-        position = Position(msg.x_pos, msg.y_pos, msg.z_pos, WorldFrame)
-        orientation = Orientation.from_euler_angles(
-            0, math.radians(msg.turret_pitch), math.radians(msg.turret_yaw), WorldFrame
+        position = Position[WorldFrame](msg.x_pos, msg.y_pos, msg.z_pos)
+        orientation = Orientation[WorldFrame].from_euler_angles(
+            0, math.radians(msg.turret_pitch), math.radians(msg.turret_yaw)
         )
         odometry_timestamp = OdometryTimestamp(msg.time)
 
