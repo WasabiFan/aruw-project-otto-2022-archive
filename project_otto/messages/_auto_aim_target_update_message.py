@@ -27,6 +27,47 @@ class AutoAimTargetUpdateMessage(SerializableMessage):
     has_target: bool
     mcb_timestamp: OdometryTimestamp
 
+    @classmethod
+    def without_target(cls, mcb_timestamp: OdometryTimestamp) -> "AutoAimTargetUpdateMessage":
+        """
+        Creates a new AutoAimTargetUpdateMessage with no target present.
+
+        Args:
+            mcb_timestamp: the timestamp of the odometry used to compute this result
+        """
+        return cls(
+            Position(0, 0, 0, WorldFrame),
+            Vector(0, 0, 0, WorldFrame),
+            Vector(0, 0, 0, WorldFrame),
+            False,
+            mcb_timestamp,
+        )
+
+    @classmethod
+    def with_target(
+        cls,
+        position: Position[WorldFrame],
+        velocity: Vector[WorldFrame],
+        acceleration: Vector[WorldFrame],
+        mcb_timestamp: OdometryTimestamp,
+    ) -> "AutoAimTargetUpdateMessage":
+        """
+        Creates a new AutoAimTargetUpdateMessage communicating a selected target's estmated state.
+
+        Args:
+            position: the target's position
+            velocity: the target's velocity
+            acceleration: the target's acceleration
+            mcb_timestamp: the timestamp of the odometry used to compute this result
+        """
+        return cls(
+            position,
+            velocity,
+            acceleration,
+            True,
+            mcb_timestamp,
+        )
+
     @staticmethod
     def get_type_id():
         """

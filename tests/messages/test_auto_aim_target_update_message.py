@@ -55,3 +55,40 @@ def test__serialize():
 
     assert bytes[36:37] == struct.pack("<?", True)
     assert bytes[37:42] == struct.pack("<I", timestamp_int)
+
+
+def test__without_target__initializes_empty_message_with_no_target():
+    # Given
+    timestamp = OdometryTimestamp(5)
+
+    # When
+    message = AutoAimTargetUpdateMessage.without_target(timestamp)
+
+    # Then
+    assert message == AutoAimTargetUpdateMessage(
+        Position(0, 0, 0, WorldFrame),
+        Vector(0, 0, 0, WorldFrame),
+        Vector(0, 0, 0, WorldFrame),
+        False,
+        timestamp,
+    )
+
+
+def test__with_target__initializes_populated_message_with_given_data():
+    # Given
+    timestamp = OdometryTimestamp(5)
+    position = Position(1, 2, 3, WorldFrame)
+    velocity = Vector(4, 5, 6, WorldFrame)
+    acceleration = Vector(7, 8, 9, WorldFrame)
+
+    # When
+    message = AutoAimTargetUpdateMessage.with_target(position, velocity, acceleration, timestamp)
+
+    # Then
+    assert message == AutoAimTargetUpdateMessage(
+        position,
+        velocity,
+        acceleration,
+        True,
+        timestamp,
+    )

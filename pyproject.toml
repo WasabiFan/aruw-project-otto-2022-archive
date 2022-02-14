@@ -23,7 +23,7 @@ torch = "1.10.0"
 # pyrealsense2 only has official builds on PyPI for x86. On other platforms (Jetson, Apple
 # Silicon), we have to manually compile and install a wheel if we want the package.
 # pyrealsense2 is unused in our tests and only required for full-system operation.
-pyrealsense2 = { version = "2.47.0.*", markers = "platform_machine == 'x86_64'" }
+pyrealsense2 = { version = "2.47.0.*", optional = true }
 
 [tool.poetry.dev-dependencies]
 # test
@@ -31,7 +31,7 @@ pytest = "^6.2.4"
 pytest-snapshot = "^0.6.1"
 Pillow = "^9.0.1"
 
-#linting
+# linting
 flakehell = "^0.9.0"
 pep8-naming = "^0.12.0"
 flake8-use-fstring = "^1.1"
@@ -133,8 +133,9 @@ check                 = "tasks:check"
 get-lightning-weights = "tasks:get_lightning_weights"
 
 ##### System operation tools #####
-uart-terminal         = "tools.uart_terminal:main"
-k-means-demo          = "tools.k_means_demo:main"
+uart-terminal             = "tools.uart_terminal:main"
+k-means-demo              = "tools.k_means_demo:main"
+main                      = "project_otto.main:main"
 
 [tool.pyright]
 exclude = [

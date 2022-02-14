@@ -20,6 +20,22 @@ class TimestampedHistoryBufferConfiguration:
     maximum_entry_age_micros: int
 
 
+class BufferEntryTooOldError(Exception, Generic[Key]):
+    """
+    Exception indicating that the provided new entry is too old.
+
+    Raised when an attempted addition to a TimestampedHistoryBuffer had a timestamp key that is
+    earlier than the most recent entry already in the buffer.
+    """
+
+    def __init__(self, new_timestamp: Key, existing_latest_timestamp: Key):
+        self.new_timestamp = existing_latest_timestamp
+        super(BufferEntryTooOldError, self).__init__(
+            f"Provided entry with timestamp {new_timestamp} is not newer than existing"
+            + f" latest timestamp {existing_latest_timestamp}"
+        )
+
+
 class TimestampedHistoryBuffer(Generic[Key, Value]):
     """
     A map-like buffer that allows users to look up entries via their approximate timestamp.
@@ -68,6 +84,10 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
         maximum allowed age. Removes an entry from the end if there are too many entries in the
         queue.
 
+        Raises:
+            BufferEntryTooOldError:
+                when the given timestamp is not newer than the oldest existing entry
+
         Args:
             timestamp: the Timestamp to add as a key
             value: an associated value
@@ -75,11 +95,7 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
         with self._lock:
             latest_timestamp = self.latest_timestamp
             if latest_timestamp is not None and timestamp <= latest_timestamp:
-                raise ValueError(
-                    f"Provided timestamp {str(timestamp)} is not newer than most recent entry in "
-                    + f"buffer at time {str(latest_timestamp)}. Only timestamps later than "
-                    + "the most recent timestamp can be added."
-                )
+                raise BufferEntryTooOldError(timestamp, latest_timestamp)
 
             self._data[timestamp] = value
             self._remove_expired_items(timestamp)

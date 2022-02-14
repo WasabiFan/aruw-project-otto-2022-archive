@@ -2,7 +2,7 @@ from typing import Any
 
 import pytest
 
-from project_otto.time import Timestamp, TimestampedHistoryBuffer
+from project_otto.time import BufferEntryTooOldError, Timestamp, TimestampedHistoryBuffer
 
 
 # Classes for testing
@@ -102,14 +102,14 @@ def test__add__too_old_values():
     # Given
     b = create_simple_buffer(10, 5, 1, 100)
     # When
-    with pytest.raises(ValueError) as exception1:
+    with pytest.raises(
+        BufferEntryTooOldError
+    ) as exception1:  # type: ignore[reportUnknownVariableType]
         b.add(T(3), D(3, str(3)))
     # Then
     assert (
         str(exception1.value)
-        == "Provided timestamp 3 us is not newer than most recent entry "
-        + "in buffer at time 14 us. Only timestamps later than the most recent timestamp can be "
-        + "added."
+        == "Provided entry with timestamp 3 us is not newer than existing latest timestamp 14 us"
     )
 
 

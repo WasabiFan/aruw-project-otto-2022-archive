@@ -1,0 +1,247 @@
+"""
+Main Loop that runs the vision process.
+"""
+
+import logging
+import sys
+import time
+from threading import Thread
+from time import perf_counter
+from types import TracebackType
+from typing import Any, List, Optional, Sequence, Tuple, Type
+
+import torch
+
+from project_otto.configuration import ApplicationConfiguration
+from project_otto.configuration.deserialization import load_yaml_from_file
+from project_otto.frames import ColorCameraFrame, OdometryReferencePointFrame, WorldFrame
+from project_otto.framesources import RealsenseConfig, RealsenseFramesetSource
+from project_otto.handlers import OdometryMessageHandler
+from project_otto.messages import AutoAimTargetUpdateMessage
+from project_otto.odometry import OdometryState
+from project_otto.spatial import Orientation, Position, Transform, Vector
+from project_otto.target_detector import (
+    CameraRelativeDetectedTargetSet,
+    LightningTargetDetector,
+    WorldDetectedTargetSet,
+)
+from project_otto.target_selection import (
+    TargetSelectionRule,
+    TargetSelectorConfig,
+    TurretDistanceRule,
+    TurretRotationDifferenceRule,
+)
+from project_otto.target_tracker import KalmanTrackedTarget, TargetTracker
+from project_otto.time import TimestampedHistoryBuffer
+from project_otto.timestamps import JetsonTimestamp
+from project_otto.transform_providers import ApplicationTransformProvider
+from project_otto.uart import RxHandler, Serial, Transceiver
+
+
+class MainApplication:
+    """
+    The top-level Project Otto application.
+    """
+
+    def __init__(self, config: ApplicationConfiguration):
+        self._config = config
+        # TODO: add to config file once defaults are supported
+        # https://gitlab.com/aruw/vision/project-otto/-/issues/162
+        self._realsense_config = RealsenseConfig()
+
+        self._selector_config = TargetSelectorConfig(
+            self._build_selector_rules(),
+            maximum_score_threshold=None,
+        )
+
+        self._tracker = TargetTracker(
+            self._config.tracker, self._config.target_estimation, KalmanTrackedTarget
+        )
+
+        self._is_initialized = False
+
+    def initialize(self):
+        """
+        Performs one-time initialization of the system.
+
+        This includes preparing all internal state and opening connections to remote devices like
+        the RealSense or serial port. Starts background threads as needed.
+        """
+        if self._is_initialized:
+            raise RuntimeError("Application already initialized but initialize() called again")
+
+        # TODO: add other logging configuration
+        # https://gitlab.com/aruw/vision/project-otto/-/merge_requests/95
+        logging.basicConfig(level=logging.INFO)
+
+        start_time = perf_counter()
+
+        logging.info("Beginning initialization")
+
+        # TODO: implement video saving
+
+        _ = torch.set_grad_enabled(False)
+
+        self._odom_buffer = TimestampedHistoryBuffer[JetsonTimestamp, OdometryState].from_config(
+            self._config.odometry_buffer
+        )
+
+        logging.info("Opening MCB UART port...")
+        self._mcb_comms_serial = Serial.from_config(self._config.mcb_comms)
+        self._mcb_comms = Transceiver(
+            self._build_message_handlers(), self._mcb_comms_serial, JetsonTimestamp.get_current_time
+        )
+
+        logging.info("Initializing RealSense...")
+        self._frameset_source = RealsenseFramesetSource(self._realsense_config)
+
+        logging.info("Loading detector model...")
+        self._detector = LightningTargetDetector.from_weights_checkpoint(self._config.detector)
+
+        logging.info("Starting comms thread...")
+        self._uart_thread = Thread(name="mcb_uart_thread", target=self._mcb_comms.process_in)
+        self._uart_thread.start()
+
+        end_time = time.perf_counter()
+        logging.info(f"Initialization complete after {end_time-start_time:.2f}s")
+
+        self._is_initialized = True
+
+    def terminate(self):
+        """
+        Releases resources that the application is using and prepares for exit.
+        """
+        self._mcb_comms_serial.close()
+
+    def __enter__(self):
+        """
+        Context manager entry. Initializes app if not already initialized.
+        """
+        if not self._is_initialized:
+            self.initialize()
+        return self
+
+    def __exit__(
+        self,
+        exc_type: Optional[Type[BaseException]],
+        exc_val: Optional[BaseException],
+        exc_tb: Optional[TracebackType],
+    ):
+        """
+        Context manager exit. Terminates application.
+        """
+        self.terminate()
+
+    def _build_message_handlers(self) -> Sequence[RxHandler[Any, JetsonTimestamp]]:
+        return [
+            OdometryMessageHandler(self._odom_buffer),
+        ]
+
+    def _build_selector_rules(self) -> List[Tuple[TargetSelectionRule, float]]:
+        return [
+            # TODO: both of these rules are broken pending a transform data passing plan
+            # https://gitlab.com/aruw/vision/project-otto/-/issues/128
+            # TODO: pull rules from config, https://gitlab.com/aruw/vision/project-otto/-/issues/163
+            (TurretDistanceRule(10), 0.4),
+            (TurretRotationDifferenceRule(), 0.4),
+        ]
+
+    def _build_transform_provider(self, odometry: OdometryState) -> ApplicationTransformProvider:
+        # TODO: parameterize constants from config file
+        world_frame_to_odometry_reference_point_frame_transform = Transform(
+            odometry.position, odometry.orientation
+        )
+        odom_to_world_transform = (
+            world_frame_to_odometry_reference_point_frame_transform.get_inverse()
+        )
+
+        return ApplicationTransformProvider(
+            camera_frame_to_odometry_reference_point_frame_transform=Transform[
+                OdometryReferencePointFrame, ColorCameraFrame
+            ](Position(0.11505, 0.03179, 0.02997), Orientation(1, 0, 0, 0)).get_inverse(),
+            odometry_reference_point_frame_to_world_frame_transform=odom_to_world_transform,
+        )
+
+    def run_forever(self):
+        """
+        Runs Project Otto forever.
+        """
+        logging.info("Entering main loop...")
+
+        last_loop_timestamp = perf_counter()
+        selected_target: Optional[KalmanTrackedTarget] = None
+        while True:
+            frameset = self._frameset_source.wait_for_frames()
+            detected_plates = self._detector.detect_targets(frameset)
+
+            # TODO: filter detected plates
+
+            odometry = self._odom_buffer.search(frameset.time)
+            if odometry is None:
+                oldest_in_buffer = self._odom_buffer.oldest_timestamp
+                latest_in_buffer = self._odom_buffer.latest_timestamp
+                logging.error(
+                    f"Frame timestamped at time {frameset.time} not within odometry buffer range."
+                    + f" Buffer range is currently: [{oldest_in_buffer}, {latest_in_buffer}]"
+                )
+                continue
+
+            transform_provider = self._build_transform_provider(odometry)
+
+            camera_relative_detected_targets = (
+                CameraRelativeDetectedTargetSet.from_detected_rectangles(frameset, detected_plates)
+            )
+            world_relative_detected_targets = WorldDetectedTargetSet.from_camera_relative(
+                camera_relative_detected_targets,
+                transform_provider,
+                odometry.timestamp,
+            )
+
+            self._tracker.update(world_relative_detected_targets)
+
+            # TODO: use target selector to select best target when requested
+
+            if selected_target not in self._tracker.all_tracked_targets:
+                selected_target = min(
+                    self._tracker.all_tracked_targets,
+                    key=lambda target, odometry=odometry: (
+                        target.latest_estimated_position.distance_to(odometry.position)
+                    ),
+                    default=None,
+                )
+
+            if selected_target is None:
+                self._mcb_comms.send(AutoAimTargetUpdateMessage.without_target(odometry.timestamp))
+            else:
+                aim_message = AutoAimTargetUpdateMessage.with_target(
+                    # TODO: compare KF output to the raw target position value
+                    selected_target.latest_estimated_position,
+                    selected_target.latest_estimated_velocity * 1e6,
+                    Vector(0, 0, 0, WorldFrame),
+                    odometry.timestamp,
+                )
+                self._mcb_comms.send(aim_message)
+
+            end_timestamp = perf_counter()
+            # TODO: replace with periodic logger.info message with average FPS
+            # TODO: log warning if frames take significantly too long
+            print(f"Loop iteration took: {(end_timestamp-last_loop_timestamp)*1000:.2f}")
+            last_loop_timestamp = end_timestamp
+
+
+def main():
+    """
+    Application entry point.
+    """
+    (
+        _,
+        config_path,
+    ) = sys.argv
+
+    config = load_yaml_from_file(config_path, ApplicationConfiguration)
+    with MainApplication(config) as app:
+        app.run_forever()
+
+
+if __name__ == "__main__":
+    main()

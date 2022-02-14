@@ -1,0 +1,13 @@
+Co-authored-by: Tudor Fanaru <tf_2013@live.com>
+Co-authored-by: connormcmonigle <connormcmonigle@gmail.com>
+Co-authored-by: Austin Jenchi <ajenchi9@gmail.com>
+
+
+COMMIT_MSG=`git show --format=format:%B -s` && NL=$'\n' && git commit --amend -m "$COMMIT_MSG${NL}${NL}Co-authored-by: Tudor Fanaru <tf_2013@live.com>${NL}Co-authored-by: connormcmonigle <connormcmonigle@gmail.com>${NL}Co-authored-by: Austin Jenchi <ajenchi9@gmail.com>"
+
+
+x poetry run format && poetry run check && git add . && git status && git commit --amend --no-edit
+
+g rias origin/main --exec "poetry run format && poetry run check && git add . && git status && git commit --amend --no-edit"
+
+GIT_EDITOR="sed -i -e '\$a Co-authored-by: Tudor Fanaru <tf_2013@live.com>' -e '\$a Co-authored-by: connormcmonigle <connormcmonigle@gmail.com>' -e '\$a Co-authored-by: Austin Jenchi <ajenchi9@gmail.com>'" GIT_SEQUENCE_EDITOR=vim git rebase -i origin/main
