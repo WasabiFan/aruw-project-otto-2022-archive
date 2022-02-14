@@ -45,8 +45,8 @@ def test__check_snippet__imports_local_files(snapshot: Snapshot):
     # Given
     context = TypecheckContext(PROJECT_DEFAULT_PYRIGHT_CONFIG)
     code = """
-    from project_otto.geometry import Rectangle
-    _ = reveal_type(Rectangle)
+    from project_otto.geometry import IntRectangle
+    _ = reveal_type(IntRectangle)
     """
 
     # When

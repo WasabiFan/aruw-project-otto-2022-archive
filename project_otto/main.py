@@ -147,14 +147,12 @@ class MainApplication:
         ]
 
     def _build_transform_provider(self, odometry: OdometryState) -> ApplicationTransformProvider:
-        # TODO: parameterize constants from config file
-        world_frame_to_odometry_reference_point_frame_transform = Transform(
+        world_to_odom_transform = Transform[WorldFrame, OdometryReferencePointFrame](
             odometry.position, odometry.orientation
         )
-        odom_to_world_transform = (
-            world_frame_to_odometry_reference_point_frame_transform.get_inverse()
-        )
+        odom_to_world_transform = world_to_odom_transform.get_inverse()
 
+        # TODO: parameterize constants from config file
         return ApplicationTransformProvider(
             camera_frame_to_odometry_reference_point_frame_transform=Transform[
                 OdometryReferencePointFrame, ColorCameraFrame

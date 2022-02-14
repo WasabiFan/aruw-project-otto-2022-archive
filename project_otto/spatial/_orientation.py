@@ -72,7 +72,9 @@ class Orientation(Generic[InFrame]):
             )
 
         values_tuple = tuple(values)
-        return Orientation(values_tuple[0], values_tuple[1], values_tuple[2], values_tuple[3])
+        return Orientation[InFrame](
+            values_tuple[0], values_tuple[1], values_tuple[2], values_tuple[3]
+        )
 
     def as_tuple(self) -> Tuple[float, float, float, float]:
         """
@@ -151,7 +153,7 @@ class Orientation(Generic[InFrame]):
         Returns: An Orientation representing the requested rotation
         """
         quat: NpArray = transforms3d.euler.euler2quat(yaw, pitch, roll, axes="rzyx")
-        return Orientation(quat[0], quat[1], quat[2], quat[3])
+        return Orientation[InFrame](quat[0], quat[1], quat[2], quat[3])
 
     @staticmethod
     def from_axis_and_angle(

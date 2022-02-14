@@ -1,4 +1,4 @@
-from typing import Any, Generic, Type, TypeVar
+from typing import Any, Generic, TypeVar
 
 import transforms3d  # type: ignore
 from numpy.typing import NDArray
@@ -55,12 +55,6 @@ class Transform(Generic[SourceFrame, TargetFrame]):
     Args:
         translation: the position of the child (target) frame's origin in the source frame
         rotation: the orientation of the child (target) frame relative to the source frame
-        source_frame: Optional reference frame (class type) tp which this transform applies.
-            Constrains the frame type inferred by the type checker. Works only for concrete frame
-            types (not generics). If you have a generic parameter for the frame, specify the frame
-            using bracket notation on the field's type.
-        target_frame: Optional reference frame (class type) in which outputs of this transform are
-            specified. See the ``source_frame`` parameter above for constraints.
     """
 
     _translation: Position[SourceFrame]
@@ -70,8 +64,6 @@ class Transform(Generic[SourceFrame, TargetFrame]):
         self,
         translation: Position[SourceFrame],
         rotation: Orientation[SourceFrame],
-        source_frame: Type[SourceFrame] = Any,
-        target_frame: Type[TargetFrame] = Any,
     ):
         self._translation = translation
         self._rotation = rotation
@@ -152,12 +144,10 @@ class Transform(Generic[SourceFrame, TargetFrame]):
         Computes a new transform equivalent to applying this transform followed by "other".
         """
         # TODO: remove typing ignores
-        new_translation = self.get_inverse().apply_to_position(
-            other.translation  # type: ignore[reportGeneralTypeIssues]
-        )
+        new_translation = self.get_inverse().apply_to_position(other.translation)
         new_rotation: Orientation[SourceFrame] = _rotate_orientation(
-            self.rotation,  # type: ignore[reportGeneralTypeIssues]
-            other.rotation,  # type: ignore[reportGeneralTypeIssues]
+            self.rotation,
+            other.rotation,
         )
 
         return Transform(new_translation, new_rotation)

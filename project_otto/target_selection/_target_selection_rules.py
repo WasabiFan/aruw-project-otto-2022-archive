@@ -40,7 +40,7 @@ class PositionBasedRule(TargetSelectionRule):
         Returns:
             A Transform from WorldFrame to TurretFrame.
         """
-        return Transform(Position(0, 0, 0), Orientation(1, 0, 0, 0), WorldFrame, TurretFrame)
+        return Transform[WorldFrame, TurretFrame](Position(0, 0, 0), Orientation(1, 0, 0, 0))
 
     def _get_distance(self, position: Position[TurretFrame]) -> float:
         """

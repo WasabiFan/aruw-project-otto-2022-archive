@@ -1,4 +1,4 @@
-from typing import List, Set
+from typing import Any, List, Set
 
 import numpy as np
 
@@ -51,7 +51,7 @@ class DummyTrackedTarget(TrackedTarget):
     def update_from_extrapolation(self, timestamp: JetsonTimestamp):
         self.time = timestamp
 
-    def __eq__(self, other: "DummyTrackedTarget"):
+    def __eq__(self, other: Any):
         if self.position_history == other.position_history and self.time == other.time:
             return True
         return False

@@ -1,2 +1,2 @@
 snippet.py
-  snippet.py:7:17 - info: Type of "Vector.from_values((1, 2, 3), F)" is "Vector[F]"
+  snippet.py:7:17 - information: Type of "Vector.from_values((1, 2, 3), F)" is "Vector[F]"
