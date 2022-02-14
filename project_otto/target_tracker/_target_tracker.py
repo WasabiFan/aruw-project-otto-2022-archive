@@ -25,7 +25,7 @@ class TargetTracker(Generic[InTrackedTarget]):
         config: TrackerConfiguration,
         target_config: TargetConfiguration,
         target_type: Callable[
-            [TargetConfiguration, Position[WorldFrame], JetsonTimestamp], InTrackedTarget
+            [TargetConfiguration, Position[WorldFrame], JetsonTimestamp, int], InTrackedTarget
         ],
     ):
         self._config = config
@@ -35,6 +35,8 @@ class TargetTracker(Generic[InTrackedTarget]):
         self._max_distance = config.max_distance
         self._max_staleness = config.max_staleness
         self._target_type = target_type
+
+        self._next_instance_id = 1
 
     @property
     def all_tracked_targets(self) -> List[InTrackedTarget]:
@@ -84,8 +86,12 @@ class TargetTracker(Generic[InTrackedTarget]):
         for measured_target in measured_targets_list:
             new_targets.append(
                 self._target_type(
-                    self._target_config, measured_target.position, measured_targets.jetson_timestamp
+                    self._target_config,
+                    measured_target.position,
+                    measured_targets.jetson_timestamp,
+                    self._next_instance_id,
                 )
             )
+            self._next_instance_id += 1
 
         self._targets = new_targets

@@ -40,8 +40,9 @@ class KalmanTrackedTarget(TrackedTarget):
         config: TargetConfiguration,
         init_position: Position[WorldFrame],
         init_timestamp: JetsonTimestamp,
+        instance_id: int,
     ):
-        super().__init__(init_timestamp)
+        super().__init__(init_timestamp, instance_id)
 
         n = (config.num_derivatives + 1, config.num_independent_vars)
         k = (config.num_measured_vars,)
