@@ -29,7 +29,12 @@ Example::
 from dataclasses import dataclass
 from typing import Protocol
 
-from project_otto.frames import ColorCameraFrame, OdometryReferencePointFrame, WorldFrame
+from project_otto.frames import (
+    ColorCameraFrame,
+    OdometryReferencePointFrame,
+    TurretFrame,
+    WorldFrame,
+)
 from project_otto.spatial import Transform
 
 
@@ -41,22 +46,31 @@ class ApplicationTransformProvider:
     This class has various properties which return the specified transforms.
     """
 
-    camera_frame_to_odometry_reference_point_frame_transform: Transform[
-        ColorCameraFrame, OdometryReferencePointFrame
-    ]
-    odometry_reference_point_frame_to_world_frame_transform: Transform[
-        OdometryReferencePointFrame, WorldFrame
-    ]
-
-    @property
-    def camera_frame_to_world_frame_transform(
+    def __init__(
         self,
-    ) -> Transform[ColorCameraFrame, WorldFrame]:
-        """
-        Returns a transform relating the color camera frame to the world frame.
-        """
-        return self.camera_frame_to_odometry_reference_point_frame_transform.compose(
-            self.odometry_reference_point_frame_to_world_frame_transform
+        world_frame_to_odometry_reference_point_frame_transform: Transform[
+            WorldFrame, OdometryReferencePointFrame
+        ],
+        odometry_reference_point_frame_to_turret_frame_transform: Transform[
+            OdometryReferencePointFrame, TurretFrame
+        ],
+        odometry_reference_point_frame_to_camera_frame_transform: Transform[
+            OdometryReferencePointFrame, ColorCameraFrame
+        ],
+    ):
+        self.world_frame_to_odometry_reference_point_frame_transform = (
+            world_frame_to_odometry_reference_point_frame_transform
+        )
+
+        self.world_frame_to_turret_frame_transform = (
+            world_frame_to_odometry_reference_point_frame_transform.compose(
+                odometry_reference_point_frame_to_turret_frame_transform
+            )
+        )
+        self.camera_frame_to_world_frame_transform = (
+            world_frame_to_odometry_reference_point_frame_transform.compose(
+                odometry_reference_point_frame_to_camera_frame_transform
+            ).get_inverse()
         )
 
 
@@ -69,9 +83,6 @@ class CameraFrameToWorldFrameTransformProvider(Protocol):
     ) -> Transform[ColorCameraFrame, WorldFrame]:
         """
         Returns a camera frame to world frame Transform.
-
-        Returns:
-            A Transform from camera frame to world frame.
         """
         ...
 
@@ -85,9 +96,6 @@ class CameraFrameToOdometryReferencePointFrameTransformProvider(Protocol):
     ) -> Transform[ColorCameraFrame, OdometryReferencePointFrame]:
         """
         Returns a camera frame to odometry reference point Transform.
-
-        Returns:
-            Returns a Transform from camera frame to odometry reference point.
         """
         ...
 
@@ -101,8 +109,18 @@ class OdometryReferencePointFrameToWorldFrameTransformProvider(Protocol):
     ) -> Transform[OdometryReferencePointFrame, WorldFrame]:
         """
         Returns a camera frame to odometry reference point Transform.
+        """
+        ...
 
-        Returns:
-            Returns a Transform from camera frame to odometry reference point.
+
+class WorldFrameToTurretFrameTransformProvider(Protocol):
+    """Provide a Transform from the world frame to the turret frame."""
+
+    @property
+    def world_frame_to_turret_frame_transform(
+        self,
+    ) -> Transform[WorldFrame, TurretFrame]:
+        """
+        Returns a world frame to turret frame Transform.
         """
         ...

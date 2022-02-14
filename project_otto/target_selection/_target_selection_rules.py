@@ -2,9 +2,10 @@ import math
 from abc import ABC, abstractmethod
 from typing import Optional
 
-from project_otto.frames import TurretFrame, WorldFrame
-from project_otto.spatial import Orientation, Position, Transform
+from project_otto.frames import TurretFrame
+from project_otto.spatial import Position
 from project_otto.target_tracker import TrackedTarget
+from project_otto.transform_providers import WorldFrameToTurretFrameTransformProvider
 
 
 class TargetSelectionRule(ABC):
@@ -28,37 +29,16 @@ class TargetSelectionRule(ABC):
         pass
 
 
-class PositionBasedRule(TargetSelectionRule):
-    """
-    Base class for rules based on target's position in turret frame.
-    """
-
-    def _get_world_to_turret_transform(self) -> Transform[WorldFrame, TurretFrame]:
-        """
-        Returns Transform from WorldFrame to TurretFrame.
-
-        Returns:
-            A Transform from WorldFrame to TurretFrame.
-        """
-        return Transform[WorldFrame, TurretFrame](Position(0, 0, 0), Orientation(1, 0, 0, 0))
-
-    def _get_distance(self, position: Position[TurretFrame]) -> float:
-        """
-        Calculates the distance from the origin to a position in the turret's frame.
-
-        Args:
-            A position in the turret's frame
-
-        Returns:
-            The distance from the position to the turret in the turret's frame.
-        """
-        return math.sqrt(position.x ** 2 + position.y ** 2 + position.z ** 2)
-
-
-class TurretRotationDifferenceRule(PositionBasedRule):
+class TurretRotationDifferenceRule(TargetSelectionRule):
     """
     Rule based on rotational distance between target and the turret.
+
+    Args:
+        turret_transform_provider: a Transform Provider indicating the position of the turret
     """
+
+    def __init__(self, turret_transform_provider: WorldFrameToTurretFrameTransformProvider):
+        self._turret_transform_provider = turret_transform_provider
 
     def get_score(self, target: TrackedTarget) -> Optional[float]:
         """
@@ -69,53 +49,66 @@ class TurretRotationDifferenceRule(PositionBasedRule):
         rotate 180 degrees to aim at the target.
 
         Args:
-            target_in_world_frame: A target object in the WorldFrame to evaluate.
+            target: A target object in the WorldFrame to evaluate.
 
         Returns:
             A float value that ranges from 0 to 100. The higher the value is, the worse the target
             is.
         """
-        transform = self._get_world_to_turret_transform()
-        position = transform.apply_to_position(target.latest_estimated_position)
-        if position.x == 0 and position.y == 0 and position.z == 0:
+        transform = self._turret_transform_provider.world_frame_to_turret_frame_transform
+        turret_relative_position = transform.apply_to_position(target.latest_estimated_position)
+        distance_from_turret = turret_relative_position.distance_to(Position(0, 0, 0))
+        distance_along_forward_direction = turret_relative_position.x
+
+        if distance_from_turret == 0:
             return 0
+
         target_angle_score_from_turret_center = (
-            math.acos(position.x / self._get_distance(position)) * 100 / math.pi
+            math.acos(distance_along_forward_direction / distance_from_turret) * 100 / math.pi
         )
         return target_angle_score_from_turret_center
 
 
-class TurretDistanceRule(PositionBasedRule):
+class TurretDistanceRule(TargetSelectionRule):
     """
     Rule based on distance between target and turret.
 
     Args:
         max_distance: Maximum distance beyond which targets are not considered.
+        turret_transform_provider: a Transform Provider indicating the position of the turret
     """
 
-    def __init__(self, max_distance: int):
+    def __init__(
+        self,
+        max_distance: float,
+        turret_transform_provider: WorldFrameToTurretFrameTransformProvider,
+    ):
         self._max_distance = max_distance
+        self._turret_transform_provider = turret_transform_provider
 
     def get_score(self, target: TrackedTarget) -> Optional[float]:
         """
         Calculate the distance score of the given target.
 
-        The distance score represents how difficult the target
-        is to aim at based on the distance from the target to the turret.
+        The distance score represents how difficult the target is to aim at based on the distance
+        from the target to the turret.
         If the target is more than MAX_DISTANCE meters from turret, None will be returned
         representing the target is invalid.
 
-        Arg:
         Args:
-            target_in_world_frame: A target object in the WorldFrame to evaluate.
+            target: A target object in the WorldFrame to evaluate.
 
         Returns:
             A float value that ranges from 0 to 100. The higher the value is, the worse the target
             is. None if the target is invalid.
         """
-        transform = self._get_world_to_turret_transform()
-        position = transform.apply_to_position(target.latest_estimated_position)
-        score: float = self._get_distance(position) * (100 / self._max_distance)
-        if score > 100:
+        transform = self._turret_transform_provider.world_frame_to_turret_frame_transform
+        turret_relative_position = transform.apply_to_position(target.latest_estimated_position)
+        distance_from_turret = turret_relative_position.distance_to(
+            Position[TurretFrame].of_origin()
+        )
+
+        if distance_from_turret > self._max_distance:
             return None
-        return score
+
+        return (distance_from_turret / self._max_distance) * 100

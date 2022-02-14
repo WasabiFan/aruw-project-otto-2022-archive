@@ -14,7 +14,12 @@ import torch
 
 from project_otto.configuration import ApplicationConfiguration
 from project_otto.configuration.deserialization import load_yaml_from_file
-from project_otto.frames import ColorCameraFrame, OdometryReferencePointFrame, WorldFrame
+from project_otto.frames import (
+    ColorCameraFrame,
+    OdometryReferencePointFrame,
+    TurretFrame,
+    WorldFrame,
+)
 from project_otto.framesources import RealsenseConfig, RealsenseFramesetSource
 from project_otto.handlers import OdometryMessageHandler
 from project_otto.messages import AutoAimTargetUpdateMessage
@@ -30,6 +35,7 @@ from project_otto.target_selection import (
     TargetSelectorConfig,
     TurretDistanceRule,
     TurretRotationDifferenceRule,
+    select_target,
 )
 from project_otto.target_tracker import KalmanTrackedTarget, TargetTracker
 from project_otto.time import TimestampedHistoryBuffer
@@ -136,27 +142,33 @@ class MainApplication:
             OdometryMessageHandler(self._odom_buffer),
         ]
 
-    def _build_selector_rules(self) -> List[Tuple[TargetSelectionRule, float]]:
+    def _build_selector_rules(
+        self, transform_provider: ApplicationTransformProvider
+    ) -> List[Tuple[TargetSelectionRule, float]]:
         return [
-            # TODO: both of these rules are broken pending a transform data passing plan
-            # https://gitlab.com/aruw/vision/project-otto/-/issues/128
             # TODO: pull rules from config, https://gitlab.com/aruw/vision/project-otto/-/issues/163
-            (TurretDistanceRule(10), 0.4),
-            (TurretRotationDifferenceRule(), 0.4),
+            (TurretDistanceRule(10, transform_provider), 0.5),
+            (TurretRotationDifferenceRule(transform_provider), 2),
         ]
 
     def _build_transform_provider(self, odometry: OdometryState) -> ApplicationTransformProvider:
         world_to_odom_transform = Transform[WorldFrame, OdometryReferencePointFrame](
             odometry.position, odometry.orientation
         )
-        odom_to_world_transform = world_to_odom_transform.get_inverse()
+        odom_to_camera_transform = Transform[OdometryReferencePointFrame, ColorCameraFrame](
+            Position(0.11505, 0.03179, 0.02997), Orientation(1, 0, 0, 0)
+        )
+        odom_to_turret_transform = Transform[OdometryReferencePointFrame, TurretFrame](
+            Position(0, 0, 0), Orientation(1, 0, 0, 0)
+        )
 
         # TODO: parameterize constants from config file
+        # https://gitlab.com/aruw/vision/project-otto/-/issues/176
+
         return ApplicationTransformProvider(
-            camera_frame_to_odometry_reference_point_frame_transform=Transform[
-                OdometryReferencePointFrame, ColorCameraFrame
-            ](Position(0.11505, 0.03179, 0.02997), Orientation(1, 0, 0, 0)).get_inverse(),
-            odometry_reference_point_frame_to_world_frame_transform=odom_to_world_transform,
+            world_frame_to_odometry_reference_point_frame_transform=world_to_odom_transform,
+            odometry_reference_point_frame_to_camera_frame_transform=odom_to_camera_transform,
+            odometry_reference_point_frame_to_turret_frame_transform=odom_to_turret_transform,
         )
 
     def run_forever(self):
@@ -196,15 +208,12 @@ class MainApplication:
 
             self._tracker.update(world_relative_detected_targets)
 
-            # TODO: use target selector to select best target when requested
-
             if selected_target not in self._tracker.all_tracked_targets:
-                selected_target = min(
-                    self._tracker.all_tracked_targets,
-                    key=lambda target, odometry=odometry: (
-                        target.latest_estimated_position.distance_to(odometry.position)
-                    ),
-                    default=None,
+                # TODO: trigger reselection when asked by MCB:
+                # https://gitlab.com/aruw/vision/project-otto/-/issues/179
+                selector_rules = self._build_selector_rules(transform_provider)
+                selected_target = select_target(
+                    self._selector_config, selector_rules, self._tracker.all_tracked_targets
                 )
 
             if selected_target is None:
