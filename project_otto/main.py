@@ -50,7 +50,6 @@ class MainApplication:
         self._realsense_config = RealsenseConfig()
 
         self._selector_config = TargetSelectorConfig(
-            self._build_selector_rules(),
             maximum_score_threshold=None,
         )
 
