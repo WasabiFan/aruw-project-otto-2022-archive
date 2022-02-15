@@ -79,3 +79,11 @@ Select new target messages represents a request from the MCB for a new target se
 ### Encoding
 
 4-byte unsigned integer.
+
+# Reboot Message (message ID 8)
+
+Sent when the robot needs to be shutdown.
+
+# Shutdown Message (message ID 9)
+
+Sent when the robot needs to reboot.
