@@ -10,6 +10,9 @@ gpus: 0
 # Tensor datatype (half precision fails for current checkpoint)
 precision: float
 
+# Number of images the detector expects to receive per time step
+num_images: 2
+
 # Number of time steps to iterate the recurrent model over
 time_size: 1
 

@@ -93,18 +93,18 @@ class LightningTargetDetector(TargetDetector):
         color = np.swapaxes(color, 0, 2)
         color = np.swapaxes(color, 1, 2)
 
-        data: torch.Tensor = (torch.from_numpy(color / 255))[None, :, :, :]
+        data: torch.Tensor = torch.cat(((torch.from_numpy(color / 255))[None, :, :, :], (torch.from_numpy(color / 255))[None, :, :, :]), 0)
         data = data.to(torch_dtypes[self._config.precision])
         if self._config.gpus > 0:
             data = data.cuda()
 
-        prediction: torch.Tensor = self._model(data, infer=True)[0]
+        prediction: torch.Tensor = self._model(data, infer=True)
 
         # Looks for both red and blue plates
-        target_heatmap_red: torch.Tensor = prediction[0, :, :]
-        target_heatmap_blue: torch.Tensor = prediction[1, :, :]
-        offset_map: torch.Tensor = prediction[2 : 2 + 2, :, :]
-        size_map: torch.Tensor = prediction[4 : 4 + 2, :, :]
+        target_heatmap_red: torch.Tensor = prediction[:, 0, :, :]
+        target_heatmap_blue: torch.Tensor = prediction[:, 1, :, :]
+        offset_map: torch.Tensor = prediction[:, 2 : 2 + 2, :, :]
+        size_map: torch.Tensor = prediction[:, 4 : 4 + 2, :, :]
 
         plate_set_red = self._create_plate_set(
             TeamColor.RED, target_heatmap_red, offset_map, size_map, osize[0], osize[1]
@@ -114,6 +114,7 @@ class LightningTargetDetector(TargetDetector):
         )
         return ImageDetectedTargetSet(set.union(plate_set_blue, plate_set_red))
 
+    # TODO: Returns list of sets instead
     def _create_plate_set(
         self,
         color: TeamColor,
@@ -129,11 +130,11 @@ class LightningTargetDetector(TargetDetector):
         Synthesizes the information spat out by the detector model.
         Args:
             color: The color of plate that the the heatmap is detecting.
-            heatmap: (h, w) Tensor containing confidence of existence of plate at point (y, x).
-            offset_map: (2, h, w) Tensor containing y and x offsets of plate center from point, in
+            heatmap: (b, h, w) Tensor containing confidence of existence of plate at point (y, x).
+            offset_map: (b, 2, h, w) Tensor containing y and x offsets of plate center from point, in
                 index-units (e.g., offset_map[:, 3, 4] == [-1, 1] means add -1 to the y index and 1
                 to the x index of the peak to get its actual position).
-            size_map: (2, h, w) Tensor containing y and x sizes of plate occupying that point, in
+            size_map: (b, 2, h, w) Tensor containing y and x sizes of plate occupying that point, in
                 in image-dim-units (i.e., a value 0.5 means half the width/height of the heatmap).
             scale_height: Final image height to scale to.
             scale_width: Final image width to scale to.
@@ -143,6 +144,7 @@ class LightningTargetDetector(TargetDetector):
         """
         plate_set: Set[DetectedTargetRegion] = set()
 
+        # TODO: Remove
         # Useless extra dim added for max_pool2d's pleasure
         if len(heatmap.shape) == 2:
             heatmap = heatmap[None, :, :]
@@ -184,6 +186,7 @@ class LightningTargetDetector(TargetDetector):
             x1 = clamp_to_width(x1)
             y1 = clamp_to_height(y1)
 
+            # TODO: Add to set based on b_idx = peak_indices[idx_idx][0].item()
             plate_set.add(DetectedTargetRegion(color, IntRectangle(x0, y0, x1, y1)))
 
         return plate_set
@@ -194,7 +197,7 @@ class LightningTargetDetector(TargetDetector):
         Utility function which generates model using config file.
         """
         # One image at a time, hence batch size 1
-        batch_size = 1
+        batch_size = 2
         # Red and blue
         class_count = 2
         input_dim = (

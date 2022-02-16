@@ -13,6 +13,7 @@ class DetectorConfiguration(RunConfig):
         weights_path: path to weights checkpoint.
         gpus: number of GPUs to use.
         precision: string representing float precision to use (half, float, or double).
+        num_images: number of images to detect for at a time.
         time_size: number of time steps to iterate over.
         image_height: height of image used by model.
         image_width: width of image used by model.
@@ -26,6 +27,7 @@ class DetectorConfiguration(RunConfig):
     gpus: int
     precision: str
 
+    num_images: int
     time_size: int
     image_height: int
     image_width: int

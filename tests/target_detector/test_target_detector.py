@@ -42,11 +42,36 @@ class FS(Frameset[F, Any], metaclass=abc.ABCMeta):
 
 class DummyModel(pl.LightningModule):
     """Dummy model returns single peak at (0, 0)."""
+    # TODO: Make this return arbitrary batch size
 
     def forward(self, *args: Any, **kwargs: Any) -> torch.Tensor:
         x = torch.zeros(1, 7, 272, 480)
         x[0, 0, 0, 0] = 1
         return x
+
+
+test_config = DetectorConfiguration(
+    model_architecture_name="CenterNetSimple",
+    weights_path="../image_files/0f534e601ff5afd2fa08674f6007d054",  # TODO: Revert
+    gpus=0,
+    precision="float",
+    num_images=2,
+    time_size=1,
+    image_height=272,
+    image_width=480,
+    channel_count=3,
+    threshold=0.5,
+)
+
+
+def test__deserialization__successful_deserialization():
+    # When
+    deserialized_config = load_yaml_from_file(
+        "tests/target_detector/test_config.yaml", DetectorConfiguration
+    )
+
+    # Then
+    assert deserialized_config == test_config
 
 
 def test__init__succeeds():
@@ -62,11 +87,8 @@ def test__create_plate_set__nothing_yields_nothing():
     target_heatmap = torch.zeros(480, 272)
     offset_map = torch.zeros(2, 480, 272)
     size_map = torch.zeros(2, 480, 272)
-    detector_config = load_yaml_from_file(
-        "tests/target_detector/test_config.yaml", DetectorConfiguration
-    )
     dummy_model = DummyModel()
-    detector = LightningTargetDetector(detector_config, dummy_model)
+    detector = LightningTargetDetector(test_config, dummy_model)
 
     # When
     plate_set = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
@@ -83,11 +105,8 @@ def test__create_plate_set__one_peak_yields_one_plate():
     target_heatmap[0, 0] = 1
     offset_map = torch.zeros(2, 480, 272)
     size_map = torch.zeros(2, 480, 272)
-    detector_config = load_yaml_from_file(
-        "tests/target_detector/test_config.yaml", DetectorConfiguration
-    )
     dummy_model = DummyModel()
-    detector = LightningTargetDetector(detector_config, dummy_model)
+    detector = LightningTargetDetector(test_config, dummy_model)
 
     # When
     plate_set = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
@@ -107,11 +126,8 @@ def test__create_plate_set__one_peak_rectangle_correct():
     size_map = torch.zeros(2, 272, 480)
     size_map[0, 0, 0] = 1
     size_map[1, 0, 0] = 1
-    detector_config = load_yaml_from_file(
-        "tests/target_detector/test_config.yaml", DetectorConfiguration
-    )
     dummy_model = DummyModel()
-    detector = LightningTargetDetector(detector_config, dummy_model)
+    detector = LightningTargetDetector(test_config, dummy_model)
     expected_plate = DetectedTargetRegion(
         TeamColor.BLUE,
         Rectangle(0, 0, 480, 272),
@@ -129,11 +145,8 @@ def test__create_plate_set__one_peak_rectangle_correct():
 def test__detect_targets__pre_post_processing_one_peak_rectangle_correct():
     # Given
     frameset = FS(np.zeros((272, 480, 3), dtype=np.uint8), np.zeros((272, 480)), T(0), "intrinsics")
-    detector_config = load_yaml_from_file(
-        "tests/target_detector/test_config.yaml", DetectorConfiguration
-    )
     dummy_model = DummyModel()
-    detector = LightningTargetDetector(detector_config, dummy_model)
+    detector = LightningTargetDetector(test_config, dummy_model)
 
     # When
     with torch.no_grad():
@@ -146,11 +159,8 @@ def test__detect_targets__pre_post_processing_one_peak_rectangle_correct():
 def test__detect_targets__raises_error_on_wrong_color_frame_dims():
     # Given
     frameset = FS(np.zeros((272, 480), dtype=np.uint8), np.zeros((272, 480)), T(0), "intrinsics")
-    detector_config = load_yaml_from_file(
-        "tests/target_detector/test_config.yaml", DetectorConfiguration
-    )
     dummy_model = DummyModel()
-    detector = LightningTargetDetector(detector_config, dummy_model)
+    detector = LightningTargetDetector(test_config, dummy_model)
 
     # When
     with raises(ValueError) as exc_info:
@@ -164,11 +174,8 @@ def test__detect_targets__raises_error_on_wrong_color_frame_dims():
 def test__detect_targets__raises_error_on_wrong_color_frame_shape():
     # Given
     frameset = FS(np.zeros((272, 480, 2), dtype=np.uint8), np.zeros((272, 480)), T(0), "intrinsics")
-    detector_config = load_yaml_from_file(
-        "tests/target_detector/test_config.yaml", DetectorConfiguration
-    )
     dummy_model = DummyModel()
-    detector = LightningTargetDetector(detector_config, dummy_model)
+    detector = LightningTargetDetector(test_config, dummy_model)
 
     # When
     with raises(ValueError) as exc_info:
@@ -184,11 +191,8 @@ def test__detect_targets__raises_error_on_wrong_color_frame_shape():
 def test__detect_targets__raises_error_on_incorrect_context():
     # Given
     frameset = FS(np.zeros((272, 480, 3)), np.zeros((272, 480)), T(0), "intrinsics")
-    detector_config = load_yaml_from_file(
-        "tests/target_detector/test_config.yaml", DetectorConfiguration
-    )
     dummy_model = DummyModel()
-    detector = LightningTargetDetector(detector_config, dummy_model)
+    detector = LightningTargetDetector(test_config, dummy_model)
 
     # When
     with raises(RuntimeError) as exc_info:
@@ -208,11 +212,8 @@ def test__create_plate_set__coordinates_outside_image_clamped_to_boundaries():
     size_map = torch.zeros(2, 272, 480)
     size_map[0, 0, 0] = 1.1
     size_map[1, 0, 0] = 1.1
-    detector_config = load_yaml_from_file(
-        "tests/target_detector/test_config.yaml", DetectorConfiguration
-    )
     dummy_model = DummyModel()
-    detector = LightningTargetDetector(detector_config, dummy_model)
+    detector = LightningTargetDetector(test_config, dummy_model)
     expected_plate = DetectedTargetRegion(
         TeamColor.BLUE,
         Rectangle(0, 0, 480, 272),
@@ -230,11 +231,8 @@ def test__create_plate_set__coordinates_outside_image_clamped_to_boundaries():
 @lightning_model_test
 def test__detect_targets__detects_nothing_from_nothing():
     # Given
-    frameset = FS(np.zeros((272, 480, 3)), np.zeros((272, 480)), T(0), "intrinsics")
-    detector_config = load_yaml_from_file(
-        "tests/target_detector/test_config.yaml", DetectorConfiguration
-    )
-    detector = LightningTargetDetector.from_weights_checkpoint(detector_config)
+    frameset = FS(np.zeros((272, 480, 3), dtype=np.uint8), np.zeros((272, 480), dtype=np.uint8), T(0), "intrinsics")
+    detector = LightningTargetDetector.from_weights_checkpoint(test_config)
 
     # When
     with torch.no_grad():
@@ -251,10 +249,7 @@ def test__detect_targets__detects_one_blue_plate_from_image_0007269():
     img = img.resize((480, 272))
     color: npt.NDArray[np.uint8] = np.array(img)
     frameset = FS(color, np.zeros((272, 480)), T(0), "intrinsics")
-    detector_config = load_yaml_from_file(
-        "tests/target_detector/test_config.yaml", DetectorConfiguration
-    )
-    detector = LightningTargetDetector.from_weights_checkpoint(detector_config)
+    detector = LightningTargetDetector.from_weights_checkpoint(test_config)
 
     # When
     with torch.no_grad():
@@ -272,10 +267,7 @@ def test__detect_targets__detects_two_red_plates_from_image_0010452():
     img = img.resize((480, 272))
     color: npt.NDArray[np.uint8] = np.array(img)
     frameset = FS(color, np.zeros((272, 480)), T(0), "intrinsics")
-    detector_config = load_yaml_from_file(
-        "tests/target_detector/test_config.yaml", DetectorConfiguration
-    )
-    detector = LightningTargetDetector.from_weights_checkpoint(detector_config)
+    detector = LightningTargetDetector.from_weights_checkpoint(test_config)
 
     # When
     with torch.no_grad():
