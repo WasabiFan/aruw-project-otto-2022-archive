@@ -1,6 +1,6 @@
 from typing import Dict
 
-from ._counter_statistic import CounterStatistic
+from .._counter_statistic import CounterStatistic
 
 
 class InMemoryCounterStatistic(CounterStatistic):

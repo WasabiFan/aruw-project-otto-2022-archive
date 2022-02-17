@@ -1,6 +1,6 @@
 from pytest import approx
 
-from project_otto.statistics import InMemoryStatisticsStore, StatisticsStore
+from project_otto.logging.statistics import InMemoryStatisticsStore, StatisticsStore
 
 
 def test__statistics_register_new_counter_statistic__new_counter_statistic_registered():

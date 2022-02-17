@@ -1,30 +1,30 @@
 from abc import ABC, abstractmethod
 
 
-class CounterStatistic(ABC):
+class FloatStatistic(ABC):
     """
-    Interface for CounterStatistics.
+    Interface for float_statistics.
 
-    This ABC is an interface for CounterStatistics
+    This ABC is an interface for float_statistics
     """
 
     @abstractmethod
-    def add(self, num: int) -> None:
+    def add(self, num: float) -> None:
         """
         Adds `num` to the current statistic value.
 
         Args:
-            num: Integer value to add to the current statistic value
+            num: Float value to add to the current statistic value
         """
         pass
 
     @abstractmethod
-    def subtract(self, num: int) -> None:
+    def subtract(self, num: float) -> None:
         """
         Subtracts `num` from the current statistic value.
 
         Args:
-            num: Integer value to subtract from the current statistic value
+            num : Float value to subtract from the current statistic value
         """
         pass
 
