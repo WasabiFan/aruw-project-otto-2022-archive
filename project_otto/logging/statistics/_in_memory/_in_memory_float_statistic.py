@@ -1,6 +1,6 @@
 from typing import Dict
 
-from ._float_statistic import FloatStatistic
+from .._float_statistic import FloatStatistic
 
 
 class InMemoryFloatStatistic(FloatStatistic):

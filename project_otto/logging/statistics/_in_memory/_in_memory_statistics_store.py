@@ -1,10 +1,10 @@
 from typing import Dict
 
-from ._counter_statistic import CounterStatistic
-from ._float_statistic import FloatStatistic
+from .._counter_statistic import CounterStatistic
+from .._float_statistic import FloatStatistic
+from .._statistics_store import StatisticsStore
 from ._in_memory_counter_statistic import InMemoryCounterStatistic
 from ._in_memory_float_statistic import InMemoryFloatStatistic
-from ._statistics_store import StatisticsStore
 
 
 class InMemoryStatisticsStore(StatisticsStore):
@@ -29,7 +29,7 @@ class InMemoryStatisticsStore(StatisticsStore):
             Returns a CounterStatstic
         """
         if name in self._counter_statistics:
-            raise Exception("statistic already registered")
+            raise ValueError(f'Counter statistic with name "{name}" already registered')
         new_statistic: CounterStatistic = InMemoryCounterStatistic(name, self._counter_statistics)
         self._counter_statistics[name] = 0
         return new_statistic
@@ -45,7 +45,7 @@ class InMemoryStatisticsStore(StatisticsStore):
             Returns a FlotStatistic
         """
         if name in self._float_statistics:
-            raise Exception("statistic already registered")
+            raise ValueError(f'Float statistic with name "{name}" already registered')
         new_statistic: FloatStatistic = InMemoryFloatStatistic(name, self._float_statistics)
         self._float_statistics[name] = 0.0
         return new_statistic
@@ -62,7 +62,7 @@ class InMemoryStatisticsStore(StatisticsStore):
         """
         val = self._counter_statistics.get(name)
         if val is None:
-            raise Exception("No such CounterStatistic")
+            raise ValueError(f'No Counter statistic with name "{name}"')
         return val
 
     def get_float(self, name: str) -> float:
@@ -77,5 +77,5 @@ class InMemoryStatisticsStore(StatisticsStore):
         """
         val = self._float_statistics.get(name)
         if val is None:
-            raise Exception("No such FloatStatistic")
+            raise ValueError(f'No Float statistic with name "{name}"')
         return val
