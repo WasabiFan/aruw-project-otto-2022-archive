@@ -47,13 +47,12 @@ def test__deserialization__successful_deserialization():
 def test__init__approximately_accepts_init_position():
     # Given
     init_pos = Position(1, 1, 1, WorldFrame)
-    init_time = JetsonTimestamp(1)
+    init_time = JetsonTimestamp(1000000)
 
     # When
     tracked_target = KalmanTrackedTarget(test_config, init_pos, init_time, 1)
 
     # Then
-    # Compensation for float precision
     assert tracked_target.latest_update_timestamp == init_time
     assert tracked_target.instance_id == 1
     assert_positions_approx_equal(tracked_target.latest_estimated_position, Position(1, 1, 1))
@@ -64,7 +63,7 @@ def test__extrapolate_position__first_extrapolation_yields_no_movement():
     init_pos = Position(0, 0, 0, WorldFrame)
     init_time = JetsonTimestamp(0)
     tracked_target = KalmanTrackedTarget(test_config, init_pos, init_time, 1)
-    final_time = JetsonTimestamp(1)
+    final_time = JetsonTimestamp(1000000)
 
     # When
     extrapolated_pos = tracked_target.extrapolate_position(final_time)
@@ -79,7 +78,7 @@ def test__update_from_new_position_measurement__first_update_deduces_and_accepts
     init_time = JetsonTimestamp(0)
     tracked_target = KalmanTrackedTarget(test_config, init_pos, init_time, 1)
     new_pos = Position(1, 0, 0, WorldFrame)
-    new_time = JetsonTimestamp(1)
+    new_time = JetsonTimestamp(1000000)
 
     # When
     tracked_target.update_from_new_position_measurement(new_pos, new_time)
@@ -98,7 +97,7 @@ def test__update_from_extrapolation__updated_position_equals_extrapolation():
     init_pos = Position(0, 0, 0, WorldFrame)
     init_time = JetsonTimestamp(0)
     tracked_target = KalmanTrackedTarget(test_config, init_pos, init_time, 1)
-    final_time = JetsonTimestamp(1)
+    final_time = JetsonTimestamp(1000000)
     extrapolated_pos = tracked_target.extrapolate_position(final_time)
 
     # When
