@@ -2,7 +2,6 @@ from abc import abstractmethod
 
 from project_otto.frames import WorldFrame
 from project_otto.spatial import Position, Vector
-from project_otto.target_tracker._config import TargetConfiguration
 from project_otto.timestamps import JetsonTimestamp
 
 
@@ -18,48 +17,46 @@ class TrackedTarget:
 
     def __init__(
         self,
-        config: TargetConfiguration,
-        initial_position: Position[WorldFrame],
         initial_timestamp: JetsonTimestamp,
+        instance_id: int,
     ):
-        self._last_measured_timestamp = initial_timestamp
+        self._latest_observed_timestamp = initial_timestamp
+        self._instance_id = instance_id
 
     @property
     def latest_estimated_position(self) -> Position[WorldFrame]:
         """
-        Property getter.
-
-        Returns:
-            The current position from the most recent update.
+        The position estimated at the time of the most recent update.
         """
         raise NotImplementedError
 
     @property
     def latest_estimated_velocity(self) -> Vector[WorldFrame]:
         """
-        Property getter.
-
-        Returns:
-            The current velocity from the most recent update.
+        The velocity estimated at the time of the most recent update.
         """
         raise NotImplementedError
 
     @property
-    def latest_time_stamp(self) -> JetsonTimestamp:
+    def latest_update_timestamp(self) -> JetsonTimestamp:
         """
-        Property getter.
-
-        Returns:
-            The current time stamp from the most recent update.
+        The time at which this target was most recently updated.
         """
         raise NotImplementedError
 
     @property
-    def last_measured_timestamp(self) -> JetsonTimestamp:
+    def latest_observed_timestamp(self) -> JetsonTimestamp:
         """
-        Returns how much time has passed since the target was last updated from measurement.
+        The time at which this target was most recently observed directly via input measurements.
         """
-        return self._last_measured_timestamp
+        return self._latest_observed_timestamp
+
+    @property
+    def instance_id(self) -> int:
+        """
+        A unique ID identifying this tracked target in the enclosing system.
+        """
+        return self._instance_id
 
     def extrapolate_position(self, timestamp: JetsonTimestamp) -> Position[WorldFrame]:
         """

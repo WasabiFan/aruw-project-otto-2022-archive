@@ -1,9 +1,11 @@
-from typing import Generic, List, Optional, Type, TypeVar
+from typing import Callable, Generic, List, Optional, TypeVar
 
 from project_otto.frames import WorldFrame
+from project_otto.spatial import Position
 from project_otto.target_detector import DetectedTargetPosition, WorldDetectedTargetSet
 from project_otto.target_tracker._config import TargetConfiguration, TrackerConfiguration
 from project_otto.target_tracker._tracked_target import TrackedTarget
+from project_otto.timestamps import JetsonTimestamp
 
 InTrackedTarget = TypeVar("InTrackedTarget", bound="TrackedTarget")
 
@@ -22,7 +24,9 @@ class TargetTracker(Generic[InTrackedTarget]):
         self,
         config: TrackerConfiguration,
         target_config: TargetConfiguration,
-        target_type: Type[InTrackedTarget],
+        target_type: Callable[
+            [TargetConfiguration, Position[WorldFrame], JetsonTimestamp, int], InTrackedTarget
+        ],
     ):
         self._config = config
         self._target_config = target_config
@@ -31,6 +35,8 @@ class TargetTracker(Generic[InTrackedTarget]):
         self._max_distance = config.max_distance
         self._max_staleness = config.max_staleness
         self._target_type = target_type
+
+        self._next_instance_id = 1
 
     @property
     def all_tracked_targets(self) -> List[InTrackedTarget]:
@@ -72,7 +78,7 @@ class TargetTracker(Generic[InTrackedTarget]):
                 measured_targets_list.remove(nearest_measurement)
 
             elif (
-                measured_targets.jetson_timestamp - target.last_measured_timestamp
+                measured_targets.jetson_timestamp - target.latest_observed_timestamp
             ).duration_microsecs <= self._max_staleness:
                 target.update_from_extrapolation(measured_targets.jetson_timestamp)
                 new_targets.append(target)
@@ -80,8 +86,12 @@ class TargetTracker(Generic[InTrackedTarget]):
         for measured_target in measured_targets_list:
             new_targets.append(
                 self._target_type(
-                    self._target_config, measured_target.position, measured_targets.jetson_timestamp
+                    self._target_config,
+                    measured_target.position,
+                    measured_targets.jetson_timestamp,
+                    self._next_instance_id,
                 )
             )
+            self._next_instance_id += 1
 
         self._targets = new_targets
