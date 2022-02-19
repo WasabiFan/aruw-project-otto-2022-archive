@@ -63,7 +63,7 @@ target_estimation:
   intrinsic_noise: !array
     - [ 0, 0, 0 ]
     - [ 0, 0, 0 ]
-    - [ 0.000000000000000000015, 0.000000000000000000015, 0.000000000000000000015 ]
+    - [ 0.000000015, 0.000000015, 0.000000015 ]
 
   # Linear map from independent variables to measured variables
   measurement_map: !array

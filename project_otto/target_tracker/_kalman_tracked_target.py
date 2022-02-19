@@ -1,3 +1,4 @@
+import logging
 from typing import Tuple
 
 import numpy as np
@@ -57,18 +58,19 @@ class KalmanTrackedTarget(TrackedTarget):
             config.measurement_covariance,
         )
 
-        max_float = np.finfo(np.float64).max
+        # A large float which also doesn't risk going to infinity
+        safe_max_float = 1e12
 
         # Initializes by updating from prior assumption that object is at 0 position, velocity,
         # and acceleration, then subsequently updating using measurement
-        self._t: int = init_timestamp.time_microsecs
+        self._t: float = init_timestamp.time_microsecs / 1e6
         self._x: Tensor = np.array([[0, 0, 0], [0, 0, 0], [0, 0, 0]])
         self._s: Tensor = var_to_covar(
             np.array(
                 [
-                    [max_float, max_float, max_float],  # Max uncertainty
-                    [max_float, max_float, max_float],
-                    [max_float, max_float, max_float],
+                    [safe_max_float, safe_max_float, safe_max_float],  # Max uncertainty
+                    [safe_max_float, safe_max_float, safe_max_float],
+                    [safe_max_float, safe_max_float, safe_max_float],
                 ]
             )
         )
@@ -94,7 +96,7 @@ class KalmanTrackedTarget(TrackedTarget):
         """
         The time at which this target was most recently updated.
         """
-        return JetsonTimestamp(self._t)
+        return JetsonTimestamp(int(self._t * 1e6))
 
     def extrapolate_position(self, timestamp: JetsonTimestamp) -> Position[WorldFrame]:
         """
@@ -105,7 +107,7 @@ class KalmanTrackedTarget(TrackedTarget):
         Returns:
             The estimated position.
         """
-        dt = timestamp.time_microsecs - self._t
+        dt = (timestamp.time_microsecs / 1e6) - self._t
 
         taylor_tensor = self._taylor_tensor(dt)
 
@@ -129,7 +131,7 @@ class KalmanTrackedTarget(TrackedTarget):
         """
         super().update_from_new_position_measurement(position, timestamp)
 
-        dt = timestamp.time_microsecs - self._t
+        dt = (timestamp.time_microsecs / 1e6) - self._t
 
         taylor_tensor = self._taylor_tensor(dt)
 
@@ -143,9 +145,11 @@ class KalmanTrackedTarget(TrackedTarget):
             measurement,
         )
 
-        self._t = timestamp.time_microsecs
+        self._t = timestamp.time_microsecs / 1e6
         self._x = new_estimate.expectation
         self._s = new_estimate.covariance
+        if np.max(self._s) > 1e13:
+            logging.warning("Tracked target covariance matrix exceeding values of 1e13.")
 
     def update_from_extrapolation(self, timestamp: JetsonTimestamp):
         """
@@ -154,7 +158,7 @@ class KalmanTrackedTarget(TrackedTarget):
         Args:
             timestamp: the time to update to.
         """
-        dt = timestamp.time_microsecs - self._t
+        dt = (timestamp.time_microsecs / 1e6) - self._t
 
         taylor_tensor = self._taylor_tensor(dt)
 
@@ -164,9 +168,11 @@ class KalmanTrackedTarget(TrackedTarget):
             prior, self._evolution_map(taylor_tensor), self._evolution_noise(taylor_tensor)
         )
 
-        self._t = timestamp.time_microsecs
+        self._t = timestamp.time_microsecs / 1e6
         self._x = prediction.expectation
         self._s = prediction.covariance
+        if np.max(self._s) > 1e13:
+            logging.warning("Tracked target covariance matrix exceeding values of 1e13.")
 
     def _taylor_tensor(self, dt: float) -> Tensor:
         """

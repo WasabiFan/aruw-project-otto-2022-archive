@@ -222,7 +222,7 @@ class MainApplication:
                 aim_message = AutoAimTargetUpdateMessage.with_target(
                     # TODO: compare KF output to the raw target position value
                     selected_target.latest_estimated_position,
-                    selected_target.latest_estimated_velocity * 1e6,
+                    selected_target.latest_estimated_velocity,
                     Vector(0, 0, 0, WorldFrame),
                     odometry.timestamp,
                 )

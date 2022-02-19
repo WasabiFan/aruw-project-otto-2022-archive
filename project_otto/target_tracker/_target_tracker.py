@@ -62,10 +62,11 @@ class TargetTracker(Generic[InTrackedTarget]):
 
         # Naive search for nearest measurement to each target
         for target in self._targets:
+            extrapolated_position = target.extrapolate_position(measured_targets.jetson_timestamp)
             nearest_measurement: Optional[DetectedTargetPosition[WorldFrame]] = None
             nearest_distance: float = self._max_distance
             for measured_target in measured_targets_list:
-                distance = target.latest_estimated_position.distance_to(measured_target.position)
+                distance = extrapolated_position.distance_to(measured_target.position)
                 if distance < nearest_distance:
                     nearest_measurement = measured_target
                     nearest_distance = distance

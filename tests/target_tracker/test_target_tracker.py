@@ -34,6 +34,9 @@ class DummyTrackedTarget(TrackedTarget):
     def latest_estimated_position(self) -> Position[WorldFrame]:
         return self.position_history[-1]
 
+    def extrapolate_position(self, timestamp: JetsonTimestamp) -> Position[WorldFrame]:
+        return self.position_history[-1]
+
     def update_from_new_position_measurement(
         self, position: Position[WorldFrame], timestamp: JetsonTimestamp
     ):

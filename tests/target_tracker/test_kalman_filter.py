@@ -4,7 +4,7 @@ import pytest
 
 from project_otto.target_tracker.estimators import (
     Estimation,
-    InvalidCovarianceDiagonalError,
+    InvalidCovariancePosSemiDefiniteError,
     KalmanFilter,
 )
 
@@ -36,7 +36,7 @@ def test__predict__absolute_evolution_uncertainty_yields_infinite_covariance():
     # Given
     f: Tensor = np.array([[1]])
     h: Tensor = np.array([[1]])
-    q: Tensor = np.array([[np.inf]])
+    q: Tensor = np.array([[1e24]])
     r: Tensor = np.array([[1]])
     x: Tensor = np.array([0])
     s: Tensor = np.array([[1]])
@@ -48,7 +48,7 @@ def test__predict__absolute_evolution_uncertainty_yields_infinite_covariance():
     next_estimate = k_filter.predict(init_estimate, f, q)
 
     # Then
-    assert np.all(next_estimate.covariance == np.inf)
+    assert np.all(next_estimate.covariance >= 1e24)
 
 
 def test__predict__zero_evolution_yields_zero_state_tensor():
@@ -96,7 +96,7 @@ def test__predict__exact_case():
     expected_s: Tensor = np.array([[6, -1], [-1, 2]])
     assert np.all(next_estimate0.expectation == expected_x0)
     assert np.all(next_estimate1.expectation == expected_x1)
-    assert np.all(next_estimate0.covariance == expected_s)
+    assert np.allclose(next_estimate0.covariance, expected_s)
 
 
 def test__filter__absolute_measurement_certainty_yields_absolute_acceptance_of_measurement():
@@ -123,7 +123,7 @@ def test__filter__absolute_measurement_uncertainty_yields_absolute_rejection_of_
 
     # Given
     h: Tensor = np.array([[1]])
-    r: Tensor = np.array([[np.inf]])
+    r: Tensor = np.array([[1e24]])
     x: Tensor = np.array([0])
     s: Tensor = np.array([[1]])
     z: Tensor = np.array([np.random.normal(0, 1)])
@@ -135,8 +135,8 @@ def test__filter__absolute_measurement_uncertainty_yields_absolute_rejection_of_
     filtered_est = k_filter.filter(predict_est, z)
 
     # Then
-    assert np.all(filtered_est.expectation == predict_est.expectation)
-    assert np.all(filtered_est.covariance == predict_est.covariance)
+    assert np.allclose(filtered_est.expectation, predict_est.expectation)
+    assert np.allclose(filtered_est.covariance, predict_est.covariance)
 
 
 def test__filter__equal_measurement_and_prediction_yields_equal_updated_value():
@@ -193,7 +193,7 @@ def test__init__negative_values_in_measurement_covariance_diagonal_raises_error(
     r: Tensor = np.array([[-1]])
 
     # When
-    with pytest.raises(InvalidCovarianceDiagonalError) as exc_info:
+    with pytest.raises(InvalidCovariancePosSemiDefiniteError) as exc_info:
         _ = KalmanFilter((1,), (1,), h, r)
 
     # Then
