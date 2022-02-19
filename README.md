@@ -112,10 +112,35 @@ npm install
 
 Note: this only applies to running on a Jetson. We do not currently support the end-to-end loop on host PCs.
 
+### One-time launch (for development)
+
 1. Connect to the Jetson in question. vscode's "Remote - SSH" feature makes this convenient.
-1. Activate the virtualenv. Run `source ~/cockpit/bin/activate`. You need to do this for **every new terminal**.
-1. Run `sudo nvpmodel -m 0 && sudo jetson_clocks --fan`. You need to do this **every time you reboot**.
+1. Make sure that the service isn't already running in the background. You can `disable` and `stop`
+   it as shown in the section below.
+1. Activate the virtualenv. Run `source ~/cockpit/bin/activate`. You need to do this for
+   **every new terminal**.
+1. Run `sudo nvpmodel -m 0 && sudo jetson_clocks --fan`. You need to do this
+   **every time you reboot**.
 1. `cd ~/project-otto`
 1. `poetry run main example_config.yaml`
 
 It will run until killed with <kbd>Ctrl</kbd>+<kbd>C</kbd>.
+
+### Automatic on boot (for competition, testing)
+
+1. `cd ~/project-otto`
+1. `./deployment/ottoctl.py COMMAND`, where `COMMAND` is one of:
+   - `enable`: Configure the service to run automatically on boot
+   - `disable`: Inverse of the above
+   - `start`: Launch the service in the background
+   - `stop`: Stop the service. Only applies if Project Otto was run by the service; if you ran
+     `poetry` manually, this does not work.
+   - `status`: Check the status of the service and the most recent log output.
+
+Note that, when running as a service, the stdout of the process won't appear in the terminal. You
+can check our application log files for most output. However, some kinds of errors may only appear
+on stdout. For these, you can check the service output as follows:
+- `sudo journalctl -u project_otto.service`: Open `less` with the full output log for all past runs.
+  You might have to scroll down a ways.
+- `sudo journalctl -u aruw_vision.service --follow`: Show the latest output and stream updates as
+  the app prints more data.
