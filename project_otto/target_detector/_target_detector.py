@@ -101,8 +101,8 @@ class LightningTargetDetector(TargetDetector):
         prediction: torch.Tensor = self._model(data, infer=True)
 
         # Looks for both red and blue plates
-        target_heatmap_red: torch.Tensor = prediction[:, 0, :, :]
-        target_heatmap_blue: torch.Tensor = prediction[:, 1, :, :]
+        target_heatmap_blue: torch.Tensor = prediction[:, 0, :, :]
+        target_heatmap_red: torch.Tensor = prediction[:, 1, :, :]
         offset_map: torch.Tensor = prediction[:, 2 : 2 + 2, :, :]
         size_map: torch.Tensor = prediction[:, 4 : 4 + 2, :, :]
 
@@ -159,16 +159,17 @@ class LightningTargetDetector(TargetDetector):
 
         # Terrible idx_idx to satiate typechecker
         for idx_idx in range(peak_indices.size()[0]):
-            y_idx = peak_indices[idx_idx][1].item()
-            x_idx = peak_indices[idx_idx][2].item()
-            y_c = (float(y_idx) + float(offset_map[0, y_idx, x_idx].item())) / float(
+            b_idx = peak_indices[idx_idx, 0].item()
+            y_idx = peak_indices[idx_idx, 1].item()
+            x_idx = peak_indices[idx_idx, 2].item()
+            y_c = (float(y_idx) + float(offset_map[b_idx, 0, y_idx, x_idx].item())) / float(
                 heatmap.shape[1]
             )
-            x_c = (float(x_idx) + float(offset_map[1, y_idx, x_idx].item())) / float(
+            x_c = (float(x_idx) + float(offset_map[b_idx, 1, y_idx, x_idx].item())) / float(
                 heatmap.shape[2]
             )
-            h = float(size_map[0, y_idx, x_idx].item())
-            w = float(size_map[1, y_idx, x_idx].item())
+            h = float(size_map[b_idx, 0, y_idx, x_idx].item())
+            w = float(size_map[b_idx, 1, y_idx, x_idx].item())
 
             x0 = int((x_c - 0.5 * w) * scale_width)
             y0 = int((y_c - 0.5 * h) * scale_height)

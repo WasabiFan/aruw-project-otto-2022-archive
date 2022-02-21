@@ -242,10 +242,11 @@ def test__detect_targets__detects_nothing_from_nothing():
     assert len(target_set.plates) == 0
 
 
+# TODO: You can do direct list assertions
 @lightning_model_test
 def test__detect_targets__detects_one_blue_plate_from_image_0007269():
     # Given
-    img = Image.open("tests/target_detector/image-0007269.jpg")
+    img = Image.open("../image_files/image-0007269.jpg")  # TODO: Revert
     img = img.resize((480, 272))
     color: npt.NDArray[np.uint8] = np.array(img)
     frameset = FS(color, np.zeros((272, 480)), T(0), "intrinsics")
