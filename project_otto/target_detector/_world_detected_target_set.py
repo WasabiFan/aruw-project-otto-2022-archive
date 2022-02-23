@@ -40,6 +40,7 @@ class WorldDetectedTargetSet:
         positions = set(
             (
                 DetectedTargetPosition(
+                    target.confidence,
                     target.color,
                     to_world_transform.apply_to_position(target.position),
                 )

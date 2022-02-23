@@ -108,7 +108,7 @@ def test__update__no_measured_targets_yields_no_tracked_targets():
 def test__update__creates_new_measured_target():
     # Given
     target_tracker = TargetTracker(test_tracker_config, test_target_config, DummyTrackedTarget)
-    detected_target = DetectedTargetPosition(TeamColor.BLUE, Position(0, 0, 0, WorldFrame))
+    detected_target = DetectedTargetPosition(1.0, TeamColor.BLUE, Position(0, 0, 0, WorldFrame))
     measured_targets = WorldDetectedTargetSet(
         {detected_target}, JetsonTimestamp(0), OdometryTimestamp(0)
     )
@@ -129,7 +129,9 @@ def test__update__one_measured_target_correlates_when_sufficiently_close():
     target_tracker._targets = [  # type: ignore[reportPrivateUsage]
         DummyTrackedTarget(test_target_config, Position(0, 0, 0), JetsonTimestamp(0), 1)
     ]
-    detected_target_set = {DetectedTargetPosition(TeamColor.BLUE, Position(1, 1, 1, WorldFrame))}
+    detected_target_set = {
+        DetectedTargetPosition(1.0, TeamColor.BLUE, Position(1, 1, 1, WorldFrame))
+    }
     measured_targets = WorldDetectedTargetSet(
         detected_target_set, JetsonTimestamp(1), OdometryTimestamp(1)
     )
@@ -151,7 +153,7 @@ def test__update__creates_new_target_when_measured_too_far():
     ]
     detected_target_set = {
         DetectedTargetPosition(
-            TeamColor.BLUE, Position(test_tracker_config.max_distance + 1, 0, 0, WorldFrame)
+            1.0, TeamColor.BLUE, Position(test_tracker_config.max_distance + 1, 0, 0, WorldFrame)
         )
     }
     measured_targets = WorldDetectedTargetSet(
@@ -180,8 +182,8 @@ def test__update__closer_measurement_gets_correlated():
         DummyTrackedTarget(test_target_config, Position(0, 0, 0), JetsonTimestamp(0), 1)
     ]
     detected_target_set = {
-        DetectedTargetPosition(TeamColor.BLUE, Position(1, 0, 0, WorldFrame)),
-        DetectedTargetPosition(TeamColor.BLUE, Position(1, 1, 1, WorldFrame)),
+        DetectedTargetPosition(1.0, TeamColor.BLUE, Position(1, 0, 0, WorldFrame)),
+        DetectedTargetPosition(1.0, TeamColor.BLUE, Position(1, 1, 1, WorldFrame)),
     }
     measured_targets = WorldDetectedTargetSet(
         detected_target_set, JetsonTimestamp(1), OdometryTimestamp(1)

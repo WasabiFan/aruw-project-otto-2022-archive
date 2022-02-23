@@ -68,6 +68,20 @@ class Rectangle(Generic[T]):
         """The height of the rectangle."""
         return self.y1 - self.y0
 
+    @property
+    def area(self) -> T:
+        """The area of the rectangle."""
+        return self.width * self.height
+
+    @staticmethod
+    def iou(a: "Rectangle[T]", b: "Rectangle[T]") -> float:
+        """The area of the intersection of a and b divided by the area of their union."""
+        x_overlap = max(0, min(a.x1, b.x1) - max(a.x0, b.x0))
+        y_overlap = max(0, min(a.y1, b.y1) - max(a.y0, b.y0))
+        intersection = x_overlap * y_overlap
+        union: T = a.area + b.area - intersection
+        return intersection / union
+
 
 FloatRectangle = Rectangle[float]
 IntRectangle = Rectangle[int]

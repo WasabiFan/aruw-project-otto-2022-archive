@@ -68,7 +68,7 @@ def create_camera_dts(timestamp: JetsonTimestamp) -> CameraRelativeDetectedTarge
     depth_arr = create_dummy_depth_array()
     frameset = FS1(color_arr, depth_arr, timestamp, "intrinsics")
     target_set = ImageDetectedTargetSet(
-        {DetectedTargetRegion(TeamColor.RED, IntRectangle(0, 0, 1, 1))}
+        {DetectedTargetRegion(1.0, TeamColor.RED, IntRectangle(0, 0, 1, 1))}
     )
     return CameraRelativeDetectedTargetSet.from_detected_rectangles(frameset, target_set)
 

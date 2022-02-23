@@ -113,6 +113,7 @@ def test__create_plate_set__one_peak_rectangle_correct():
     dummy_model = DummyModel()
     detector = LightningTargetDetector(detector_config, dummy_model)
     expected_plate = DetectedTargetRegion(
+        1.0,
         TeamColor.BLUE,
         Rectangle(0, 0, 480, 272),
     )
@@ -214,6 +215,7 @@ def test__create_plate_set__coordinates_outside_image_clamped_to_boundaries():
     dummy_model = DummyModel()
     detector = LightningTargetDetector(detector_config, dummy_model)
     expected_plate = DetectedTargetRegion(
+        1.0,
         TeamColor.BLUE,
         Rectangle(0, 0, 480, 272),
     )

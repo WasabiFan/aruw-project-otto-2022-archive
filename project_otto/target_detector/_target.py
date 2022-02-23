@@ -18,6 +18,7 @@ class DetectedTargetRegion:
     :class:`~project_otto.geometry.Rectangle` bounding it.
     """
 
+    detection_confidence: float
     color: TeamColor
     rectangle: IntRectangle
 
@@ -31,5 +32,6 @@ class DetectedTargetPosition(Generic[InFrame]):
     the `:class:`~project_otto.robomaster.TeamColor` of the target.
     """
 
+    confidence: float
     color: TeamColor
     position: Position[InFrame]
