@@ -1,6 +1,6 @@
 """Target set relative to the camera position."""
 from dataclasses import dataclass
-from typing import Any, Optional, Set, TypeVar
+from typing import Any, Optional, Set, TypeVar, Generic
 
 import numpy as np
 
@@ -15,6 +15,7 @@ from ._target_set import ImageDetectedTargetSet
 
 _THRESHOLD_DEPTH_NAN = 0.7
 
+InCameraFrame = TypeVar("InCameraFrame", bound=ColorCameraFrame)
 TimeType = TypeVar("TimeType", bound="Timestamp[Any]")
 
 
@@ -31,7 +32,7 @@ def _median_depth(
 
 
 @dataclass
-class CameraRelativeDetectedTargetSet:
+class CameraRelativeDetectedTargetSet(Generic[InCameraFrame]):
     """Set of targets at a certain timestamp, including their Positions in InFrame."""
 
     positions: Set[DetectedTargetPosition[ColorCameraFrame]]
@@ -39,8 +40,8 @@ class CameraRelativeDetectedTargetSet:
 
     @staticmethod
     def from_detected_rectangles(
-        frameset: Frameset[ColorCameraFrame, JetsonTimestamp],
-        target_set: ImageDetectedTargetSet[ColorCameraFrame],
+        frameset: Frameset[InCameraFrame, JetsonTimestamp],
+        target_set: ImageDetectedTargetSet[InCameraFrame],
     ) -> "CameraRelativeDetectedTargetSet":
         """
         Create a set of 3D target :class:`~project_otto.spatial.Position` relative to the camera.
