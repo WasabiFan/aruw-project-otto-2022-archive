@@ -15,14 +15,14 @@ from project_otto.target_detector import DetectedTargetPosition
 def test__group_targets__only_enemy(us: TeamColor, them: TeamColor):
     # Given
     us_targets: List[DetectedTargetPosition[WorldFrame]] = [
-        DetectedTargetPosition(us, Position(1.0, 2.0, 3.0)),
-        DetectedTargetPosition(us, Position(3.0, 2.0, 1.0)),
+        DetectedTargetPosition(1.0, us, Position(1.0, 2.0, 3.0)),
+        DetectedTargetPosition(1.0, us, Position(3.0, 2.0, 1.0)),
     ]
 
     them_targets: List[DetectedTargetPosition[WorldFrame]] = [
-        DetectedTargetPosition(them, Position(3.0, 2.0, 1.0)),
-        DetectedTargetPosition(them, Position(2.0, 1.0, 3.0)),
-        DetectedTargetPosition(them, Position(3.0, 2.0, 1.0)),
+        DetectedTargetPosition(1.0, them, Position(3.0, 2.0, 1.0)),
+        DetectedTargetPosition(1.0, them, Position(2.0, 1.0, 3.0)),
+        DetectedTargetPosition(1.0, them, Position(3.0, 2.0, 1.0)),
     ]
 
     targets = us_targets + them_targets
@@ -41,14 +41,14 @@ def test__group_targets__only_enemy(us: TeamColor, them: TeamColor):
 def test__group_targets__splits_gt_max_radius(us: TeamColor, them: TeamColor):
     # Given
     us_targets: List[DetectedTargetPosition[WorldFrame]] = [
-        DetectedTargetPosition(us, Position(3.0, 2.0, 1.0)),
-        DetectedTargetPosition(us, Position(2.0, 1.0, 3.0)),
-        DetectedTargetPosition(us, Position(3.0, 2.0, 1.0)),
+        DetectedTargetPosition(1.0, us, Position(3.0, 2.0, 1.0)),
+        DetectedTargetPosition(1.0, us, Position(2.0, 1.0, 3.0)),
+        DetectedTargetPosition(1.0, us, Position(3.0, 2.0, 1.0)),
     ]
 
     them_targets: List[DetectedTargetPosition[WorldFrame]] = [
-        DetectedTargetPosition(them, Position(1.0, 2.0, 3.0)),
-        DetectedTargetPosition(them, Position(3.0, 2.0, 1.0)),
+        DetectedTargetPosition(1.0, them, Position(1.0, 2.0, 3.0)),
+        DetectedTargetPosition(1.0, them, Position(3.0, 2.0, 1.0)),
     ]
 
     targets = us_targets + them_targets
@@ -67,14 +67,14 @@ def test__group_targets__splits_gt_max_radius(us: TeamColor, them: TeamColor):
 def test__group_targets__splits_lt_min_radius(us: TeamColor, them: TeamColor):
     # Given
     us_targets: List[DetectedTargetPosition[WorldFrame]] = [
-        DetectedTargetPosition(us, Position(3.0, 2.0, 1.0)),
-        DetectedTargetPosition(us, Position(2.0, 1.0, 3.0)),
-        DetectedTargetPosition(us, Position(3.0, 2.0, 1.0)),
+        DetectedTargetPosition(1.0, us, Position(3.0, 2.0, 1.0)),
+        DetectedTargetPosition(1.0, us, Position(2.0, 1.0, 3.0)),
+        DetectedTargetPosition(1.0, us, Position(3.0, 2.0, 1.0)),
     ]
 
     them_targets: List[DetectedTargetPosition[WorldFrame]] = [
-        DetectedTargetPosition(them, Position(1.0, 2.0, 3.0)),
-        DetectedTargetPosition(them, Position(1.0, 2.01, 3.0)),
+        DetectedTargetPosition(1.0, them, Position(1.0, 2.0, 3.0)),
+        DetectedTargetPosition(1.0, them, Position(1.0, 2.01, 3.0)),
     ]
 
     targets = us_targets + them_targets
@@ -98,14 +98,14 @@ def test__group_targets__means_satisfying_pair(us: TeamColor, them: TeamColor):
     c: Position[WorldFrame] = Position(10.0, 20.0, 30.0)
 
     us_targets: List[DetectedTargetPosition[WorldFrame]] = [
-        DetectedTargetPosition(us, Position(1.0, 2.0, 3.0)),
-        DetectedTargetPosition(us, Position(1.0, 2.0, 3.0)),
+        DetectedTargetPosition(1.0, us, Position(1.0, 2.0, 3.0)),
+        DetectedTargetPosition(1.0, us, Position(1.0, 2.0, 3.0)),
     ]
 
     them_targets: List[DetectedTargetPosition[WorldFrame]] = [
-        DetectedTargetPosition(them, a),
-        DetectedTargetPosition(them, b),
-        DetectedTargetPosition(them, c),
+        DetectedTargetPosition(1.0, them, a),
+        DetectedTargetPosition(1.0, them, b),
+        DetectedTargetPosition(1.0, them, c),
     ]
 
     targets = us_targets + them_targets
@@ -129,14 +129,14 @@ def test__group_targets__means_only_one_satisfying_pair(us: TeamColor, them: Tea
     c: Position[WorldFrame] = Position(3.2, 2.0, 1.0)
 
     us_targets: List[DetectedTargetPosition[WorldFrame]] = [
-        DetectedTargetPosition(us, Position(1.0, 2.0, 3.0)),
-        DetectedTargetPosition(us, Position(1.0, 2.0, 3.0)),
+        DetectedTargetPosition(1.0, us, Position(1.0, 2.0, 3.0)),
+        DetectedTargetPosition(1.0, us, Position(1.0, 2.0, 3.0)),
     ]
 
     them_targets: List[DetectedTargetPosition[WorldFrame]] = [
-        DetectedTargetPosition(them, a),
-        DetectedTargetPosition(them, b),
-        DetectedTargetPosition(them, c),
+        DetectedTargetPosition(1.0, them, a),
+        DetectedTargetPosition(1.0, them, b),
+        DetectedTargetPosition(1.0, them, c),
     ]
 
     targets = us_targets + them_targets
@@ -165,15 +165,15 @@ def test__group_targets__means_two_satisfying_pairs(us: TeamColor, them: TeamCol
     d: Position[WorldFrame] = Position(10.6, 2.0, 1.0)
 
     us_targets: List[DetectedTargetPosition[WorldFrame]] = [
-        DetectedTargetPosition(us, Position(1.0, 2.0, 3.0)),
-        DetectedTargetPosition(us, Position(1.0, 2.0, 3.0)),
+        DetectedTargetPosition(1.0, us, Position(1.0, 2.0, 3.0)),
+        DetectedTargetPosition(1.0, us, Position(1.0, 2.0, 3.0)),
     ]
 
     them_targets: List[DetectedTargetPosition[WorldFrame]] = [
-        DetectedTargetPosition(them, a),
-        DetectedTargetPosition(them, b),
-        DetectedTargetPosition(them, c),
-        DetectedTargetPosition(them, d),
+        DetectedTargetPosition(1.0, them, a),
+        DetectedTargetPosition(1.0, them, b),
+        DetectedTargetPosition(1.0, them, c),
+        DetectedTargetPosition(1.0, them, d),
     ]
 
     targets = us_targets + them_targets

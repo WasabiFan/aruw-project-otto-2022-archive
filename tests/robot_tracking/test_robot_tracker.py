@@ -37,9 +37,9 @@ def test__full_integration__finds_centers_two_spinning():
 
     for a_i, b0_i, b1_i in zip(a, b0, b1):
         targets = [
-            DetectedTargetPosition(TeamColor.BLUE, a_i),
-            DetectedTargetPosition(TeamColor.BLUE, b0_i),
-            DetectedTargetPosition(TeamColor.BLUE, b1_i),
+            DetectedTargetPosition(1.0, TeamColor.BLUE, a_i),
+            DetectedTargetPosition(1.0, TeamColor.BLUE, b0_i),
+            DetectedTargetPosition(1.0, TeamColor.BLUE, b1_i),
         ]
 
         rand.shuffle(targets)

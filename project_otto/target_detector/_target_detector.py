@@ -112,7 +112,9 @@ class LightningTargetDetector(TargetDetector):
         plate_set_blue = self._create_plate_set(
             TeamColor.BLUE, target_heatmap_blue, offset_map, size_map, osize[0], osize[1]
         )
-        return ImageDetectedTargetSet(set.union(plate_set_blue, plate_set_red))
+        return ImageDetectedTargetSet(set.union(plate_set_blue, plate_set_red)).non_max_suppressed(
+            iou_threshold=self._config.duplicate_target_iou_threshold
+        )
 
     def _create_plate_set(
         self,
@@ -150,7 +152,7 @@ class LightningTargetDetector(TargetDetector):
         # Get discrete local maxima to extract cohesive "blobs" from heatmap
         peaks = (
             heatmap
-            * torch.gt(heatmap, self._config.threshold)
+            * torch.gt(heatmap, self._config.confidence_threshold)
             * torch.eq(heatmap, max_pool2d(heatmap, (3, 3), stride=1, padding=1))
         )
         peak_indices = torch.nonzero(peaks)
@@ -159,6 +161,7 @@ class LightningTargetDetector(TargetDetector):
         for idx_idx in range(peak_indices.size()[0]):
             y_idx = peak_indices[idx_idx][1].item()
             x_idx = peak_indices[idx_idx][2].item()
+            confidence: float = float(heatmap[:, y_idx, x_idx].float().item())
             y_c = (float(y_idx) + float(offset_map[0, y_idx, x_idx].item())) / float(
                 heatmap.shape[1]
             )
@@ -184,7 +187,7 @@ class LightningTargetDetector(TargetDetector):
             x1 = clamp_to_width(x1)
             y1 = clamp_to_height(y1)
 
-            plate_set.add(DetectedTargetRegion(color, IntRectangle(x0, y0, x1, y1)))
+            plate_set.add(DetectedTargetRegion(confidence, color, IntRectangle(x0, y0, x1, y1)))
 
         return plate_set
 

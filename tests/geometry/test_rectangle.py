@@ -120,3 +120,45 @@ def test__center__float_rectangle_returns_float():
 
     # Then
     assert rectangle.center == correct
+
+
+def test__area__float_rectangle_returns_correct_value():
+    # Given
+    rectangle = Rectangle(3.0, 4.0, 8.0, 6.0)
+    correct = 10.0
+
+    # Then
+    assert rectangle.area == correct
+
+
+def test__area__int_rectangle_returns_correct_value():
+    # Given
+    rectangle = Rectangle(3, 4, 8, 6)
+    correct = 10
+
+    # Then
+    assert rectangle.area == correct
+
+
+def test__iou__int_rectangle_returns_correct_value():
+    # Given
+    a = Rectangle(3, 4, 8, 6)
+    b = Rectangle(4, 5, 5, 7)
+    intersection_area = 1
+    union_area = 11
+    correct = intersection_area / union_area
+
+    # Then
+    assert Rectangle.iou(a, b) == correct
+
+
+def test__iou__float_rectangle_returns_correct_value():
+    # Given
+    a = Rectangle(3.0, 4.0, 8.0, 6.0)
+    b = Rectangle(4.0, 5.0, 5.0, 7.0)
+    intersection_area = 1.0
+    union_area = 11.0
+    correct = intersection_area / union_area
+
+    # Then
+    assert Rectangle.iou(a, b) == correct
