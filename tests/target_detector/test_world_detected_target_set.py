@@ -63,11 +63,11 @@ def test_build_world_dts_success():
     )
 
 
-def create_camera_dts(timestamp: JetsonTimestamp) -> CameraRelativeDetectedTargetSet:
+def create_camera_dts(timestamp: JetsonTimestamp) -> CameraRelativeDetectedTargetSet[ColorCameraFrame]:
     color_arr = create_dummy_color_array()
     depth_arr = create_dummy_depth_array()
     frameset = FS1(color_arr, depth_arr, timestamp, "intrinsics")
-    target_set = ImageDetectedTargetSet(
+    target_set = ImageDetectedTargetSet[ColorCameraFrame](
         {DetectedTargetRegion(TeamColor.RED, IntRectangle(0, 0, 1, 1))}
     )
     return CameraRelativeDetectedTargetSet.from_detected_rectangles(frameset, target_set)

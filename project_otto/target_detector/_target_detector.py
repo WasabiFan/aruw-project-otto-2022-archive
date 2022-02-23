@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import Any, Set, TypeVar, Sequence
+from typing import Any, get_args, Set, TypeVar, Sequence, Tuple, List
 
 import cv2  # type: ignore
 import numpy as np
@@ -22,6 +22,7 @@ from ._target import DetectedTargetRegion
 from ._target_set import ImageDetectedTargetSet
 
 InFrame = TypeVar("InFrame", bound="Frame")
+TimeType = TypeVar("TimeType", bound="Timestamp[Any]")
 
 
 torch_dtypes = {"half": torch.half, "float": torch.float, "double": torch.double}
@@ -33,12 +34,12 @@ class TargetDetector(ABC):
     """
 
     @abstractmethod
-    def detect_targets(self, frameset: Frameset[Frame, Timestamp[Any]]) -> ImageDetectedTargetSet:
+    def detect_targets(self, framesets: List[Frameset[InFrame, TimeType]]) -> List[ImageDetectedTargetSet[InFrame]]:
         """
         Given a set of frames, detect targets and return a set of the targets that were detected.
 
         Args:
-            frameset: A Frameset containing image color and depth frames.
+            framesets: A List of Frameset containing image color and depth frames.
         """
         pass
 
@@ -59,7 +60,7 @@ class LightningTargetDetector(TargetDetector):
         if config.gpus > 0:
             _ = self._model.cuda()
 
-    def detect_targets(self, framesets: Sequence[Frameset[InFrame, Any]]) -> Sequence[ImageDetectedTargetSet[InFrame]]:
+    def detect_targets(self, framesets: List[Frameset[InFrame, TimeType]]) -> List[ImageDetectedTargetSet[InFrame]]:
         """
         Takes color frame of frameset, runs it through ML model, draws rectangles around targets.
 
@@ -115,15 +116,17 @@ class LightningTargetDetector(TargetDetector):
         size_map: torch.Tensor = prediction[:, 4 : 4 + 2, :, :]
 
         plate_sets_red = self._create_plate_set(
-            TeamColor.RED, target_heatmap_red, offset_map, size_map, osizes[:, 0], osizes[:, 1]
+            TeamColor.RED, target_heatmap_red, offset_map, size_map, osizes
         )
         plate_sets_blue = self._create_plate_set(
-            TeamColor.BLUE, target_heatmap_blue, offset_map, size_map, osizes[:, 0], osizes[:, 1]
+            TeamColor.BLUE, target_heatmap_blue, offset_map, size_map, osizes
         )
 
-        image_detected_target_sets = []
+        image_detected_target_sets: List[ImageDetectedTargetSet[InFrame]] = []
         for i in range(len(framesets)):
-            image_detected_target_sets.append(ImageDetectedTargetSet[framesets[i]](set.union(plate_sets_blue[i], plate_sets_red[i])))
+            image_detected_target_sets.append(ImageDetectedTargetSet[InFrame](  # TODO: Not convinced this type arg works; consider using helper function to pass correct type arg
+                set.union(plate_sets_blue[i], plate_sets_red[i])
+            ))
         return image_detected_target_sets
 
     def _create_plate_set(
@@ -132,8 +135,7 @@ class LightningTargetDetector(TargetDetector):
         heatmap: torch.Tensor,
         offset_map: torch.Tensor,
         size_map: torch.Tensor,
-        scale_heights: Sequence[int],
-        scale_widths: Sequence[int],
+        scale_dims: Sequence[Tuple[int, int]],
     ) -> Sequence[Set[DetectedTargetRegion]]:
         """
         Generates set of detected plates from pixel heatmap, offset map, and size map.
@@ -147,13 +149,12 @@ class LightningTargetDetector(TargetDetector):
                 to the x index of the peak to get its actual position).
             size_map: (b, 2, h, w) Tensor containing y and x sizes of plate occupying that point, in
                 in image-dim-units (i.e., a value 0.5 means half the width/height of the heatmap).
-            scale_heights: Final image height to scale to.
-            scale_widths: Final image width to scale to.
+            scale_dims: Final image (height, width) to scale to.
         Returns:
             A b-length sequence of sets of DetectedPlateRegions.
 
         """
-        plate_sets: Sequence[Set[DetectedTargetRegion]] = [set()] * heatmap.shape[0]
+        plate_sets: List[Set[DetectedTargetRegion]] = [set()] * heatmap.shape[0]
 
         # Get discrete local maxima to extract cohesive "blobs" from heatmap
         peaks = (
@@ -163,15 +164,15 @@ class LightningTargetDetector(TargetDetector):
         )
         peak_indices = torch.nonzero(peaks)
 
-        def clamp_to_width(x: int, b: int) -> int:
-            return min(max(x, 0), scale_widths[b])
-
         def clamp_to_height(y: int, b: int) -> int:
-            return min(max(y, 0), scale_heights[b])
+            return min(max(y, 0), scale_dims[b][0])
+
+        def clamp_to_width(x: int, b: int) -> int:
+            return min(max(x, 0), scale_dims[b][1])
 
         # Terrible idx_idx to satiate typechecker
         for idx_idx in range(peak_indices.size()[0]):
-            b_idx = peak_indices[idx_idx, 0].item()
+            b_idx = int(peak_indices[idx_idx, 0].item())
             y_idx = peak_indices[idx_idx, 1].item()
             x_idx = peak_indices[idx_idx, 2].item()
             y_c = (float(y_idx) + float(offset_map[b_idx, 0, y_idx, x_idx].item())) / float(
@@ -183,10 +184,10 @@ class LightningTargetDetector(TargetDetector):
             h = float(size_map[b_idx, 0, y_idx, x_idx].item())
             w = float(size_map[b_idx, 1, y_idx, x_idx].item())
 
-            x0 = int((x_c - 0.5 * w) * scale_widths[b_idx])
-            y0 = int((y_c - 0.5 * h) * scale_heights[b_idx])
-            x1 = int((x_c + 0.5 * w) * scale_widths[b_idx])
-            y1 = int((y_c + 0.5 * h) * scale_heights[b_idx])
+            x0 = int((x_c - 0.5 * w) * scale_dims[b_idx][1])
+            y0 = int((y_c - 0.5 * h) * scale_dims[b_idx][0])
+            x1 = int((x_c + 0.5 * w) * scale_dims[b_idx][1])
+            y1 = int((y_c + 0.5 * h) * scale_dims[b_idx][0])
 
             x0 = clamp_to_width(x0, b_idx)
             y0 = clamp_to_height(y0, b_idx)

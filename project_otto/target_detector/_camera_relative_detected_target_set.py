@@ -35,14 +35,14 @@ def _median_depth(
 class CameraRelativeDetectedTargetSet(Generic[InCameraFrame]):
     """Set of targets at a certain timestamp, including their Positions in InFrame."""
 
-    positions: Set[DetectedTargetPosition[ColorCameraFrame]]
+    positions: Set[DetectedTargetPosition[InCameraFrame]]
     timestamp: JetsonTimestamp
 
     @staticmethod
     def from_detected_rectangles(
         frameset: Frameset[InCameraFrame, JetsonTimestamp],
         target_set: ImageDetectedTargetSet[InCameraFrame],
-    ) -> "CameraRelativeDetectedTargetSet":
+    ) -> "CameraRelativeDetectedTargetSet[InCameraFrame]":
         """
         Create a set of 3D target :class:`~project_otto.spatial.Position` relative to the camera.
 
@@ -50,7 +50,7 @@ class CameraRelativeDetectedTargetSet(Generic[InCameraFrame]):
             frameset: A set of color and depth frames from the RealSense at a certain timestamp.
             target_set: Set of detected 2D target regions.
         """
-        positions: Set[DetectedTargetPosition[ColorCameraFrame]] = set()
+        positions: Set[DetectedTargetPosition[InCameraFrame]] = set()
         for target in target_set.plates:
             depth = _median_depth(frameset, target.rectangle)
             if depth is not None:

@@ -24,7 +24,11 @@ from project_otto.time import Timestamp
 lightning_model_test = pytest.mark.lightning_model_test
 
 
-class F(Frame):
+class F1(Frame):
+    pass
+
+
+class F2(Frame):
     pass
 
 
@@ -32,7 +36,15 @@ class T(Timestamp["T"]):
     pass
 
 
-class FS(Frameset[F, Any], metaclass=abc.ABCMeta):
+class FS1(Frameset[F1, T], metaclass=abc.ABCMeta):
+    def position_to_point(self, pos: Position[Any]) -> Point[Any]:
+        return Point(0, 0)
+
+    def point_to_position(self, pt: Point[Any], depth: float) -> Position[Any]:
+        return Position(0, 0, 0)
+
+
+class FS2(Frameset[F2, T], metaclass=abc.ABCMeta):
     def position_to_point(self, pos: Position[Any]) -> Point[Any]:
         return Point(0, 0)
 
@@ -92,7 +104,7 @@ def test__create_plate_set__nothing_yields_nothing():
 
     # When
     plate_set = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
-        TeamColor.BLUE, target_heatmap, offset_map, size_map, 272, 480
+        TeamColor.BLUE, target_heatmap, offset_map, size_map, [(272, 480)]
     )
 
     # Then
@@ -110,7 +122,7 @@ def test__create_plate_set__one_peak_yields_one_plate():
 
     # When
     plate_set = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
-        TeamColor.BLUE, target_heatmap, offset_map, size_map, 272, 480
+        TeamColor.BLUE, target_heatmap, offset_map, size_map, [(272, 480)]
     )
 
     assert len(plate_set) == 1
@@ -135,7 +147,7 @@ def test__create_plate_set__one_peak_rectangle_correct():
 
     # When
     plate_set = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
-        TeamColor.BLUE, target_heatmap, offset_map, size_map, 272, 480
+        TeamColor.BLUE, target_heatmap, offset_map, size_map, [(272, 480)]
     )
 
     # Then
@@ -144,28 +156,30 @@ def test__create_plate_set__one_peak_rectangle_correct():
 
 def test__detect_targets__pre_post_processing_one_peak_rectangle_correct():
     # Given
-    frameset = FS(np.zeros((272, 480, 3), dtype=np.uint8), np.zeros((272, 480)), T(0), "intrinsics")
+    frameset1 = FS1(np.zeros((272, 480, 3), dtype=np.uint8), np.zeros((272, 480)), T(0), "intrinsics")
+    frameset2 = FS2(np.zeros((272, 480, 3), dtype=np.uint8), np.zeros((272, 480)), T(0),
+                   "intrinsics")
     dummy_model = DummyModel()
     detector = LightningTargetDetector(test_config, dummy_model)
 
     # When
     with torch.no_grad():
-        target_set = detector.detect_targets(frameset)
+        target_set = detector.detect_targets([frameset1, frameset2])
 
     # Then
-    assert len(target_set.plates) == 1
+    assert len(target_set[0].plates) == 1
 
 
 def test__detect_targets__raises_error_on_wrong_color_frame_dims():
     # Given
-    frameset = FS(np.zeros((272, 480), dtype=np.uint8), np.zeros((272, 480)), T(0), "intrinsics")
+    frameset = FS1(np.zeros((272, 480), dtype=np.uint8), np.zeros((272, 480)), T(0), "intrinsics")
     dummy_model = DummyModel()
     detector = LightningTargetDetector(test_config, dummy_model)
 
     # When
     with raises(ValueError) as exc_info:
         with torch.no_grad():
-            _ = detector.detect_targets(frameset)
+            _ = detector.detect_targets([frameset])
 
     # Then
     assert str(exc_info.value) == "Expected frame color array with 3 dimensions, got 2 dimensions."
@@ -173,14 +187,14 @@ def test__detect_targets__raises_error_on_wrong_color_frame_dims():
 
 def test__detect_targets__raises_error_on_wrong_color_frame_shape():
     # Given
-    frameset = FS(np.zeros((272, 480, 2), dtype=np.uint8), np.zeros((272, 480)), T(0), "intrinsics")
+    frameset = FS1(np.zeros((272, 480, 2), dtype=np.uint8), np.zeros((272, 480)), T(0), "intrinsics")
     dummy_model = DummyModel()
     detector = LightningTargetDetector(test_config, dummy_model)
 
     # When
     with raises(ValueError) as exc_info:
         with torch.no_grad():
-            _ = detector.detect_targets(frameset)
+            _ = detector.detect_targets([frameset])
 
     # Then
     assert (
@@ -190,13 +204,13 @@ def test__detect_targets__raises_error_on_wrong_color_frame_shape():
 
 def test__detect_targets__raises_error_on_incorrect_context():
     # Given
-    frameset = FS(np.zeros((272, 480, 3)), np.zeros((272, 480)), T(0), "intrinsics")
+    frameset = FS1(np.zeros((272, 480, 3)), np.zeros((272, 480)), T(0), "intrinsics")
     dummy_model = DummyModel()
     detector = LightningTargetDetector(test_config, dummy_model)
 
     # When
     with raises(RuntimeError) as exc_info:
-        _ = detector.detect_targets(frameset)
+        _ = detector.detect_targets([frameset])
 
     # Then
     assert str(exc_info.value) == "Expected method to be run within torch.no_grad() context."
@@ -221,7 +235,7 @@ def test__create_plate_set__coordinates_outside_image_clamped_to_boundaries():
 
     # When
     plate_set = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
-        TeamColor.BLUE, target_heatmap, offset_map, size_map, 272, 480
+        TeamColor.BLUE, target_heatmap, offset_map, size_map, [(272, 480)]
     )
 
     # Then
@@ -231,15 +245,15 @@ def test__create_plate_set__coordinates_outside_image_clamped_to_boundaries():
 @lightning_model_test
 def test__detect_targets__detects_nothing_from_nothing():
     # Given
-    frameset = FS(np.zeros((272, 480, 3), dtype=np.uint8), np.zeros((272, 480), dtype=np.uint8), T(0), "intrinsics")
+    frameset = FS1(np.zeros((272, 480, 3), dtype=np.uint8), np.zeros((272, 480), dtype=np.uint8), T(0), "intrinsics")
     detector = LightningTargetDetector.from_weights_checkpoint(test_config)
 
     # When
     with torch.no_grad():
-        target_set = detector.detect_targets(frameset)
+        target_set = detector.detect_targets([frameset])
 
     # Then
-    assert len(target_set.plates) == 0
+    assert len(target_set[0].plates) == 0
 
 
 # TODO: You can do direct list assertions
@@ -250,16 +264,16 @@ def test__detect_targets__detects_one_blue_plate_from_image_0007269():
     img = Image.open("../image_files/image-0007269.jpg")  # TODO: Revert
     img = img.resize((480, 272))
     color: npt.NDArray[np.uint8] = np.array(img)
-    frameset = FS(color, np.zeros((272, 480)), T(0), "intrinsics")
+    frameset = FS1(color, np.zeros((272, 480)), T(0), "intrinsics")
     detector = LightningTargetDetector.from_weights_checkpoint(test_config)
 
     # When
     with torch.no_grad():
-        target_set = detector.detect_targets(frameset)
+        target_set = detector.detect_targets([frameset])
 
     # Then
-    assert len(target_set.plates) == 1
-    assert list(target_set.plates)[0].color == TeamColor.BLUE
+    assert len(target_set) == 1
+    assert list(target_set[0].plates)[0].color == TeamColor.BLUE
 
 
 @lightning_model_test
@@ -268,18 +282,18 @@ def test__detect_targets__detects_two_red_plates_from_image_0010452():
     img = Image.open("tests/target_detector/image-0010452.jpg")
     img = img.resize((480, 272))
     color: npt.NDArray[np.uint8] = np.array(img)
-    frameset = FS(color, np.zeros((272, 480)), T(0), "intrinsics")
+    frameset = FS1(color, np.zeros((272, 480)), T(0), "intrinsics")
     detector = LightningTargetDetector.from_weights_checkpoint(test_config)
 
     # When
     with torch.no_grad():
-        target_set = detector.detect_targets(frameset)
-    plate_list = list(target_set.plates)
+        target_set = detector.detect_targets([frameset])
+    plate_list = list(target_set[0].plates)
     num_red = 0
     for plate in plate_list:
         if plate.color == TeamColor.RED:
             num_red += 1
 
     # Then
-    assert len(target_set.plates) == 3
+    assert len(target_set[0].plates) == 3
     assert num_red == 2
