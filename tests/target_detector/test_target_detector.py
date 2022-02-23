@@ -243,6 +243,7 @@ def test__detect_targets__detects_nothing_from_nothing():
 
 
 # TODO: You can do direct list assertions
+# TODO: Change np color arrays from RGB to BGR because reasons
 @lightning_model_test
 def test__detect_targets__detects_one_blue_plate_from_image_0007269():
     # Given

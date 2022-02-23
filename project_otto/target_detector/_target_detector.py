@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import Any, Set, TypeVar
+from typing import Any, Set, TypeVar, Sequence
 
 import cv2  # type: ignore
 import numpy as np
@@ -59,7 +59,7 @@ class LightningTargetDetector(TargetDetector):
         if config.gpus > 0:
             _ = self._model.cuda()
 
-    def detect_targets(self, frameset: Frameset[InFrame, Any]) -> ImageDetectedTargetSet:
+    def detect_targets(self, framesets: Sequence[Frameset[InFrame, Any]]) -> Sequence[ImageDetectedTargetSet[InFrame]]:
         """
         Takes color frame of frameset, runs it through ML model, draws rectangles around targets.
 
@@ -68,62 +68,73 @@ class LightningTargetDetector(TargetDetector):
         Returns:
             ImageDetectedTargetSet containing targets of both colors.
         """
-        if len(frameset.color.shape) != 3:
-            raise ValueError(
-                f"Expected frame color array with 3 dimensions, got {len(frameset.color.shape)} "
-                + "dimensions."
-            )
-        if frameset.color.shape[2] != 3:
-            raise ValueError(
-                "Expected frame color array shape with 3 channels in index 2, got "
-                + f"{frameset.color.shape[2]}."
-            )
 
         # Context enforcer
         if (0.0 * torch.empty(1, requires_grad=True)).requires_grad:
             raise RuntimeError("Expected method to be run within torch.no_grad() context.")
 
-        osize = frameset.color.shape
+        osizes = []
         rsize = (self._config.image_height, self._config.image_width)
-        color = frameset.color
-        color: npt.NDArray[np.uint8] = cv2.resize(color, dsize=rsize, interpolation=cv2.INTER_CUBIC)
+        data: torch.Tensor = torch.tensor((0, 0, 0, 0))
 
-        color: npt.NDArray[np.uint8] = cv2.cvtColor(color, cv2.COLOR_BGR2RGB)
-        # H,W,C -> C,H,W
-        color = np.swapaxes(color, 0, 2)
-        color = np.swapaxes(color, 1, 2)
+        for frameset in framesets:
+            if len(frameset.color.shape) != 3:
+                raise ValueError(
+                    f"Expected frame color array with 3 dimensions, got {len(frameset.color.shape)}"
+                    + " dimensions."
+                )
+            if frameset.color.shape[2] != 3:
+                raise ValueError(
+                    "Expected frame color array shape with 3 channels in index 2, got "
+                    + f"{frameset.color.shape[2]}."
+                )
 
-        data: torch.Tensor = torch.cat(((torch.from_numpy(color / 255))[None, :, :, :], (torch.from_numpy(color / 255))[None, :, :, :]), 0)
+            osizes.append(frameset.color.shape)
+
+            color = frameset.color
+            color: npt.NDArray[np.uint8] = cv2.resize(color, dsize=rsize, interpolation=cv2.INTER_CUBIC)
+
+            color: npt.NDArray[np.uint8] = cv2.cvtColor(color, cv2.COLOR_BGR2RGB)
+            # H,W,C -> C,H,W
+            color = np.swapaxes(color, 0, 2)
+            color = np.swapaxes(color, 1, 2)  # TODO: Optimizations?
+
+            data: torch.Tensor = torch.cat((data, (torch.from_numpy(color / 255))[None, :, :, :]), 0)
+
         data = data.to(torch_dtypes[self._config.precision])
+
         if self._config.gpus > 0:
             data = data.cuda()
 
         prediction: torch.Tensor = self._model(data, infer=True)
 
         # Looks for both red and blue plates
-        target_heatmap_blue: torch.Tensor = prediction[:, 0, :, :]
-        target_heatmap_red: torch.Tensor = prediction[:, 1, :, :]
+        target_heatmap_red: torch.Tensor = prediction[:, 0, :, :]
+        target_heatmap_blue: torch.Tensor = prediction[:, 1, :, :]
         offset_map: torch.Tensor = prediction[:, 2 : 2 + 2, :, :]
         size_map: torch.Tensor = prediction[:, 4 : 4 + 2, :, :]
 
-        plate_set_red = self._create_plate_set(
-            TeamColor.RED, target_heatmap_red, offset_map, size_map, osize[0], osize[1]
+        plate_sets_red = self._create_plate_set(
+            TeamColor.RED, target_heatmap_red, offset_map, size_map, osizes[:, 0], osizes[:, 1]
         )
-        plate_set_blue = self._create_plate_set(
-            TeamColor.BLUE, target_heatmap_blue, offset_map, size_map, osize[0], osize[1]
+        plate_sets_blue = self._create_plate_set(
+            TeamColor.BLUE, target_heatmap_blue, offset_map, size_map, osizes[:, 0], osizes[:, 1]
         )
-        return ImageDetectedTargetSet(set.union(plate_set_blue, plate_set_red))
 
-    # TODO: Returns list of sets instead
+        image_detected_target_sets = []
+        for i in range(len(framesets)):
+            image_detected_target_sets.append(ImageDetectedTargetSet[framesets[i]](set.union(plate_sets_blue[i], plate_sets_red[i])))
+        return image_detected_target_sets
+
     def _create_plate_set(
         self,
         color: TeamColor,
         heatmap: torch.Tensor,
         offset_map: torch.Tensor,
         size_map: torch.Tensor,
-        scale_height: int,
-        scale_width: int,
-    ) -> Set[DetectedTargetRegion]:
+        scale_heights: Sequence[int],
+        scale_widths: Sequence[int],
+    ) -> Sequence[Set[DetectedTargetRegion]]:
         """
         Generates set of detected plates from pixel heatmap, offset map, and size map.
 
@@ -136,18 +147,13 @@ class LightningTargetDetector(TargetDetector):
                 to the x index of the peak to get its actual position).
             size_map: (b, 2, h, w) Tensor containing y and x sizes of plate occupying that point, in
                 in image-dim-units (i.e., a value 0.5 means half the width/height of the heatmap).
-            scale_height: Final image height to scale to.
-            scale_width: Final image width to scale to.
+            scale_heights: Final image height to scale to.
+            scale_widths: Final image width to scale to.
         Returns:
-            Set of DetectedPlateRegions.
+            A b-length sequence of sets of DetectedPlateRegions.
 
         """
-        plate_set: Set[DetectedTargetRegion] = set()
-
-        # TODO: Remove
-        # Useless extra dim added for max_pool2d's pleasure
-        if len(heatmap.shape) == 2:
-            heatmap = heatmap[None, :, :]
+        plate_sets: Sequence[Set[DetectedTargetRegion]] = [set()] * heatmap.shape[0]
 
         # Get discrete local maxima to extract cohesive "blobs" from heatmap
         peaks = (
@@ -156,6 +162,12 @@ class LightningTargetDetector(TargetDetector):
             * torch.eq(heatmap, max_pool2d(heatmap, (3, 3), stride=1, padding=1))
         )
         peak_indices = torch.nonzero(peaks)
+
+        def clamp_to_width(x: int, b: int) -> int:
+            return min(max(x, 0), scale_widths[b])
+
+        def clamp_to_height(y: int, b: int) -> int:
+            return min(max(y, 0), scale_heights[b])
 
         # Terrible idx_idx to satiate typechecker
         for idx_idx in range(peak_indices.size()[0]):
@@ -171,26 +183,19 @@ class LightningTargetDetector(TargetDetector):
             h = float(size_map[b_idx, 0, y_idx, x_idx].item())
             w = float(size_map[b_idx, 1, y_idx, x_idx].item())
 
-            x0 = int((x_c - 0.5 * w) * scale_width)
-            y0 = int((y_c - 0.5 * h) * scale_height)
-            x1 = int((x_c + 0.5 * w) * scale_width)
-            y1 = int((y_c + 0.5 * h) * scale_height)
+            x0 = int((x_c - 0.5 * w) * scale_widths[b_idx])
+            y0 = int((y_c - 0.5 * h) * scale_heights[b_idx])
+            x1 = int((x_c + 0.5 * w) * scale_widths[b_idx])
+            y1 = int((y_c + 0.5 * h) * scale_heights[b_idx])
 
-            def clamp_to_width(x: int) -> int:
-                return min(max(x, 0), scale_width)
+            x0 = clamp_to_width(x0, b_idx)
+            y0 = clamp_to_height(y0, b_idx)
+            x1 = clamp_to_width(x1, b_idx)
+            y1 = clamp_to_height(y1, b_idx)
 
-            def clamp_to_height(y: int) -> int:
-                return min(max(y, 0), scale_height)
+            plate_sets[b_idx].add(DetectedTargetRegion(color, IntRectangle(x0, y0, x1, y1)))
 
-            x0 = clamp_to_width(x0)
-            y0 = clamp_to_height(y0)
-            x1 = clamp_to_width(x1)
-            y1 = clamp_to_height(y1)
-
-            # TODO: Add to set based on b_idx = peak_indices[idx_idx][0].item()
-            plate_set.add(DetectedTargetRegion(color, IntRectangle(x0, y0, x1, y1)))
-
-        return plate_set
+        return plate_sets
 
     @classmethod
     def from_weights_checkpoint(cls, config: DetectorConfiguration) -> "LightningTargetDetector":
@@ -198,7 +203,7 @@ class LightningTargetDetector(TargetDetector):
         Utility function which generates model using config file.
         """
         # One image at a time, hence batch size 1
-        batch_size = 2
+        batch_size = 1
         # Red and blue
         class_count = 2
         input_dim = (

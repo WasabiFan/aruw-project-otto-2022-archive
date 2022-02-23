@@ -39,7 +39,8 @@ class CameraRelativeDetectedTargetSet:
 
     @staticmethod
     def from_detected_rectangles(
-        frameset: Frameset[ColorCameraFrame, JetsonTimestamp], target_set: ImageDetectedTargetSet
+        frameset: Frameset[ColorCameraFrame, JetsonTimestamp],
+        target_set: ImageDetectedTargetSet[ColorCameraFrame],
     ) -> "CameraRelativeDetectedTargetSet":
         """
         Create a set of 3D target :class:`~project_otto.spatial.Position` relative to the camera.
