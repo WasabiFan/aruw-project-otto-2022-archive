@@ -22,5 +22,5 @@ channel_count: 3
 # Threshold for detector positive
 confidence_threshold: 0.5
 
-# Threshold for minimum permitted iou between any two detected target regions
+# Threshold for maximum permitted iou between any two detected target regions
 duplicate_target_iou_threshold: 0.5

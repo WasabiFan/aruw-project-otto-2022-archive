@@ -24,7 +24,7 @@ class ImageDetectedTargetSet:
         plate b in plates such that a != b, a.confidence < b.confidence and
         iou(a, b) >= iou_threshold.
         Args:
-            iou_theshold: The minimum permitted iou between two distinct detected target regions.
+            iou_theshold: The maximum permitted iou between two distinct detected target regions.
         Returns:
             The set of DetectedPlateRegions satisfying the aforementioned conditions.
         """
