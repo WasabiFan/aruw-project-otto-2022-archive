@@ -36,11 +36,9 @@ class InMemoryFloatStatistic(FloatStatistic):
         """
         self._float_statistics[self._name] = self._float_statistics[self._name] - num
 
-    def get_name(self) -> str:
+    @property
+    def name(self) -> str:
         """
-        Returns the name of the statistic.
-
-        Returns:
-            Returns the name of the statistic
+        The name of the statistic.
         """
         return self._name

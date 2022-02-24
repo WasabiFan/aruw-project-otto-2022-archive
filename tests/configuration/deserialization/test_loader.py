@@ -15,7 +15,7 @@ from project_otto.configuration.deserialization import (
 class TemporaryConfig(TemporaryDirectory):
     def __init__(self):
         super().__init__()
-        self.config_path = str(self.name) + "\\config.yaml"
+        self.config_path = str(self.name) + "/config.yaml"
 
     def __enter__(self) -> str:
         return self.config_path

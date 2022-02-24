@@ -1,7 +1,8 @@
-from sqlite3 import connect
-from sqlite3.dbapi2 import Connection, IntegrityError
+from sqlite3 import IntegrityError, OperationalError, connect
+from types import TracebackType
+from typing import Any, Callable, Optional, Type
 
-from project_otto.logging import LogDirectorySelector, LogDirectorySelectorConfig
+from project_otto.timestamps import JetsonTimestamp, Timestamp
 
 from .._counter_statistic import CounterStatistic
 from .._float_statistic import FloatStatistic
@@ -17,23 +18,29 @@ class PersistentStatisticsStore(StatisticsStore):
     Implements StatisticsStore that will be stored on disk by SQLite
     """
 
-    def __init__(self, root_path: str, log_prefix: str):
+    def __init__(
+        self,
+        database_file_path: str,
+        get_current_timestamp: Callable[[], Timestamp[Any]] = JetsonTimestamp.get_current_time,
+    ):
         """
         Initializes store with a given root directory path and log prefix.
 
-        Each time a new statistics store is initialized it will create a new
-        root directory with database log prefixes as specified in
-        project_otto.logging.LogDirectorySelector.
-
         Args:
-            root_path: Root path of directory for log files
-            log_prefix: Prefix for each log (database)
+            database_file_path:
+                File path at which to create the new database. Appends to an existing database if
+                already present.
         """
-        log_config: LogDirectorySelectorConfig = LogDirectorySelectorConfig(root_path, log_prefix)
-        log_directory: LogDirectorySelector = LogDirectorySelector(log_config)
-        log_directory.create_root_save_dir()
-        path = log_directory.get_save_dir_path()
-        self._db_connection: Connection = connect(path + ".db")
+        self._get_current_timestamp = get_current_timestamp
+
+        try:
+            self._db_connection = connect(database_file_path)
+        except OperationalError as e:
+            raise RuntimeError(
+                f"Failed to connect to statistics database file at path {database_file_path}. "
+                + "Verify that the directory exists and that any file of the same name is a valid "
+                + "statistics store file."
+            ) from e
         _ = self._db_connection.execute(
             """CREATE TABLE IF NOT EXISTS counter_statistics(
                             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -59,14 +66,6 @@ class PersistentStatisticsStore(StatisticsStore):
                             PRIMARY KEY(id, type)
                             )"""
         )
-        # _ = self._db_connection.execute(
-        #     """CREATE INDEX IF NOT EXISTS
-        #     counter_statistics_index ON counter_statistics(id, property)"""
-        # )
-        # _ = self._db_connection.execute(
-        #     """CREATE INDEX IF NOT EXISTS
-        #     float_statistics_index ON float_statistics(id, property)"""
-        # )
         self._db_connection.commit()
 
     def close_connection(self) -> None:
@@ -82,20 +81,22 @@ class PersistentStatisticsStore(StatisticsStore):
         Registers a new counter statistic in the StatisticsStore.
 
         Args:
-            name: Name of new statistic to be registered
-            (raises an exception if name already registered)
+            name: Name of new statistic to be registered.
         Returns:
-            Returns a CounterStatstic
+            Returns a CounterStatistic
+        Raises:
+            ValueError: if name is already registered as a counter statistic
         """
-        params = [name, "int"]
         try:
-            _ = self._db_connection.execute(
-                """INSERT INTO statistics_registry(id, type) VALUES(?,?)""", params
-            )
+            with self._db_connection:
+                _ = self._db_connection.execute(
+                    """INSERT INTO statistics_registry(id, type) VALUES(?,?)""", (name, "int")
+                )
+                return PersistentCounterStatistic(
+                    name, self._db_connection, self._get_current_timestamp
+                )
         except IntegrityError:
             raise ValueError(f'Counter statistic with name "{name}" already registered')
-        self._db_connection.commit()
-        return PersistentCounterStatistic(name, self._db_connection)
 
     def register_new_float_statistic(self, name: str) -> FloatStatistic:
         """
@@ -103,16 +104,35 @@ class PersistentStatisticsStore(StatisticsStore):
 
         Args:
             name: Name of new statistic to be registered.
-            (raises an exception if name already registered)
         Returns:
             Returns a FloatStatistic
+        Raises:
+            ValueError: if name is already registered as a float statistic
         """
-        params = [name, "float"]
         try:
-            _ = self._db_connection.execute(
-                """INSERT INTO statistics_registry(id, type) VALUES(?,?)""", params
-            )
+            with self._db_connection:
+                _ = self._db_connection.execute(
+                    """INSERT INTO statistics_registry(id, type) VALUES(?,?)""", (name, "float")
+                )
+                return PersistentFloatStatistic(
+                    name, self._db_connection, self._get_current_timestamp
+                )
         except IntegrityError:
             raise ValueError(f'Float statistic with name "{name}" already registered')
-        self._db_connection.commit()
-        return PersistentFloatStatistic(name, self._db_connection)
+
+    def __enter__(self):
+        """
+        Context manager entry. Returns self.
+        """
+        return self
+
+    def __exit__(
+        self,
+        exc_type: Optional[Type[BaseException]],
+        exc_val: Optional[BaseException],
+        exc_tb: Optional[TracebackType],
+    ):
+        """
+        Context manager exit. Closes database connection.
+        """
+        self.close_connection()

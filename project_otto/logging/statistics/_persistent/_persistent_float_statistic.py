@@ -1,6 +1,7 @@
-from sqlite3.dbapi2 import Connection
+from sqlite3 import Connection
+from typing import Any, Callable
 
-from project_otto.timestamps import JetsonTimestamp
+from project_otto.timestamps import Timestamp
 
 from .._float_statistic import FloatStatistic
 
@@ -14,11 +15,15 @@ class PersistentFloatStatistic(FloatStatistic):
     Args:
         name: Name of statistic being measured
         float_statistics: Dictionary with all the float statistics
+        get_current_timestamp: Thunk which returns the current time to be logged in the database
     """
 
-    def __init__(self, name: str, conn: Connection):
+    def __init__(
+        self, name: str, conn: Connection, get_current_timestamp: Callable[[], Timestamp[Any]]
+    ):
         self._name: str = name
         self._conn: Connection = conn
+        self._get_current_timestamp = get_current_timestamp
 
     def add(self, num: float) -> None:
         """
@@ -27,7 +32,7 @@ class PersistentFloatStatistic(FloatStatistic):
         Args:
             num: Float value to add to the current statistic value
         """
-        self.__insert_into_database(num, "ADD")
+        self._insert_into_database(num, "ADD")
 
     def subtract(self, num: float) -> None:
         """
@@ -36,9 +41,9 @@ class PersistentFloatStatistic(FloatStatistic):
         Args:
             num : Float value to subtract from the current statistic value
         """
-        self.__insert_into_database(num, "SUB")
+        self._insert_into_database(num, "SUB")
 
-    def __insert_into_database(self, num: float, operation: str) -> None:
+    def _insert_into_database(self, num: float, operation: str) -> None:
         """
         Inserts data into sql database.
 
@@ -46,19 +51,17 @@ class PersistentFloatStatistic(FloatStatistic):
             num: Float value to be inserted
             operation: Name of operation to be inserted
         """
-        curr_time = JetsonTimestamp.get_current_time().time_microsecs
-        data = [self._name, num, operation, curr_time]
+        timestamp_microsecs = self._get_current_timestamp().time_microsecs
+        data = [self._name, num, operation, timestamp_microsecs]
         sub_sql: str = (
             "INSERT INTO float_statistics(property, value, operation,timestamp) VALUES(?, ?, ?, ?)"
         )
-        _ = self._conn.execute(sub_sql, data)
-        self._conn.commit()
+        with self._conn:
+            _ = self._conn.execute(sub_sql, data)
 
-    def get_name(self) -> str:
+    @property
+    def name(self) -> str:
         """
-        Returns the name of the statistic.
-
-        Returns:
-            Returns the name of the statistic
+        The name of the statistic.
         """
         return self._name

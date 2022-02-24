@@ -28,12 +28,10 @@ class CounterStatistic(ABC):
         """
         pass
 
+    @property
     @abstractmethod
-    def get_name(self) -> str:
+    def name(self) -> str:
         """
-        Returns the name of the statistic.
-
-        Returns:
-            Returns the name of the statistic
+        The name of the statistic.
         """
         pass
