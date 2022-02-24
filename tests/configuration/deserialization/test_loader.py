@@ -1,6 +1,6 @@
+import os
 import re
 from dataclasses import dataclass
-from tempfile import TemporaryDirectory
 from typing import Any, List, Optional
 
 import pytest
@@ -12,30 +12,27 @@ from project_otto.configuration.deserialization import (
 )
 
 
-class TemporaryConfig(TemporaryDirectory):
-    def __init__(self):
+class TemporaryConfigFile:
+    def __init__(self, file_path: str):
         super().__init__()
-        self.config_path = str(self.name) + "\\config.yaml"
+        self._file_path = file_path
 
-    def __enter__(self) -> str:
-        return self.config_path
+    def __call__(self, config_contents: str) -> str:
+        with open(self._file_path, "w") as file:
+            _ = file.write(config_contents)
+            file.flush()
+        return self._file_path
 
 
-def _create_test_config_file(config: str):
+@pytest.fixture
+def make_temporary_config_file(tmp_path: str) -> TemporaryConfigFile:
     """
-    Creates a temporary config file based on the given config.
+    Pytest "fixture" which provides a callable (function) which, when called, creates a temp file.
 
-    Args:
-        config: The contents to be written to the config file. Assumed to be valid YAML.
-
-    Returns:
-        A pointer to the temporary file.
+    "tmp_path" is also a Pytest fixture. This function should not be called directly.
     """
-    config_pointer: TemporaryConfig = TemporaryConfig()
-    with open(config_pointer.config_path, "w") as file:
-        _ = file.write(config)
-        _ = file.seek(0)
-    return config_pointer
+    file_path = os.path.join(tmp_path, "test_config.yaml")
+    return TemporaryConfigFile(file_path)
 
 
 @dataclass
@@ -51,76 +48,98 @@ class BasicTestApplicationConfiguration:
     test: BasicTestConfiguration
 
 
-def test__load__basic_valid_config_succeeds():
-    config = """test:
-    foo: 42
-    bar: 1.54
-    baz: true
-    whatever: whatever"""
-    with _create_test_config_file(config) as config_pointer:
-        assert load_yaml_from_file(
-            config_pointer, BasicTestApplicationConfiguration
-        ) == BasicTestApplicationConfiguration(BasicTestConfiguration(42, 1.54, True, "whatever"))
+def test__load__basic_valid_config_succeeds(make_temporary_config_file: TemporaryConfigFile):
+    config_path = make_temporary_config_file(
+        """
+        test:
+            foo: 42
+            bar: 1.54
+            baz: true
+            whatever: whatever
+        """
+    )
+
+    expected_configuration = BasicTestApplicationConfiguration(
+        BasicTestConfiguration(42, 1.54, True, "whatever")
+    )
+    assert (
+        load_yaml_from_file(config_path, BasicTestApplicationConfiguration)
+        == expected_configuration
+    )
 
 
-def test__load__basic_invalid_type_errors():
-    config = """test:
-    foo: 42
-    bar: 1..54
-    baz: true
-    whatever: whatever"""
+def test__load__basic_invalid_type_errors(make_temporary_config_file: TemporaryConfigFile):
+    config_path = make_temporary_config_file(
+        """
+        test:
+            foo: 42
+            bar: 1..54
+            baz: true
+            whatever: whatever
+        """
+    )
     with pytest.raises(
         TypedYAMLLoadInvalidTypeError,
         match="Key 'bar' was supposed to be a <class 'float'>, but instead was <class 'str'>",
     ):
-        with _create_test_config_file(config) as config_pointer:
-            _ = load_yaml_from_file(config_pointer, BasicTestApplicationConfiguration)
+        _ = load_yaml_from_file(config_path, BasicTestApplicationConfiguration)
 
 
-def test__load__basic_coercing_types_errors():
-    config = """test:
-    foo: 42
-    bar: 1
-    baz: true
-    whatever: whatever"""
+def test__load__basic_coercing_types_errors(make_temporary_config_file: TemporaryConfigFile):
+    config_path = make_temporary_config_file(
+        """
+        test:
+            foo: 42
+            bar: 1
+            baz: true
+            whatever: whatever
+        """
+    )
     with pytest.raises(
         TypedYAMLLoadInvalidTypeError,
         match="Key 'bar' was supposed to be a <class 'float'>, but instead was <class 'int'>",
     ):
-        with _create_test_config_file(config) as config_pointer:
-            _ = load_yaml_from_file(config_pointer, BasicTestApplicationConfiguration)
+        _ = load_yaml_from_file(config_path, BasicTestApplicationConfiguration)
 
 
-def test__load__basic_float_with_dot_succeeds():
-    config = """test:
-    foo: 42
-    bar: 1.
-    baz: true
-    whatever: whatever"""
-    with _create_test_config_file(config) as config_pointer:
-        assert load_yaml_from_file(
-            config_pointer, BasicTestApplicationConfiguration
-        ) == BasicTestApplicationConfiguration(BasicTestConfiguration(42, 1.0, True, "whatever"))
+def test__load__basic_float_with_dot_succeeds(make_temporary_config_file: TemporaryConfigFile):
+    config_path = make_temporary_config_file(
+        """
+        test:
+            foo: 42
+            bar: 1.
+            baz: true
+            whatever: whatever
+        """
+    )
+
+    expected_config = BasicTestApplicationConfiguration(
+        BasicTestConfiguration(42, 1.0, True, "whatever")
+    )
+    assert load_yaml_from_file(config_path, BasicTestApplicationConfiguration) == expected_config
 
 
-def test__load__basic_invalid_config_missing():
-    config = """test:
-    foo: 42
-    bar: 1.54
-    whatever: whatever"""
+def test__load__basic_invalid_config_missing(make_temporary_config_file: TemporaryConfigFile):
+    config_path = make_temporary_config_file(
+        """
+        test:
+            foo: 42
+            bar: 1.54
+            whatever: whatever
+        """
+    )
+
     with pytest.raises(
         TypedYAMLLoadMissingError,
         match="Key 'baz' expected to be in the config, but was missing",
     ):
-        with _create_test_config_file(config) as config_pointer:
-            _ = load_yaml_from_file(config_pointer, BasicTestApplicationConfiguration)
+        _ = load_yaml_from_file(config_path, BasicTestApplicationConfiguration)
 
 
-def test__load__empty_config():
-    config = ""
+def test__load__empty_config(make_temporary_config_file: TemporaryConfigFile):
+    config_path = make_temporary_config_file("")
     with pytest.raises(ValueError):
-        with _create_test_config_file(config) as config_pointer:
-            _ = load_yaml_from_file(config_pointer, BasicTestApplicationConfiguration)
+        _ = load_yaml_from_file(config_path, BasicTestApplicationConfiguration)
 
 
 @dataclass
@@ -133,57 +152,74 @@ class ListTestApplicationConfiguration:
     test: ListTestConfiguration
 
 
-def test__load__list_valid_list():
-    config = """test:
-    a_list: [1, 5, 4]"""
-    with _create_test_config_file(config) as config_pointer:
-        assert load_yaml_from_file(
-            config_pointer, ListTestApplicationConfiguration
-        ) == ListTestApplicationConfiguration(ListTestConfiguration([1, 5, 4]))
+def test__load__list_valid_list(make_temporary_config_file: TemporaryConfigFile):
+    config_path = make_temporary_config_file(
+        """
+        test:
+            a_list: [1, 5, 4]
+        """
+    )
+    assert load_yaml_from_file(
+        config_path, ListTestApplicationConfiguration
+    ) == ListTestApplicationConfiguration(ListTestConfiguration([1, 5, 4]))
 
 
-def test__load__list_invalid_list_item():
-    config = """test:
-    a_list: [1, a, 4]"""
+def test__load__list_invalid_list_item(make_temporary_config_file: TemporaryConfigFile):
+    config_path = make_temporary_config_file(
+        """
+        test:
+            a_list: [1, a, 4]
+        """
+    )
     with pytest.raises(
         TypedYAMLLoadInvalidTypeError,
         match="Key 'a_list' was supposed to be a <class 'int'>, but instead was <class 'str'>",
     ):
-        with _create_test_config_file(config) as config_pointer:
-            _ = load_yaml_from_file(config_pointer, ListTestApplicationConfiguration)
+        _ = load_yaml_from_file(config_path, ListTestApplicationConfiguration)
 
 
-def test__load__list_valid_empty():
-    config = """test:
-    a_list: []"""
-    with _create_test_config_file(config) as config_pointer:
-        assert load_yaml_from_file(
-            config_pointer, ListTestApplicationConfiguration
-        ) == ListTestApplicationConfiguration(ListTestConfiguration([]))
+def test__load__list_valid_empty(make_temporary_config_file: TemporaryConfigFile):
+    config_path = make_temporary_config_file(
+        """
+        test:
+            a_list: []
+        """
+    )
+    assert load_yaml_from_file(
+        config_path, ListTestApplicationConfiguration
+    ) == ListTestApplicationConfiguration(ListTestConfiguration([]))
 
 
-def test__load__list_invalid_config_type():
-    config = """test:
-    a_list: 154"""
+def test__load__list_invalid_config_type(make_temporary_config_file: TemporaryConfigFile):
+    config_path = make_temporary_config_file(
+        """
+        test:
+            a_list: 154
+        """
+    )
+
     with pytest.raises(
         TypedYAMLLoadInvalidTypeError,
         match=re.escape(
             "Key 'a_list' was supposed to be a typing.List[int], but instead was <class 'int'>"
         ),
     ):
-        with _create_test_config_file(config) as config_pointer:
-            _ = load_yaml_from_file(config_pointer, ListTestApplicationConfiguration)
+        _ = load_yaml_from_file(config_path, ListTestApplicationConfiguration)
 
 
-def test__load__list_invalid_config_missing():
-    config = """test:
-    bar: 1"""
+def test__load__list_invalid_config_missing(make_temporary_config_file: TemporaryConfigFile):
+    config_path = make_temporary_config_file(
+        """
+        test:
+            bar: 1
+        """
+    )
+
     with pytest.raises(
         TypedYAMLLoadMissingError,
         match="Key 'a_list' expected to be in the config, but was missing",
     ):
-        with _create_test_config_file(config) as config_pointer:
-            _ = load_yaml_from_file(config_pointer, ListTestApplicationConfiguration)
+        _ = load_yaml_from_file(config_path, ListTestApplicationConfiguration)
 
 
 @dataclass
@@ -201,16 +237,19 @@ class NestedTestAppConfig:
     test: NestedTestConfigB
 
 
-def test__load__nested_config():
-    config = """test:
-    things:
-      - foo: 1
-      - foo: 5
-      - foo: 4"""
-    with _create_test_config_file(config) as config_pointer:
-        assert load_yaml_from_file(config_pointer, NestedTestAppConfig) == NestedTestAppConfig(
-            NestedTestConfigB([NestedTestConfigA(1), NestedTestConfigA(5), NestedTestConfigA(4)])
-        )
+def test__load__nested_config(make_temporary_config_file: TemporaryConfigFile):
+    config_path = make_temporary_config_file(
+        """
+        test:
+            things:
+                - foo: 1
+                - foo: 5
+                - foo: 4
+        """
+    )
+    assert load_yaml_from_file(config_path, NestedTestAppConfig) == NestedTestAppConfig(
+        NestedTestConfigB([NestedTestConfigA(1), NestedTestConfigA(5), NestedTestConfigA(4)])
+    )
 
 
 @dataclass
@@ -218,26 +257,25 @@ class OptionalTestConfig:
     test: Optional[int]
 
 
-def test__load__optional_with_defined_value_succeeds():
-    config = """test: 1"""
-    with _create_test_config_file(config) as config_pointer:
-        assert load_yaml_from_file(config_pointer, OptionalTestConfig) == OptionalTestConfig(1)
+def test__load__optional_with_defined_value_succeeds(
+    make_temporary_config_file: TemporaryConfigFile,
+):
+    config_path = make_temporary_config_file("test: 1")
+    assert load_yaml_from_file(config_path, OptionalTestConfig) == OptionalTestConfig(1)
 
 
-def test__load__optional_without_value_succeeds():
-    config = """~~~"""
-    with _create_test_config_file(config) as config_pointer:
-        assert load_yaml_from_file(config_pointer, OptionalTestConfig) == OptionalTestConfig(None)
+def test__load__optional_without_value_succeeds(make_temporary_config_file: TemporaryConfigFile):
+    config_path = make_temporary_config_file("~~~")
+    assert load_yaml_from_file(config_path, OptionalTestConfig) == OptionalTestConfig(None)
 
 
-def test__load__optional_incorrect_type_errors():
-    config = """test: 'a'"""
+def test__load__optional_incorrect_type_errors(make_temporary_config_file: TemporaryConfigFile):
+    config_path = make_temporary_config_file("test: 'a'")
     with pytest.raises(
         TypedYAMLLoadInvalidTypeError,
         match="Key 'test' was supposed to be a .+, but instead was <class " + "'str'>",
     ):
-        with _create_test_config_file(config) as config_pointer:
-            _ = load_yaml_from_file(config_pointer, OptionalTestConfig)
+        _ = load_yaml_from_file(config_path, OptionalTestConfig)
 
 
 @dataclass
@@ -245,14 +283,12 @@ class AnyTestConfig:
     test: Any
 
 
-def test__load__any():
-    config = """test: 1"""
-    with _create_test_config_file(config) as config_pointer:
-        assert load_yaml_from_file(config_pointer, AnyTestConfig) == AnyTestConfig(1)
+def test__load__any(make_temporary_config_file: TemporaryConfigFile):
+    config_path = make_temporary_config_file("test: 1")
+    assert load_yaml_from_file(config_path, AnyTestConfig) == AnyTestConfig(1)
 
-    config = """test: abc"""
-    with _create_test_config_file(config) as config_pointer:
-        assert load_yaml_from_file(config_pointer, AnyTestConfig) == AnyTestConfig("abc")
+    config_path = make_temporary_config_file("test: abc")
+    assert load_yaml_from_file(config_path, AnyTestConfig) == AnyTestConfig("abc")
 
 
 @dataclass
@@ -260,16 +296,18 @@ class DefaultTestConfig:
     test: int = 154
 
 
-def test__load__default_with_defined_value_succeeds():
-    config = """test: 1"""
-    with _create_test_config_file(config) as config_pointer:
-        assert load_yaml_from_file(config_pointer, DefaultTestConfig) == DefaultTestConfig(1)
+def test__load__default_with_defined_value_succeeds(
+    make_temporary_config_file: TemporaryConfigFile,
+):
+    config_path = make_temporary_config_file("test: 1")
+    assert load_yaml_from_file(config_path, DefaultTestConfig) == DefaultTestConfig(1)
 
 
-def test__load__default_using_default_value_succeeds():
-    config = """~~~"""
-    with _create_test_config_file(config) as config_pointer:
-        assert load_yaml_from_file(config_pointer, DefaultTestConfig) == DefaultTestConfig()
+def test__load__default_using_default_value_succeeds(
+    make_temporary_config_file: TemporaryConfigFile,
+):
+    config_path = make_temporary_config_file("~~~")
+    assert load_yaml_from_file(config_path, DefaultTestConfig) == DefaultTestConfig()
 
 
 @dataclass
@@ -284,20 +322,27 @@ class DefaultComplexTestConfig:
     some: OnlySomeDefault
 
 
-def test__load__default_complex_with_missing_required_key_errors():
-    config = """~~~"""
+def test__load__default_complex_with_missing_required_key_errors(
+    make_temporary_config_file: TemporaryConfigFile,
+):
+    config_path = make_temporary_config_file("~~~")
     with pytest.raises(
         TypedYAMLLoadMissingError,
         match="Key 'y' expected to be in the config, but was missing",
     ):
-        with _create_test_config_file(config) as config_pointer:
-            _ = load_yaml_from_file(config_pointer, DefaultComplexTestConfig)
+        _ = load_yaml_from_file(config_path, DefaultComplexTestConfig)
 
 
-def test__load__default_complex_with_valid_config_succeeds():
-    config = """some:
-    y: 1"""
-    with _create_test_config_file(config) as config_pointer:
-        assert load_yaml_from_file(
-            config_pointer, DefaultComplexTestConfig
-        ) == DefaultComplexTestConfig(DefaultTestConfig(), OnlySomeDefault(y=1))
+def test__load__default_complex_with_valid_config_succeeds(
+    make_temporary_config_file: TemporaryConfigFile,
+):
+    config_path = make_temporary_config_file(
+        """
+        some:
+            y: 1
+        """
+    )
+
+    assert load_yaml_from_file(config_path, DefaultComplexTestConfig) == DefaultComplexTestConfig(
+        DefaultTestConfig(), OnlySomeDefault(y=1)
+    )

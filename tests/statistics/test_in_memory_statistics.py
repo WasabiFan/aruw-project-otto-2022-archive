@@ -11,10 +11,7 @@ def test__statistics_register_new_counter_statistic__new_counter_statistic_regis
     new_counter_statistic = in_memory_statistic.register_new_counter_statistic("testInt")
 
     # Then
-    assert (
-        new_counter_statistic.get_name() == "testInt"
-        and in_memory_statistic.get_int("testInt") == 0
-    )
+    assert new_counter_statistic.name == "testInt" and in_memory_statistic.get_int("testInt") == 0
 
 
 def test__statistics_register_new_float_statistic__new_float_statistic_registered():
@@ -25,7 +22,7 @@ def test__statistics_register_new_float_statistic__new_float_statistic_registere
     new_float_statistic = in_memory_statistic.register_new_float_statistic("testFloat")
 
     # Then
-    assert new_float_statistic.get_name() == "testFloat" and in_memory_statistic.get_float(
+    assert new_float_statistic.name == "testFloat" and in_memory_statistic.get_float(
         "testFloat"
     ) == approx(0.0)
 
