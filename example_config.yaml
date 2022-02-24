@@ -34,7 +34,10 @@ detector:
   channel_count: 3
 
   # Threshold for detector positive
-  threshold: 0.5
+  confidence_threshold: 0.5
+
+  # Threshold for maximum permitted iou between any two detected target regions
+  duplicate_target_iou_threshold: 0.5
 
 # Target correlation and object permanence
 tracker:
