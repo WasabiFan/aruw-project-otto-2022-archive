@@ -66,7 +66,6 @@ test_config = DetectorConfiguration(
     weights_path="0f534e601ff5afd2fa08674f6007d054",
     gpus=0,
     precision="float",
-    num_images=2,
     time_size=1,
     image_height=272,
     image_width=480,
