@@ -69,7 +69,7 @@ class LightningTargetDetector(TargetDetector):
         Takes color frame of frameset, runs it through ML model, draws rectangles around targets.
 
         Args:
-            frameset: Frameset to extract targets from. Color frame should have dim (h, w, 3).
+            framesets: Framesets to extract targets from. Color frame should have dim (h, w, 3).
         Returns:
             ImageDetectedTargetSet containing targets of both colors.
         """
