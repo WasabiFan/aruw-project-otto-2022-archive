@@ -209,8 +209,6 @@ class MainApplication:
             self._tracker.update(world_relative_detected_targets)
 
             if selected_target not in self._tracker.all_tracked_targets:
-                # TODO: trigger reselection when asked by MCB:
-                # https://gitlab.com/aruw/vision/project-otto/-/issues/179
                 selector_rules = self._build_selector_rules(transform_provider)
                 selected_target = select_target(
                     self._selector_config, selector_rules, self._tracker.all_tracked_targets
