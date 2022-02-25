@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import Any, Set, TypeVar, Sequence, Tuple, List
+from typing import Any, List, Sequence, Set, Tuple, TypeVar
 
 import cv2  # type: ignore
 import numpy as np
@@ -34,7 +34,9 @@ class TargetDetector(ABC):
     """
 
     @abstractmethod
-    def detect_targets(self, framesets: List[Frameset[InFrame, TimeType]]) -> List[ImageDetectedTargetSet]:
+    def detect_targets(
+        self, framesets: List[Frameset[InFrame, TimeType]]
+    ) -> List[ImageDetectedTargetSet]:
         """
         Given a set of frames, detect targets and return a set of the targets that were detected.
 
@@ -60,7 +62,9 @@ class LightningTargetDetector(TargetDetector):
         if config.gpus > 0:
             _ = self._model.cuda()
 
-    def detect_targets(self, framesets: Sequence[Frameset[InFrame, TimeType]]) -> List[ImageDetectedTargetSet]:
+    def detect_targets(
+        self, framesets: Sequence[Frameset[InFrame, TimeType]]
+    ) -> List[ImageDetectedTargetSet]:
         """
         Takes color frame of frameset, runs it through ML model, draws rectangles around targets.
 
@@ -69,7 +73,6 @@ class LightningTargetDetector(TargetDetector):
         Returns:
             ImageDetectedTargetSet containing targets of both colors.
         """
-
         # Context enforcer
         if (0.0 * torch.empty(1, requires_grad=True)).requires_grad:
             raise RuntimeError("Expected method to be run within torch.no_grad() context.")
@@ -93,14 +96,18 @@ class LightningTargetDetector(TargetDetector):
             osizes.append(frameset.color.shape)
 
             color = frameset.color
-            color: npt.NDArray[np.uint8] = cv2.resize(color, dsize=rsize, interpolation=cv2.INTER_CUBIC)
+            color: npt.NDArray[np.uint8] = cv2.resize(
+                color, dsize=rsize, interpolation=cv2.INTER_CUBIC
+            )
 
             color: npt.NDArray[np.uint8] = cv2.cvtColor(color, cv2.COLOR_BGR2RGB)
             # H,W,C -> C,H,W
             color = np.swapaxes(color, 0, 2)
-            color = np.swapaxes(color, 1, 2)  # TODO: Optimizations?
+            color = np.swapaxes(color, 1, 2)
 
-            data: torch.Tensor = torch.cat((data, (torch.from_numpy(color / 255))[None, :, :, :]), 0)
+            data: torch.Tensor = torch.cat(
+                (data, (torch.from_numpy(color / 255))[None, :, :, :]), 0
+            )
 
         data = data.to(torch_dtypes[self._config.precision])
 
@@ -124,9 +131,9 @@ class LightningTargetDetector(TargetDetector):
 
         image_detected_target_sets: List[ImageDetectedTargetSet] = []
         for i in range(len(framesets)):
-            image_detected_target_sets.append(ImageDetectedTargetSet(
-                set.union(plate_sets_blue[i], plate_sets_red[i])
-            ))
+            image_detected_target_sets.append(
+                ImageDetectedTargetSet(set.union(plate_sets_blue[i], plate_sets_red[i]))
+            )
         return image_detected_target_sets
 
     def _create_plate_set(
@@ -144,9 +151,9 @@ class LightningTargetDetector(TargetDetector):
         Args:
             color: The color of plate that the the heatmap is detecting.
             heatmap: (b, h, w) Tensor containing confidence of existence of plate at point (y, x).
-            offset_map: (b, 2, h, w) Tensor containing y and x offsets of plate center from point, in
-                index-units (e.g., offset_map[:, 3, 4] == [-1, 1] means add -1 to the y index and 1
-                to the x index of the peak to get its actual position).
+            offset_map: (b, 2, h, w) Tensor containing y and x offsets of plate center from point,
+                in index-units (e.g., offset_map[:, 3, 4] == [-1, 1] means add -1 to the y index and
+                1 to the x index of the peak to get its actual position).
             size_map: (b, 2, h, w) Tensor containing y and x sizes of plate occupying that point, in
                 in image-dim-units (i.e., a value 0.5 means half the width/height of the heatmap).
             scale_dims: Final image (height, width) to scale to.

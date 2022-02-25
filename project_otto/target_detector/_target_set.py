@@ -2,8 +2,8 @@
 from dataclasses import dataclass
 from typing import Set, TypeVar
 
-from ._target import DetectedTargetRegion
 from ..spatial import Frame
+from ._target import DetectedTargetRegion
 
 InFrame = TypeVar("InFrame", bound=Frame)
 

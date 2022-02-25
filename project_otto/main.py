@@ -187,7 +187,9 @@ class MainApplication:
             transform_provider = self._build_transform_provider(odometry)
 
             camera_relative_detected_targets = (
-                CameraRelativeDetectedTargetSet.from_detected_rectangles(frameset, detected_plates[0])
+                CameraRelativeDetectedTargetSet.from_detected_rectangles(
+                    frameset, detected_plates[0]
+                )
             )
             world_relative_detected_targets = WorldDetectedTargetSet.from_camera_relative(
                 camera_relative_detected_targets,

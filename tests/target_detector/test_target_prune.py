@@ -5,7 +5,7 @@ from project_otto.target_detector import (
     DetectedTargetRegion,
     ImageDetectedTargetSet,
     TargetPruneConfiguration,
-    prune_invalid_targets
+    prune_invalid_targets,
 )
 
 

@@ -2,12 +2,12 @@
 from dataclasses import dataclass
 from typing import Set
 
-from project_otto.frames import WorldFrame, ColorCameraFrame
+from project_otto.frames import ColorCameraFrame, WorldFrame
 from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
 
+from ..spatial import Transform
 from ._camera_relative_detected_target_set import CameraRelativeDetectedTargetSet
 from ._target import DetectedTargetPosition
-from ..spatial import Transform
 
 
 @dataclass
@@ -47,8 +47,3 @@ class WorldDetectedTargetSet:
         )
 
         return WorldDetectedTargetSet(positions, jetson_timestamp, odometry_timestamp)
-
-    # TODO: Anti-overlap set union
-    @staticmethod
-    def union():
-        pass

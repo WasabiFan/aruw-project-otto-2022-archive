@@ -54,6 +54,7 @@ class FS2(Frameset[F2, T], metaclass=abc.ABCMeta):
 
 class DummyModel(pl.LightningModule):
     """Dummy model returns single peak at (0, 0)."""
+
     # TODO: Make this return arbitrary batch size
 
     def forward(self, *args: Any, **kwargs: Any) -> torch.Tensor:
@@ -156,7 +157,9 @@ def test__create_plate_set__one_peak_rectangle_correct():
 
 def test__detect_targets__pre_post_processing_one_peak_rectangle_correct():
     # Given
-    frameset1 = FS1(np.zeros((272, 480, 3), dtype=np.uint8), np.zeros((272, 480)), T(0), "intrinsics")
+    frameset1 = FS1(
+        np.zeros((272, 480, 3), dtype=np.uint8), np.zeros((272, 480)), T(0), "intrinsics"
+    )
     dummy_model = DummyModel()
     detector = LightningTargetDetector(test_config, dummy_model)
 
@@ -170,8 +173,12 @@ def test__detect_targets__pre_post_processing_one_peak_rectangle_correct():
 
 def test__detect_targets__two_framesets_from_different_frames():
     # Given
-    frameset1 = FS1(np.zeros((272, 480, 3), dtype=np.uint8), np.zeros((272, 480)), T(0), "intrinsics")
-    frameset2 = FS2(np.zeros((272, 480, 3), dtype=np.uint8), np.zeros((272, 480)), T(0), "intrinsics")
+    frameset1 = FS1(
+        np.zeros((272, 480, 3), dtype=np.uint8), np.zeros((272, 480)), T(0), "intrinsics"
+    )
+    frameset2 = FS2(
+        np.zeros((272, 480, 3), dtype=np.uint8), np.zeros((272, 480)), T(0), "intrinsics"
+    )
     dummy_model = DummyModel()
     detector = LightningTargetDetector(test_config, dummy_model)
     framesets = (frameset1, frameset2)
@@ -202,7 +209,9 @@ def test__detect_targets__raises_error_on_wrong_color_frame_dims():
 
 def test__detect_targets__raises_error_on_wrong_color_frame_shape():
     # Given
-    frameset = FS1(np.zeros((272, 480, 2), dtype=np.uint8), np.zeros((272, 480)), T(0), "intrinsics")
+    frameset = FS1(
+        np.zeros((272, 480, 2), dtype=np.uint8), np.zeros((272, 480)), T(0), "intrinsics"
+    )
     dummy_model = DummyModel()
     detector = LightningTargetDetector(test_config, dummy_model)
 
@@ -260,7 +269,12 @@ def test__create_plate_set__coordinates_outside_image_clamped_to_boundaries():
 @lightning_model_test
 def test__detect_targets__detects_nothing_from_nothing():
     # Given
-    frameset = FS1(np.zeros((272, 480, 3), dtype=np.uint8), np.zeros((272, 480), dtype=np.uint8), T(0), "intrinsics")
+    frameset = FS1(
+        np.zeros((272, 480, 3), dtype=np.uint8),
+        np.zeros((272, 480), dtype=np.uint8),
+        T(0),
+        "intrinsics",
+    )
     detector = LightningTargetDetector.from_weights_checkpoint(test_config)
 
     # When

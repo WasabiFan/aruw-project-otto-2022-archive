@@ -4,8 +4,8 @@ from typing import Set, TypeVar
 from project_otto.robomaster import TeamColor
 from project_otto.spatial import Frame
 from project_otto.target_detector._target import DetectedTargetRegion
-from project_otto.target_detector._target_set import ImageDetectedTargetSet
 from project_otto.target_detector._target_prune_configuration import TargetPruneConfiguration
+from project_otto.target_detector._target_set import ImageDetectedTargetSet
 
 InFrame = TypeVar("InFrame", bound=Frame)
 
