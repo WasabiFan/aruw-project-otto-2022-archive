@@ -45,7 +45,7 @@ def main():
         print(tracker.centers)
 
         color_preview = frames.color  # type: ignore
-        for plate in targets.plates:
+        for plate in targets[0].plates:
             if plate.color == robomaster.TeamColor.RED:
                 cv2.rectangle(
                     color_preview,
