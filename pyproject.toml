@@ -94,6 +94,9 @@ flake8-docstrings = ["-*"]
 [tool.flakehell.exceptions."tools/"]
 flake8-docstrings = ["-*"]
 
+[tool.flakehell.exceptions."deployment/"]
+flake8-docstrings = ["-*"]
+
 [tool.flakehell.exceptions."tasks.py"]
 flake8-docstrings = ["-*"]
 
