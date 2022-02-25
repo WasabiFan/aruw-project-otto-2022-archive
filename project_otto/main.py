@@ -193,7 +193,7 @@ class MainApplication:
             )
             world_relative_detected_targets = WorldDetectedTargetSet.from_camera_relative(
                 camera_relative_detected_targets,
-                transform_provider.camera_frame_to_world_frame_transform,
+                transform_provider,
                 odometry.timestamp,
             )
 
