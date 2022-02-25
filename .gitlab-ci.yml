@@ -56,6 +56,7 @@ quality:
 # docs build
 docs:
   <<: *install-deps
+  <<: *only-mrs
 
   script:
     - poetry run gen-docs

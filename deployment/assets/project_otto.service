@@ -1,0 +1,11 @@
+[Unit]
+Description=ARUW Project Otto
+After=local-fs.target
+
+[Service]
+User=root
+Type=simple
+ExecStart=/home/aruw/project-otto/deployment/assets/startup.sh
+
+[Install]
+WantedBy=multi-user.target

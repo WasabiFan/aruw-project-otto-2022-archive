@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from typing import Tuple
 
 import numpy as np
 import numpy.typing as npt
@@ -9,8 +10,8 @@ Tensor = npt.NDArray[np.float64]
 def assert_valid_covariance(tensor_name: str, tensor: Tensor):
     """Shortcut for covariance property checking."""
     flattened_tensor: Tensor = np.reshape(tensor, 2 * (int(np.sqrt(np.prod(tensor.shape))),))
-    if np.any(np.diag(flattened_tensor) < 0):
-        raise InvalidCovarianceDiagonalError(tensor_name)
+    if np.any(np.linalg.eigvals(flattened_tensor) < 0):
+        raise InvalidCovariancePosSemiDefiniteError(tensor_name)
     if not np.allclose(flattened_tensor, np.transpose(flattened_tensor)):
         raise InvalidCovarianceAsymmetricError(tensor_name)
 
@@ -42,7 +43,27 @@ class Estimation:
         return self.expectation, self.covariance
 
 
-class InvalidCovarianceDiagonalError(Exception):
+def nearest_valid_covariance(covariance: Tensor) -> Tensor:
+    """
+    Function which corrects internal covariance against floating point errors via polar decomp.
+    """
+    flattened_covariance: Tensor = np.reshape(
+        covariance, 2 * (int(np.sqrt(np.prod(covariance.shape))),)
+    )
+    symmetric_covariance = 0.5 * (flattened_covariance + np.transpose(flattened_covariance))
+    decomp: Tuple[Tensor, Tensor, Tensor] = np.linalg.svd(symmetric_covariance, hermitian=True)
+    almost_symmetric_polar_factor = np.matmul(
+        np.transpose(decomp[2]), np.matmul(np.diag(decomp[1]), decomp[2])
+    )
+    symmetric_polar_factor = 0.5 * (
+        almost_symmetric_polar_factor + np.transpose(almost_symmetric_polar_factor)
+    )
+    flattened_valid_covariance = 0.5 * (symmetric_covariance + symmetric_polar_factor)
+    valid_covariance: Tensor = np.reshape(flattened_valid_covariance, covariance.shape)
+    return valid_covariance
+
+
+class InvalidCovariancePosSemiDefiniteError(Exception):
     """Exception raised when given array for covariance has negative entries in diagonal."""
 
     def __init__(self, tensor_name: str):

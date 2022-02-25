@@ -139,15 +139,15 @@ def test__create_plate_set__one_peak_rectangle_correct():
     size_map[0, 1, 0, 0] = 1
     dummy_model = DummyModel()
     detector = LightningTargetDetector(test_config, dummy_model)
-    expected_plate = {DetectedTargetRegion(TeamColor.BLUE, Rectangle(0, 0, 480, 272))}
+    expected_plate_set = {DetectedTargetRegion(1.0, TeamColor.BLUE, Rectangle(0, 0, 480, 272))}
 
     # When
-    plate_set = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
+    plate_sets = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
         TeamColor.BLUE, target_heatmap, offset_map, size_map, [(272, 480)]
     )
 
     # Then
-    assert expected_plate in plate_set
+    assert expected_plate_set in plate_sets
 
 
 def test__detect_targets__pre_post_processing_one_peak_rectangle_correct():
@@ -247,15 +247,15 @@ def test__create_plate_set__coordinates_outside_image_clamped_to_boundaries():
     size_map[0, 1, 0, 0] = 1.1
     dummy_model = DummyModel()
     detector = LightningTargetDetector(test_config, dummy_model)
-    expected_plate_set = {DetectedTargetRegion(TeamColor.BLUE, Rectangle(0, 0, 480, 272))}
+    expected_plate_set = {DetectedTargetRegion(1.0, TeamColor.BLUE, Rectangle(0, 0, 480, 272))}
 
     # When
-    plate_set = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
+    plate_sets = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
         TeamColor.BLUE, target_heatmap, offset_map, size_map, [(272, 480)]
     )
 
     # Then
-    assert expected_plate_set in plate_set
+    assert expected_plate_set in plate_sets
 
 
 @lightning_model_test

@@ -12,7 +12,7 @@ def test__target_class__can_be_added_to_set():
     """
 
     # Given
-    target = DetectedTargetRegion(TeamColor.RED, Rectangle(0, 0, 1, 1))
+    target = DetectedTargetRegion(1.0, TeamColor.RED, Rectangle(0, 0, 1, 1))
 
     # When
     target_set: Set[DetectedTargetRegion] = set()

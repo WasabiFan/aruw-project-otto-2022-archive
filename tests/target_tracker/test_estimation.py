@@ -5,7 +5,8 @@ import pytest
 from project_otto.target_tracker.estimators import (
     Estimation,
     InvalidCovarianceAsymmetricError,
-    InvalidCovarianceDiagonalError,
+    InvalidCovariancePosSemiDefiniteError,
+    nearest_valid_covariance,
 )
 
 Tensor = npt.NDArray[np.float64]
@@ -56,8 +57,17 @@ def test__init__non_positive_definite_covariance_raises_error():
     covariance: Tensor = np.array([[-1]])
 
     # When
-    with pytest.raises(InvalidCovarianceDiagonalError) as exc_info:
+    with pytest.raises(InvalidCovariancePosSemiDefiniteError) as exc_info:
         _ = Estimation(expectation, covariance)
 
     # Then
     assert str(exc_info.value) == "Expected tensor covariance to be positive semi-definite."
+
+
+def test__nearest_valid_covariance__works():
+    bad_covariance: npt.NDArray[np.float64] = np.array([[1002.1, 1.96], [12.35, 101.3]])
+
+    corrected_covariance = nearest_valid_covariance(bad_covariance)
+
+    assert np.all(np.linalg.eigvals(corrected_covariance) >= 0)
+    assert np.all(corrected_covariance == np.transpose(corrected_covariance))

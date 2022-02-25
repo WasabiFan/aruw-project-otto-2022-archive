@@ -76,6 +76,13 @@ class Orientation(Generic[InFrame]):
             values_tuple[0], values_tuple[1], values_tuple[2], values_tuple[3]
         )
 
+    @staticmethod
+    def of_identity() -> "Orientation[InFrame]":
+        """
+        Returns an Orientation representing a null/identity/unit rotation -- "straight ahead".
+        """
+        return Orientation[InFrame](1, 0, 0, 0)
+
     def as_tuple(self) -> Tuple[float, float, float, float]:
         """
         Extract the raw values associated with this Orientation's quaternion representation.

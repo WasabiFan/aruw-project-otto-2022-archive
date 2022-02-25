@@ -87,6 +87,13 @@ class Position(Generic[InFrame]):
         values_tuple = tuple(values)
         return Position(values_tuple[0], values_tuple[1], values_tuple[2])
 
+    @staticmethod
+    def of_origin() -> "Position[InFrame]":
+        """
+        Returns a Position with zeroes in all axes.
+        """
+        return Position[InFrame](0, 0, 0)
+
     def __add__(self, vector: Vector[InFrame]) -> "Position[InFrame]":
         """
         Returns the Position given by adding a given Vector ``vector`` to this Position.

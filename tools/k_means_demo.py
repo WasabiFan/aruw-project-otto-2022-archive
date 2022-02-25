@@ -37,7 +37,7 @@ def main():
         )
         target_list = [
             DetectedTargetPosition[WorldFrame](
-                color=p.color, position=Position.from_values(p.position.as_tuple())
+                confidence=1.0, color=p.color, position=Position.from_values(p.position.as_tuple())
             )
             for p in target_set.positions
         ]

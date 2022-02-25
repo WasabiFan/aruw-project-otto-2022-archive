@@ -24,29 +24,24 @@ class DummyTrackedTarget(TrackedTarget):
         config: TargetConfiguration,
         initial_position: Position[WorldFrame],
         initial_timestamp: JetsonTimestamp,
+        instance_id: int,
     ):
-        super().__init__(config, initial_position, initial_timestamp)
+        super().__init__(initial_timestamp, instance_id)
         self.position_history = [initial_position]
         self.time = initial_timestamp
-        self._last_measured_timestamp = initial_timestamp
 
     @property
     def latest_estimated_position(self) -> Position[WorldFrame]:
         return self.position_history[-1]
 
-    @property
-    def last_measured_timestamp(self) -> JetsonTimestamp:
-        return self._last_measured_timestamp
-
-    def set_last_measured_timestamp(self, timestamp: JetsonTimestamp):
-        self._last_measured_timestamp = timestamp
+    def extrapolate_position(self, timestamp: JetsonTimestamp) -> Position[WorldFrame]:
+        return self.position_history[-1]
 
     def update_from_new_position_measurement(
         self, position: Position[WorldFrame], timestamp: JetsonTimestamp
     ):
         self.position_history.append(position)
         self.time = timestamp
-        self._last_measured_timestamp = timestamp
 
     def update_from_extrapolation(self, timestamp: JetsonTimestamp):
         self.time = timestamp
@@ -77,10 +72,14 @@ test_target_config = TargetConfiguration(
 )
 
 
-def create_dummy_tracked_target(
-    position_history: List[Position[WorldFrame]], latest_timestamp: JetsonTimestamp
+def create_expected_target(
+    position_history: List[Position[WorldFrame]],
+    latest_timestamp: JetsonTimestamp,
+    instance_id: int,
 ):
-    target = DummyTrackedTarget(test_target_config, position_history[0], latest_timestamp)
+    target = DummyTrackedTarget(
+        test_target_config, position_history[0], latest_timestamp, instance_id
+    )
     target.position_history = position_history
     return target
 
@@ -109,12 +108,12 @@ def test__update__no_measured_targets_yields_no_tracked_targets():
 def test__update__creates_new_measured_target():
     # Given
     target_tracker = TargetTracker(test_tracker_config, test_target_config, DummyTrackedTarget)
-    detected_target = DetectedTargetPosition(TeamColor.BLUE, Position(0, 0, 0, WorldFrame))
+    detected_target = DetectedTargetPosition(1.0, TeamColor.BLUE, Position(0, 0, 0, WorldFrame))
     measured_targets = WorldDetectedTargetSet(
         {detected_target}, JetsonTimestamp(0), OdometryTimestamp(0)
     )
     expected_target_list = [
-        create_dummy_tracked_target([Position(0, 0, 0, WorldFrame)], JetsonTimestamp(0))
+        create_expected_target([Position(0, 0, 0, WorldFrame)], JetsonTimestamp(0), 1)
     ]
 
     # When
@@ -128,13 +127,15 @@ def test__update__one_measured_target_correlates_when_sufficiently_close():
     # Given
     target_tracker = TargetTracker(test_tracker_config, test_target_config, DummyTrackedTarget)
     target_tracker._targets = [  # type: ignore[reportPrivateUsage]
-        DummyTrackedTarget(test_target_config, Position(0, 0, 0), JetsonTimestamp(0))
+        DummyTrackedTarget(test_target_config, Position(0, 0, 0), JetsonTimestamp(0), 1)
     ]
-    detected_target_set = {DetectedTargetPosition(TeamColor.BLUE, Position(1, 1, 1, WorldFrame))}
+    detected_target_set = {
+        DetectedTargetPosition(1.0, TeamColor.BLUE, Position(1, 1, 1, WorldFrame))
+    }
     measured_targets = WorldDetectedTargetSet(
         detected_target_set, JetsonTimestamp(1), OdometryTimestamp(1)
     )
-    expected_target_list = [create_dummy_tracked_target([Position(0, 0, 0)], JetsonTimestamp(1))]
+    expected_target_list = [create_expected_target([Position(0, 0, 0)], JetsonTimestamp(1), 1)]
     expected_target_list[0].position_history.append(Position(1, 1, 1, WorldFrame))
 
     # When
@@ -148,20 +149,22 @@ def test__update__creates_new_target_when_measured_too_far():
     # Given
     target_tracker = TargetTracker(test_tracker_config, test_target_config, DummyTrackedTarget)
     target_tracker._targets = [  # type: ignore[reportPrivateUsage]
-        DummyTrackedTarget(test_target_config, Position(0, 0, 0), JetsonTimestamp(0))
+        DummyTrackedTarget(test_target_config, Position(0, 0, 0), JetsonTimestamp(0), 1)
     ]
     detected_target_set = {
         DetectedTargetPosition(
-            TeamColor.BLUE, Position(test_tracker_config.max_distance + 1, 0, 0, WorldFrame)
+            1.0, TeamColor.BLUE, Position(test_tracker_config.max_distance + 1, 0, 0, WorldFrame)
         )
     }
     measured_targets = WorldDetectedTargetSet(
         detected_target_set, JetsonTimestamp(1), OdometryTimestamp(1)
     )
     expected_target_list = [
-        create_dummy_tracked_target([Position(0, 0, 0, WorldFrame)], JetsonTimestamp(1)),
-        create_dummy_tracked_target(
-            [Position(test_tracker_config.max_distance + 1, 0, 0, WorldFrame)], JetsonTimestamp(1)
+        create_expected_target([Position(0, 0, 0, WorldFrame)], JetsonTimestamp(1), 1),
+        create_expected_target(
+            [Position(test_tracker_config.max_distance + 1, 0, 0, WorldFrame)],
+            JetsonTimestamp(1),
+            2,
         ),
     ]
 
@@ -176,18 +179,18 @@ def test__update__closer_measurement_gets_correlated():
     # Given
     target_tracker = TargetTracker(test_tracker_config, test_target_config, DummyTrackedTarget)
     target_tracker._targets = [  # type: ignore[reportPrivateUsage]
-        DummyTrackedTarget(test_target_config, Position(0, 0, 0), JetsonTimestamp(0))
+        DummyTrackedTarget(test_target_config, Position(0, 0, 0), JetsonTimestamp(0), 1)
     ]
     detected_target_set = {
-        DetectedTargetPosition(TeamColor.BLUE, Position(1, 0, 0, WorldFrame)),
-        DetectedTargetPosition(TeamColor.BLUE, Position(1, 1, 1, WorldFrame)),
+        DetectedTargetPosition(1.0, TeamColor.BLUE, Position(1, 0, 0, WorldFrame)),
+        DetectedTargetPosition(1.0, TeamColor.BLUE, Position(1, 1, 1, WorldFrame)),
     }
     measured_targets = WorldDetectedTargetSet(
         detected_target_set, JetsonTimestamp(1), OdometryTimestamp(1)
     )
     expected_target_list = [
-        create_dummy_tracked_target([Position(0, 0, 0), Position(1, 0, 0)], JetsonTimestamp(1)),
-        create_dummy_tracked_target([Position(1, 1, 1)], JetsonTimestamp(1)),
+        create_expected_target([Position(0, 0, 0), Position(1, 0, 0)], JetsonTimestamp(1), 1),
+        create_expected_target([Position(1, 1, 1)], JetsonTimestamp(1), 2),
     ]
 
     # When
@@ -201,7 +204,7 @@ def test__update__drops_stale_target():
     # Given
     target_tracker = TargetTracker(test_tracker_config, test_target_config, DummyTrackedTarget)
     target_tracker._targets = [  # type: ignore[reportPrivateUsage]
-        DummyTrackedTarget(test_target_config, Position(0, 0, 0), JetsonTimestamp(0))
+        DummyTrackedTarget(test_target_config, Position(0, 0, 0), JetsonTimestamp(0), 1)
     ]
     detected_target_set: Set[DetectedTargetPosition[WorldFrame]] = set()
     measured_targets = WorldDetectedTargetSet(

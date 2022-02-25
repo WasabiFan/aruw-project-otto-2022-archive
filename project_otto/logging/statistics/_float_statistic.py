@@ -3,9 +3,9 @@ from abc import ABC, abstractmethod
 
 class FloatStatistic(ABC):
     """
-    Interface for FloatStatistics.
+    Interface for float_statistics.
 
-    This ABC is an interface for FloatStatistics
+    This ABC is an interface for float_statistics
     """
 
     @abstractmethod
@@ -28,12 +28,10 @@ class FloatStatistic(ABC):
         """
         pass
 
+    @property
     @abstractmethod
-    def get_name(self) -> str:
+    def name(self) -> str:
         """
-        Returns the name of the statistic.
-
-        Returns:
-            Returns the name of the statistic
+        The name of the statistic.
         """
         pass

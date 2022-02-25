@@ -3,9 +3,9 @@ from abc import ABC, abstractmethod
 
 class CounterStatistic(ABC):
     """
-    Interface for CounterStatistics.
+    Interface for counter_statistics.
 
-    This ABC is an interface for CounterStatistics
+    This ABC is an interface for counter_statistics
     """
 
     @abstractmethod
@@ -28,12 +28,10 @@ class CounterStatistic(ABC):
         """
         pass
 
+    @property
     @abstractmethod
-    def get_name(self) -> str:
+    def name(self) -> str:
         """
-        Returns the name of the statistic.
-
-        Returns:
-            Returns the name of the statistic
+        The name of the statistic.
         """
         pass

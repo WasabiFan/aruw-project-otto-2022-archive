@@ -3,7 +3,11 @@ from typing import Tuple
 import numpy as np
 import numpy.typing as npt
 
-from project_otto.target_tracker.estimators._estimation import Estimation, assert_valid_covariance
+from project_otto.target_tracker.estimators._estimation import (
+    Estimation,
+    assert_valid_covariance,
+    nearest_valid_covariance,
+)
 
 Tensor = npt.NDArray[np.float64]
 
@@ -87,7 +91,9 @@ class KalmanFilter:
         x: Tensor = np.reshape(np.einsum("ij,j->i", transform_f, estimation_f), self._n)
         s: Tensor = (
             np.reshape(
-                np.nan_to_num(np.einsum("ij,jk,lk->il", transform_f, covariance_f, transform_f)),
+                nearest_valid_covariance(
+                    np.einsum("ij,jk,lk->il", transform_f, covariance_f, transform_f)
+                ),
                 2 * self._n,
             )
             + evol_noise
@@ -121,7 +127,9 @@ class KalmanFilter:
 
         # Fit prediction to observation
         x: Tensor = np.reshape(x + np.einsum("ij,j->i", k, y), self._n)
-        s: Tensor = np.reshape(s - np.einsum("ij,jk,kl->il", k, h, s), 2 * self._n)
+        s: Tensor = np.reshape(
+            nearest_valid_covariance(s - np.einsum("ij,jk,kl->il", k, h, s)), 2 * self._n
+        )
 
         return Estimation(x, s)
 

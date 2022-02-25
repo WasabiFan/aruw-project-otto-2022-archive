@@ -1,3 +1,4 @@
+import math
 from dataclasses import InitVar, dataclass
 from typing import Any, Collection, Generic, Tuple, Type, TypeVar
 
@@ -90,6 +91,18 @@ class Vector(Generic[InFrame]):
             return NotImplemented
         return Vector(self.x + vector.x, self.y + vector.y, self.z + vector.z)
 
+    def __sub__(self, vector: "Vector[InFrame]") -> "Vector[InFrame]":
+        """
+        Returns the Vector given by subtracting a given Vector ``vector`` to this Vector.
+
+        Args:
+            vector: the Vector to subtract from this vector.
+
+        Returns:
+            The resulting vector.
+        """
+        return Vector(self.x - vector.x, self.y - vector.y, self.z - vector.z)
+
     def __mul__(self, scalar: float) -> "Vector[InFrame]":
         """
         Returns the Vector given by element-wise multiplication.
@@ -122,3 +135,9 @@ class Vector(Generic[InFrame]):
             raise ZeroDivisionError()
 
         return Vector(self.x / divisor, self.y / divisor, self.z / divisor)
+
+    def magnitude(self) -> float:
+        """
+        Returns the magnitude of this vector.
+        """
+        return math.sqrt(self.x ** 2 + self.y ** 2 + self.z ** 2)

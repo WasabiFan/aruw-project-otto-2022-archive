@@ -55,7 +55,9 @@ class CameraRelativeDetectedTargetSet:
             if depth is not None:
                 positions.add(
                     DetectedTargetPosition(
-                        target.color, frameset.point_to_position(target.rectangle.center, depth)
+                        target.detection_confidence,
+                        target.color,
+                        frameset.point_to_position(target.rectangle.center, depth),
                     )
                 )
         return CameraRelativeDetectedTargetSet(positions, frameset.time)

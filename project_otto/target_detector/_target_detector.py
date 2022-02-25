@@ -132,9 +132,12 @@ class LightningTargetDetector(TargetDetector):
         )
 
         image_detected_target_sets: List[ImageDetectedTargetSet] = []
-        for i in range(len(framesets)):
+        for plate_set_red, plate_set_blue in zip(plate_sets_red, plate_sets_blue):
             image_detected_target_sets.append(
-                ImageDetectedTargetSet(set.union(plate_sets_blue[i], plate_sets_red[i]))
+                ImageDetectedTargetSet(
+                    set.union(plate_set_blue, plate_set_red)).non_max_suppressed(
+                    iou_threshold=self._config.duplicate_target_iou_threshold
+                )
             )
         return image_detected_target_sets
 
@@ -168,7 +171,7 @@ class LightningTargetDetector(TargetDetector):
         # Get discrete local maxima to extract cohesive "blobs" from heatmap
         peaks = (
             heatmap
-            * torch.gt(heatmap, self._config.threshold)
+            * torch.gt(heatmap, self._config.confidence_threshold)
             * torch.eq(heatmap, max_pool2d(heatmap, (3, 3), stride=1, padding=1))
         )
         peak_indices = torch.nonzero(peaks)
@@ -184,7 +187,8 @@ class LightningTargetDetector(TargetDetector):
             b_idx = int(peak_indices[idx_idx, 0].item())
             y_idx = peak_indices[idx_idx, 1].item()
             x_idx = peak_indices[idx_idx, 2].item()
-            y_c = (float(y_idx) + float(offset_map[b_idx, 0, y_idx, x_idx].item())) / float(
+            confidence: float = float(heatmap[b_idx, y_idx, x_idx].float().item())
+            y_c = (float(y_idx) + float(offset_map[b_idx, y_idx, x_idx].item())) / float(
                 heatmap.shape[1]
             )
             x_c = (float(x_idx) + float(offset_map[b_idx, 1, y_idx, x_idx].item())) / float(
@@ -203,7 +207,7 @@ class LightningTargetDetector(TargetDetector):
             x1 = clamp_to_width(x1, b_idx)
             y1 = clamp_to_height(y1, b_idx)
 
-            plate_sets[b_idx].add(DetectedTargetRegion(color, IntRectangle(x0, y0, x1, y1)))
+            plate_sets[b_idx].add(DetectedTargetRegion(confidence, color, IntRectangle(x0, y0, x1, y1)))
 
         return plate_sets
 
