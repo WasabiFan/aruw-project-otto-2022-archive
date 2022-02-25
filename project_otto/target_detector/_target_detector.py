@@ -79,7 +79,9 @@ class LightningTargetDetector(TargetDetector):
 
         osizes = []
         rsize = (self._config.image_height, self._config.image_width)
-        data: torch.Tensor = torch.tensor((0, 0, 0, 0))
+        data: torch.Tensor = torch.empty(
+            (0, 3, self._config.image_width, self._config.image_height)
+        )
 
         for frameset in framesets:
             if len(frameset.color.shape) != 3:

@@ -2,10 +2,10 @@
 from dataclasses import dataclass
 from typing import Set
 
-from project_otto.frames import ColorCameraFrame, WorldFrame
+from project_otto.frames import WorldFrame
 from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
+from project_otto.transform_providers import CameraFrameToWorldFrameTransformProvider
 
-from ..spatial import Transform
 from ._camera_relative_detected_target_set import CameraRelativeDetectedTargetSet
 from ._target import DetectedTargetPosition
 
@@ -23,7 +23,7 @@ class WorldDetectedTargetSet:
     @staticmethod
     def from_camera_relative(
         camera_relative_target_set: CameraRelativeDetectedTargetSet,
-        to_world_transform: Transform[ColorCameraFrame, WorldFrame],
+        to_world_transform_provider: CameraFrameToWorldFrameTransformProvider,
         odometry_timestamp: OdometryTimestamp,
     ) -> "WorldDetectedTargetSet":
         """
@@ -31,10 +31,11 @@ class WorldDetectedTargetSet:
 
         Args:
             camera_relative_target_set: Set of detected target positions in the camera frame
-            to_world_transform: Guaranteed provider of transform from camera frame to world
+            to_world_transform_provider: Guaranteed provider of transform from camera frame to world
             odometry_timestamp: timestamp to which the given transform provider corresponds
         """
         jetson_timestamp = camera_relative_target_set.timestamp
+        to_world_transform = to_world_transform_provider.camera_frame_to_world_frame_transform
 
         positions = set(
             (
