@@ -71,7 +71,8 @@ test_config = DetectorConfiguration(
     image_height=272,
     image_width=480,
     channel_count=3,
-    threshold=0.5,
+    confidence_threshold=0.5,
+    duplicate_target_iou_threshold=0.5,
 )
 
 
