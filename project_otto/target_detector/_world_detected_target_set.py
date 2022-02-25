@@ -1,16 +1,13 @@
 """Target set in the world frame."""
 from dataclasses import dataclass
-from typing import Set, TypeVar
+from typing import Set
 
 from project_otto.frames import WorldFrame, ColorCameraFrame
 from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
-from project_otto.transform_providers import CameraFrameToWorldFrameTransformProvider
 
 from ._camera_relative_detected_target_set import CameraRelativeDetectedTargetSet
 from ._target import DetectedTargetPosition
 from ..spatial import Transform
-
-InCameraFrame = TypeVar("InCameraFrame", bound=ColorCameraFrame)
 
 
 @dataclass
@@ -25,8 +22,8 @@ class WorldDetectedTargetSet:
 
     @staticmethod
     def from_camera_relative(
-        camera_relative_target_set: CameraRelativeDetectedTargetSet[InCameraFrame],
-        to_world_transform: Transform[InCameraFrame, WorldFrame],
+        camera_relative_target_set: CameraRelativeDetectedTargetSet,
+        to_world_transform: Transform[ColorCameraFrame, WorldFrame],
         odometry_timestamp: OdometryTimestamp,
     ) -> "WorldDetectedTargetSet":
         """
@@ -41,7 +38,7 @@ class WorldDetectedTargetSet:
 
         positions = set(
             (
-                DetectedTargetPosition(
+                DetectedTargetPosition[WorldFrame](
                     target.color,
                     to_world_transform.apply_to_position(target.position),
                 )

@@ -157,17 +157,32 @@ def test__create_plate_set__one_peak_rectangle_correct():
 def test__detect_targets__pre_post_processing_one_peak_rectangle_correct():
     # Given
     frameset1 = FS1(np.zeros((272, 480, 3), dtype=np.uint8), np.zeros((272, 480)), T(0), "intrinsics")
-    frameset2 = FS2(np.zeros((272, 480, 3), dtype=np.uint8), np.zeros((272, 480)), T(0),
-                   "intrinsics")
     dummy_model = DummyModel()
     detector = LightningTargetDetector(test_config, dummy_model)
 
     # When
     with torch.no_grad():
-        target_set = detector.detect_targets([frameset1, frameset2])
+        target_set = detector.detect_targets([frameset1])
 
     # Then
     assert len(target_set[0].plates) == 1
+
+
+def test__detect_targets__two_framesets_from_different_frames():
+    # Given
+    frameset1 = FS1(np.zeros((272, 480, 3), dtype=np.uint8), np.zeros((272, 480)), T(0), "intrinsics")
+    frameset2 = FS2(np.zeros((272, 480, 3), dtype=np.uint8), np.zeros((272, 480)), T(0), "intrinsics")
+    dummy_model = DummyModel()
+    detector = LightningTargetDetector(test_config, dummy_model)
+    framesets = (frameset1, frameset2)
+
+    # When
+    with torch.no_grad():
+        target_set = detector.detect_targets(framesets)
+
+    # Then
+    assert len(target_set[0].plates) == 1
+    assert len(target_set[1].plates) == 1
 
 
 def test__detect_targets__raises_error_on_wrong_color_frame_dims():

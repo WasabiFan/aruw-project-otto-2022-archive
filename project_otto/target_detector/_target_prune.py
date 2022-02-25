@@ -3,20 +3,18 @@ from typing import Set, TypeVar
 
 from project_otto.robomaster import TeamColor
 from project_otto.spatial import Frame
-from project_otto.target_detector import (
-    DetectedTargetRegion,
-    ImageDetectedTargetSet,
-    TargetPruneConfiguration,
-)
+from project_otto.target_detector._target import DetectedTargetRegion
+from project_otto.target_detector._target_set import ImageDetectedTargetSet
+from project_otto.target_detector._target_prune_configuration import TargetPruneConfiguration
 
 InFrame = TypeVar("InFrame", bound=Frame)
 
 
 def prune_invalid_targets(
     current_team_color: TeamColor,
-    targets: ImageDetectedTargetSet[InFrame],
+    targets: ImageDetectedTargetSet,
     config: TargetPruneConfiguration,
-) -> ImageDetectedTargetSet[InFrame]:
+) -> ImageDetectedTargetSet:
     """
     Filters targets based on rectangle size and the team color.
 

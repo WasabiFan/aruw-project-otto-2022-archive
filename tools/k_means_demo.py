@@ -31,9 +31,9 @@ def main():
     cv2.namedWindow("camera", cv2.WINDOW_NORMAL)
     while True:
         frames: RealsenseFrameset = rfs.wait_for_frames()
-        targets = detector.detect_targets(frames)
+        targets = detector.detect_targets([frames])
         target_set = CameraRelativeDetectedTargetSet.from_detected_rectangles(
-            frameset=frames, target_set=targets
+            frameset=frames, target_set=targets[0]
         )
         target_list = [
             DetectedTargetPosition[WorldFrame](

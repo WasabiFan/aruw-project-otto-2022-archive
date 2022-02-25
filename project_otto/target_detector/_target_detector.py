@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import Any, get_args, Set, TypeVar, Sequence, Tuple, List
+from typing import Any, Set, TypeVar, Sequence, Tuple, List
 
 import cv2  # type: ignore
 import numpy as np
@@ -34,7 +34,7 @@ class TargetDetector(ABC):
     """
 
     @abstractmethod
-    def detect_targets(self, framesets: List[Frameset[InFrame, TimeType]]) -> List[ImageDetectedTargetSet[InFrame]]:
+    def detect_targets(self, framesets: List[Frameset[InFrame, TimeType]]) -> List[ImageDetectedTargetSet]:
         """
         Given a set of frames, detect targets and return a set of the targets that were detected.
 
@@ -60,7 +60,7 @@ class LightningTargetDetector(TargetDetector):
         if config.gpus > 0:
             _ = self._model.cuda()
 
-    def detect_targets(self, framesets: List[Frameset[InFrame, TimeType]]) -> List[ImageDetectedTargetSet[InFrame]]:
+    def detect_targets(self, framesets: Sequence[Frameset[InFrame, TimeType]]) -> List[ImageDetectedTargetSet]:
         """
         Takes color frame of frameset, runs it through ML model, draws rectangles around targets.
 
@@ -122,9 +122,9 @@ class LightningTargetDetector(TargetDetector):
             TeamColor.BLUE, target_heatmap_blue, offset_map, size_map, osizes
         )
 
-        image_detected_target_sets: List[ImageDetectedTargetSet[InFrame]] = []
+        image_detected_target_sets: List[ImageDetectedTargetSet] = []
         for i in range(len(framesets)):
-            image_detected_target_sets.append(ImageDetectedTargetSet[InFrame](  # TODO: Not convinced this type arg works; consider using helper function to pass correct type arg
+            image_detected_target_sets.append(ImageDetectedTargetSet(
                 set.union(plate_sets_blue[i], plate_sets_red[i])
             ))
         return image_detected_target_sets
