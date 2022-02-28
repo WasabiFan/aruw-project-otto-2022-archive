@@ -53,11 +53,11 @@ class FS2(Frameset[F2, T], metaclass=abc.ABCMeta):
 
 
 class DummyModel(pl.LightningModule):
-    """Dummy model returns single peak at (0, 0)."""
+    """Dummy model returns single peaks at (:, 0, 0)."""
 
     def forward(self, *args: Any, **kwargs: Any) -> torch.Tensor:
         x = torch.zeros(args[0].size()[0], 7, 272, 480)
-        x[0, 0, 0, 0] = 1
+        x[:, 0, 0, 0] = 1
         return x
 
 
@@ -102,12 +102,12 @@ def test__create_plate_set__nothing_yields_nothing():
     detector = LightningTargetDetector(test_config, dummy_model)
 
     # When
-    plate_set = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
+    (plate_set,) = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
         TeamColor.BLUE, target_heatmap, offset_map, size_map, [(272, 480)]
     )
 
     # Then
-    assert len(plate_set[0]) == 0
+    assert len(plate_set) == 0
 
 
 def test__create_plate_set__one_peak_yields_one_plate():
@@ -120,7 +120,7 @@ def test__create_plate_set__one_peak_yields_one_plate():
     detector = LightningTargetDetector(test_config, dummy_model)
 
     # When
-    plate_set = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
+    (plate_set,) = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
         TeamColor.BLUE, target_heatmap, offset_map, size_map, [(272, 480)]
     )
 
@@ -139,7 +139,7 @@ def test__create_plate_set__one_peak_rectangle_correct():
     size_map[0, 1, 0, 0] = 1
     dummy_model = DummyModel()
     detector = LightningTargetDetector(test_config, dummy_model)
-    expected_plate_set = {DetectedTargetRegion(1.0, TeamColor.BLUE, Rectangle(0, 0, 480, 272))}
+    expected_plate_sets = [{DetectedTargetRegion(1.0, TeamColor.BLUE, Rectangle(0, 0, 480, 272))}]
 
     # When
     plate_sets = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
@@ -147,7 +147,34 @@ def test__create_plate_set__one_peak_rectangle_correct():
     )
 
     # Then
-    assert expected_plate_set in plate_sets
+    assert plate_sets == expected_plate_sets
+
+
+def test__create_plate_set__two_framesets():
+    # Given
+    target_heatmap = torch.zeros(2, 272, 480)
+    target_heatmap[0, 0, 0] = 1
+    target_heatmap[1, 0, 0] = 1
+    offset_map = torch.zeros(2, 2, 272, 480)
+    offset_map[0, 0, 0, 0] = 272 / 2
+    offset_map[0, 1, 0, 0] = 480 / 2
+    size_map = torch.zeros(2, 2, 272, 480)
+    size_map[0, 0, 0, 0] = 1
+    size_map[0, 1, 0, 0] = 1
+    dummy_model = DummyModel()
+    detector = LightningTargetDetector(test_config, dummy_model)
+    expected_plate_sets = [
+        {DetectedTargetRegion(1.0, TeamColor.BLUE, Rectangle(0, 0, 480, 272))},
+        {DetectedTargetRegion(1.0, TeamColor.BLUE, Rectangle(0, 0, 0, 0))},
+    ]
+
+    # When
+    plate_sets = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
+        TeamColor.BLUE, target_heatmap, offset_map, size_map, [(272, 480), (272, 480)]
+    )
+
+    # Then
+    assert plate_sets == expected_plate_sets
 
 
 def test__detect_targets__pre_post_processing_one_peak_rectangle_correct():
@@ -160,13 +187,13 @@ def test__detect_targets__pre_post_processing_one_peak_rectangle_correct():
 
     # When
     with torch.no_grad():
-        target_set = detector.detect_targets([frameset1])
+        (target_set,) = detector.detect_targets([frameset1])
 
     # Then
-    assert len(target_set[0].plates) == 1
+    assert len(target_set.plates) == 1
 
 
-def test__detect_targets__two_framesets_from_different_frames():
+def test__detect_targets__two_framesets():
     # Given
     frameset1 = FS1(
         np.zeros((272, 480, 3), dtype=np.uint8), np.zeros((272, 480)), T(0), "intrinsics"
@@ -180,11 +207,11 @@ def test__detect_targets__two_framesets_from_different_frames():
 
     # When
     with torch.no_grad():
-        target_set = detector.detect_targets(framesets)
+        target_sets = detector.detect_targets(framesets)
 
     # Then
-    assert len(target_set[0].plates) == 1
-    assert len(target_set[1].plates) == 1
+    assert len(target_sets[0].plates) == 1
+    assert len(target_sets[1].plates) == 1
 
 
 def test__detect_targets__raises_error_on_wrong_color_frame_dims():
@@ -199,7 +226,7 @@ def test__detect_targets__raises_error_on_wrong_color_frame_dims():
             _ = detector.detect_targets([frameset])
 
     # Then
-    assert str(exc_info.value) == "Expected frame color array with 3 dimensions, got 2 dimensions."
+    assert str(exc_info.value) == "Expected color frame array with 3 dimensions, got 2 dimensions."
 
 
 def test__detect_targets__raises_error_on_wrong_color_frame_shape():
@@ -217,7 +244,7 @@ def test__detect_targets__raises_error_on_wrong_color_frame_shape():
 
     # Then
     assert (
-        str(exc_info.value) == "Expected frame color array shape with 3 channels in index 2, got 2."
+        str(exc_info.value) == "Expected color frame array shape with 3 channels in index 2, got 2."
     )
 
 
@@ -277,13 +304,12 @@ def test__detect_targets__detects_nothing_from_nothing():
     assert len(target_set[0].plates) == 0
 
 
-# TODO: Change np color arrays from RGB to BGR because reasons
 @lightning_model_test
 def test__detect_targets__detects_one_blue_plate_from_image_0007269():
     # Given
     img = Image.open("image-0007269.jpg")
     img = img.resize((480, 272))
-    color: npt.NDArray[np.uint8] = np.array(img)
+    color: npt.NDArray[np.uint8] = np.swapaxes(np.array(img), 0, 2)  # Realsense sends in BGR
     frameset = FS1(color, np.zeros((272, 480)), T(0), "intrinsics")
     detector = LightningTargetDetector.from_weights_checkpoint(test_config)
 
@@ -301,7 +327,7 @@ def test__detect_targets__detects_two_red_plates_from_image_0010452():
     # Given
     img = Image.open("image-0010452.jpg")
     img = img.resize((480, 272))
-    color: npt.NDArray[np.uint8] = np.array(img)
+    color: npt.NDArray[np.uint8] = np.swapaxes(np.array(img), 0, 2)  # Realsense sends in BGR
     frameset = FS1(color, np.zeros((272, 480)), T(0), "intrinsics")
     detector = LightningTargetDetector.from_weights_checkpoint(test_config)
 

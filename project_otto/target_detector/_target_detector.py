@@ -86,12 +86,12 @@ class LightningTargetDetector(TargetDetector):
         for frameset in framesets:
             if len(frameset.color.shape) != 3:
                 raise ValueError(
-                    f"Expected frame color array with 3 dimensions, got {len(frameset.color.shape)}"
+                    f"Expected color frame array with 3 dimensions, got {len(frameset.color.shape)}"
                     + " dimensions."
                 )
             if frameset.color.shape[2] != 3:
                 raise ValueError(
-                    "Expected frame color array shape with 3 channels in index 2, got "
+                    "Expected color frame array shape with 3 channels in index 2, got "
                     + f"{frameset.color.shape[2]}."
                 )
 
@@ -119,10 +119,10 @@ class LightningTargetDetector(TargetDetector):
         prediction: torch.Tensor = self._model(data, infer=True)
 
         # Looks for both red and blue plates
-        target_heatmap_red: torch.Tensor = prediction[:, 0, :, :]
-        target_heatmap_blue: torch.Tensor = prediction[:, 1, :, :]
-        offset_map: torch.Tensor = prediction[:, 2 : 2 + 2, :, :]
-        size_map: torch.Tensor = prediction[:, 4 : 4 + 2, :, :]
+        target_heatmap_red = prediction[:, 0, :, :]
+        target_heatmap_blue = prediction[:, 1, :, :]
+        offset_map = prediction[:, 2 : 2 + 2, :, :]
+        size_map = prediction[:, 4 : 4 + 2, :, :]
 
         plate_sets_red = self._create_plate_set(
             TeamColor.RED, target_heatmap_red, offset_map, size_map, osizes
@@ -165,7 +165,8 @@ class LightningTargetDetector(TargetDetector):
             A b-length sequence of sets of DetectedPlateRegions.
 
         """
-        plate_sets: List[Set[DetectedTargetRegion]] = [set()] * heatmap.shape[0]
+        # List comprehension necessary to create unique instances rather than copies
+        plate_sets: List[Set[DetectedTargetRegion]] = [set() for _ in range(heatmap.shape[0])]
 
         # Get discrete local maxima to extract cohesive "blobs" from heatmap
         peaks = (
