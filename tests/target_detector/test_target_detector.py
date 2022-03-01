@@ -353,7 +353,7 @@ def test__detect_targets__full_test_two_plates_consistent_with_separate_calls():
     img2 = Image.open("image-0007269.jpg")
     img2 = img2.resize((480, 262))
     color1: npt.NDArray[np.uint8] = np.array(img1)[:, :, [2, 1, 0]]  # Realsense sends in BGR
-    color2: npt.NDArray[np.uint8] = np.array(img2)[:, :, [2, 1, 0]]  # Realsense sends in BGR
+    color2: npt.NDArray[np.uint8] = np.array(img2)[:, :, [2, 1, 0]]
     frameset1 = FS1(color1, np.zeros((272, 480)), T(0), "intrinsics")
     frameset2 = FS2(color2, np.zeros((272, 480)), T(0), "intrinsics")
     detector = LightningTargetDetector.from_weights_checkpoint(test_config)
