@@ -298,7 +298,7 @@ def test__detect_targets__detects_nothing_from_nothing():
 
     # When
     with torch.no_grad():
-        target_set = detector.detect_targets([frameset])
+        (target_set,) = detector.detect_targets([frameset])
 
     # Then
     assert len(target_set[0].plates) == 0
@@ -309,17 +309,17 @@ def test__detect_targets__detects_one_blue_plate_from_image_0007269():
     # Given
     img = Image.open("image-0007269.jpg")
     img = img.resize((480, 272))
-    color: npt.NDArray[np.uint8] = np.swapaxes(np.array(img), 0, 2)  # Realsense sends in BGR
+    color: npt.NDArray[np.uint8] = np.array(img)[:, :, [2, 1, 0]]  # Realsense sends in BGR
     frameset = FS1(color, np.zeros((272, 480)), T(0), "intrinsics")
     detector = LightningTargetDetector.from_weights_checkpoint(test_config)
 
     # When
     with torch.no_grad():
-        target_set = detector.detect_targets([frameset])
+        (target_set,) = detector.detect_targets([frameset])
 
     # Then
-    assert len(target_set) == 1
-    assert list(target_set[0].plates)[0].color == TeamColor.BLUE
+    assert len(target_set.plates) == 1
+    assert list(target_set.plates)[0].color == TeamColor.BLUE
 
 
 @lightning_model_test
@@ -327,19 +327,42 @@ def test__detect_targets__detects_two_red_plates_from_image_0010452():
     # Given
     img = Image.open("image-0010452.jpg")
     img = img.resize((480, 272))
-    color: npt.NDArray[np.uint8] = np.swapaxes(np.array(img), 0, 2)  # Realsense sends in BGR
+    color: npt.NDArray[np.uint8] = np.array(img)[:, :, [2, 1, 0]]  # Realsense sends in BGR
     frameset = FS1(color, np.zeros((272, 480)), T(0), "intrinsics")
     detector = LightningTargetDetector.from_weights_checkpoint(test_config)
 
     # When
     with torch.no_grad():
-        target_set = detector.detect_targets([frameset])
-    plate_list = list(target_set[0].plates)
+        (target_set,) = detector.detect_targets([frameset])
+    plate_list = list(target_set.plates)
     num_red = 0
     for plate in plate_list:
         if plate.color == TeamColor.RED:
             num_red += 1
 
     # Then
-    assert len(target_set[0].plates) == 3
+    assert len(target_set.plates) == 3
     assert num_red == 2
+
+
+@lightning_model_test
+def test__detect_targets__full_test_two_plates_consistent_with_separate_calls():
+    # Given
+    img1 = Image.open("image-0010452.jpg")
+    img1 = img1.resize((480, 272))
+    img2 = Image.open("image-0007269.jpg")
+    img2 = img2.resize((480, 262))
+    color1: npt.NDArray[np.uint8] = np.array(img1)[:, :, [2, 1, 0]]  # Realsense sends in BGR
+    color2: npt.NDArray[np.uint8] = np.array(img2)[:, :, [2, 1, 0]]  # Realsense sends in BGR
+    frameset1 = FS1(color1, np.zeros((272, 480)), T(0), "intrinsics")
+    frameset2 = FS2(color2, np.zeros((272, 480)), T(0), "intrinsics")
+    detector = LightningTargetDetector.from_weights_checkpoint(test_config)
+
+    # When
+    with torch.no_grad():
+        (target_set_1,) = detector.detect_targets([frameset1])
+        (target_set_2,) = detector.detect_targets([frameset2])
+        target_sets = detector.detect_targets([frameset1, frameset2])
+
+    # Then
+    assert target_sets == [target_set_1, target_set_2]
