@@ -1,17 +1,18 @@
 """Function to filter out targets."""
-from typing import Set
+from typing import Set, TypeVar
 
 from project_otto.robomaster import TeamColor
-from project_otto.target_detector import (
-    DetectedTargetRegion,
-    ImageDetectedTargetSet,
-    TargetPruneConfiguration,
-)
+from project_otto.spatial import Frame
+from project_otto.target_detector._target import DetectedTargetRegion
+from project_otto.target_detector._target_prune_configuration import TargetPruneConfiguration
+from project_otto.target_detector._target_set import ImageDetectedTargetSet
+
+InFrame = TypeVar("InFrame", bound=Frame)
 
 
 def prune_invalid_targets(
     current_team_color: TeamColor,
-    targets: Set[DetectedTargetRegion],
+    targets: ImageDetectedTargetSet,
     config: TargetPruneConfiguration,
 ) -> ImageDetectedTargetSet:
     """
@@ -30,7 +31,7 @@ def prune_invalid_targets(
         a set of targets that are of type ImageDetectedTargetSet
     """
     correct_targets: Set[DetectedTargetRegion] = set()
-    for item in targets:
+    for item in targets.plates:
         if current_team_color != item.color:
             length_rect = item.rectangle.height
             breadth_rect = item.rectangle.width

@@ -17,7 +17,7 @@ class DetectorConfiguration(RunConfig):
         image_height: height of image used by model.
         image_width: width of image used by model.
         channel_count: number of color channels, i.e., 3.
-        threshold: minimum confidence for plate detection.
+        confidence_threshold: minimum confidence for plate detection.
         iou_threshold: maximum permitted iou between any two detected target regions.
     """
 

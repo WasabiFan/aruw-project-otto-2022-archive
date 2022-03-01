@@ -181,7 +181,7 @@ class MainApplication:
         selected_target: Optional[KalmanTrackedTarget] = None
         while True:
             frameset = self._frameset_source.wait_for_frames()
-            detected_plates = self._detector.detect_targets(frameset)
+            (detected_plates,) = self._detector.detect_targets([frameset])
 
             # TODO: filter detected plates
 

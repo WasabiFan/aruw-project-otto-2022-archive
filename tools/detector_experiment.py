@@ -34,14 +34,14 @@ def main():
             frameset = source.wait_for_frames()
             # print(frameset.time)
             start = time.time()
-            target_set = detector.detect_targets(frameset)
+            target_set = detector.detect_targets([frameset])
             end = time.time()
             delta = end - start
-            print(len(target_set.plates))
+            print(len(target_set[0].plates))
             print(f"latency: {delta * 1000}, \tfps: \t {1/delta}")
 
             img = frameset.color  # type: ignore
-            for plate in target_set.plates:
+            for plate in target_set[0].plates:
                 if plate.color == TeamColor.RED:
                     cv2.rectangle(
                         img,

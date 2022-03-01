@@ -31,9 +31,9 @@ def main():
     cv2.namedWindow("camera", cv2.WINDOW_NORMAL)
     while True:
         frames: RealsenseFrameset = rfs.wait_for_frames()
-        targets = detector.detect_targets(frames)
+        targets = detector.detect_targets([frames])
         target_set = CameraRelativeDetectedTargetSet.from_detected_rectangles(
-            frameset=frames, target_set=targets
+            frameset=frames, target_set=targets[0]
         )
         target_list = [
             DetectedTargetPosition[WorldFrame](
@@ -45,7 +45,7 @@ def main():
         print(tracker.centers)
 
         color_preview = frames.color  # type: ignore
-        for plate in targets.plates:
+        for plate in targets[0].plates:
             if plate.color == robomaster.TeamColor.RED:
                 cv2.rectangle(
                     color_preview,

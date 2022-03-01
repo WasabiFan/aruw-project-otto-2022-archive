@@ -1,11 +1,14 @@
 """Target Containers."""
 import logging
 from dataclasses import dataclass
-from typing import Set
+from typing import Set, TypeVar
 
 from project_otto.geometry import IntRectangle
+from project_otto.spatial import Frame
 
 from ._target import DetectedTargetRegion
+
+InFrame = TypeVar("InFrame", bound=Frame)
 
 
 @dataclass
