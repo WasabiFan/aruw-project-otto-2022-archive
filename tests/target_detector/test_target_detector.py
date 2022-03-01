@@ -301,7 +301,7 @@ def test__detect_targets__detects_nothing_from_nothing():
         (target_set,) = detector.detect_targets([frameset])
 
     # Then
-    assert len(target_set[0].plates) == 0
+    assert len(target_set.plates) == 0
 
 
 @lightning_model_test
