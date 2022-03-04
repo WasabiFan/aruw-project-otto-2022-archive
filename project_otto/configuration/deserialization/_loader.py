@@ -167,7 +167,8 @@ def _unpack_generic(type_val: TypingGeneric, key: str, value: Any) -> Any:
     elif origin is Union:
         possible_types = get_args(type_val)
         for union_type in possible_types:
-            if not isinstance(None, union_type):
+            is_typing_type = isinstance(union_type, (TypingGeneric, TypingSpecial))
+            if is_typing_type or not isinstance(None, union_type):
 
                 @dataclass
                 class TempConstruct:
