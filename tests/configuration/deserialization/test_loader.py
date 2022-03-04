@@ -346,3 +346,22 @@ def test__load__default_complex_with_valid_config_succeeds(
     assert load_yaml_from_file(config_path, DefaultComplexTestConfig) == DefaultComplexTestConfig(
         DefaultTestConfig(), OnlySomeDefault(y=1)
     )
+
+
+@dataclass
+class UnionGenericTestConfig:
+    foo: Optional[List[int]]  # equivalent to Union[List[int], None]
+
+
+def test__load__union_with_generic_with_valid_config_succeeds(
+    make_temporary_config_file: TemporaryConfigFile,
+):
+    config_path = make_temporary_config_file(
+        """
+        foo: [1, 5, 4]
+        """
+    )
+
+    assert load_yaml_from_file(config_path, UnionGenericTestConfig) == UnionGenericTestConfig(
+        [1, 5, 4]
+    )
