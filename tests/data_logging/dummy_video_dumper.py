@@ -4,9 +4,9 @@ from typing import Any, List, Tuple
 import numpy as np
 import numpy.typing as npt
 
+from project_otto.data_logging import VideoDumper
 from project_otto.geometry import Point
 from project_otto.image import Frameset
-from project_otto.logging import VideoDumper
 from project_otto.spatial import Frame, Position
 from project_otto.time import Timestamp
 

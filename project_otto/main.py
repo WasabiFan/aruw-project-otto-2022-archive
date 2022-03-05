@@ -15,6 +15,7 @@ import torch
 
 from project_otto.configuration import ApplicationConfiguration
 from project_otto.configuration.deserialization import load_yaml_from_file
+from project_otto.data_logging import DiskVideoDumper, LogDirectorySelector
 from project_otto.frames import (
     ColorCameraFrame,
     OdometryReferencePointFrame,
@@ -89,13 +90,19 @@ class MainApplication:
 
         logging.info("Beginning initialization")
 
-        # TODO: implement video saving
-
         _ = torch.set_grad_enabled(False)
 
         self._odom_buffer = TimestampedHistoryBuffer[JetsonTimestamp, OdometryState].from_config(
             self._config.odometry_buffer
         )
+
+        log_selector = LogDirectorySelector(self._config.logging)
+        self._log_dir = log_selector.create_log_dir()
+        if self._log_dir:
+            self._video_dumper = DiskVideoDumper(self._log_dir, self._config.video_dumper)
+        else:
+            logging.error("Failed to create logging dir, video dumper will not be enabled")
+            self._video_dumper = None
 
         logging.info("Opening MCB UART port...")
         self._mcb_comms_serial = Serial.from_config(self._config.mcb_comms)
@@ -202,6 +209,10 @@ class MainApplication:
         selected_target: Optional[KalmanTrackedTarget] = None
         while True:
             frameset = self._frameset_source.wait_for_frames()
+
+            if self._video_dumper:
+                self._video_dumper.add_frame(frameset)
+
             (detected_plates,) = self._detector.detect_targets([frameset])
 
             self._streaming_handler.on_receive_frame(frameset.color)

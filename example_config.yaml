@@ -1,3 +1,11 @@
+logging:
+  root_dir: /media/aruw/Data/project_otto_match_data/
+  prefix: session
+
+video_dumper:
+  num_frames_per_video_chunk: 1800
+  frame_rate: 60
+
 # Serial/UART link between this host and the Jetson
 mcb_comms:
   # Port name or path corresponding to the serial port to use

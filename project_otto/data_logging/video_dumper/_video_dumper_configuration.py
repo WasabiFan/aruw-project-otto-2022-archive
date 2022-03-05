@@ -14,4 +14,3 @@ class VideoDumperConfiguration:
     # Seconds x Frame rate
     num_frames_per_video_chunk: int
     frame_rate: int
-    save_dir: str

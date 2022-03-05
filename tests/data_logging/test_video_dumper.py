@@ -5,7 +5,7 @@ import numpy as np
 import numpy.typing as npt
 from dummy_video_dumper import DummyFrameset, DummyTimestamp, DummyVideoDumper
 
-from project_otto.logging import VideoDumperConfiguration
+from project_otto.data_logging import VideoDumperConfiguration
 
 
 def test__video_dumper__write_frames_calls_save_frames():
@@ -14,8 +14,8 @@ def test__video_dumper__write_frames_calls_save_frames():
         color_arr: npt.NDArray[np.uint8] = np.ones(shape=(3, 3), dtype=np.uint8)
         depth_arr: npt.NDArray[np.uint16] = np.ones(shape=(3, 3), dtype=np.uint16)
         frame = DummyFrameset(color_arr, depth_arr, DummyTimestamp(1), "intrinsics")
-        config: VideoDumperConfiguration = VideoDumperConfiguration(30 * 30, 30, "testpath")
-        video_dumper = DummyVideoDumper(config)
+        config = VideoDumperConfiguration(30 * 30, 30)
+        video_dumper = DummyVideoDumper("testpath", config)
 
         # When
         for _ in range(2000):

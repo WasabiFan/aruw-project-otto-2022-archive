@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+from project_otto.data_logging import LogDirectorySelectorConfig, VideoDumperConfiguration
 from project_otto.target_detector import DetectorConfiguration
 from project_otto.target_tracker import TargetConfiguration, TrackerConfiguration
 from project_otto.time import TimestampedHistoryBufferConfiguration
@@ -22,6 +23,9 @@ class ApplicationConfiguration:
         tracker: configuration for the target tracker
         detector: configuration for the target detector
     """
+
+    logging: LogDirectorySelectorConfig
+    video_dumper: VideoDumperConfiguration
 
     mcb_comms: SerialConfiguration
     odometry_buffer: TimestampedHistoryBufferConfiguration

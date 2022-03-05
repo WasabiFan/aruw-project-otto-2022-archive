@@ -1,7 +1,7 @@
 import os
 from unittest import mock
 
-from project_otto.logging import LogDirectorySelector, LogDirectorySelectorConfig
+from project_otto.data_logging import LogDirectorySelector, LogDirectorySelectorConfig
 
 
 def test__log_directory_selector__creates_new_directory():
