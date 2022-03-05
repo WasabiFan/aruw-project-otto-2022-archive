@@ -21,7 +21,11 @@ from project_otto.frames import (
     WorldFrame,
 )
 from project_otto.framesources import RealsenseConfig, RealsenseFramesetSource
-from project_otto.handlers import OdometryMessageHandler
+from project_otto.handlers import (
+    OdometryMessageHandler,
+    RebootMessageHandler,
+    ShutdownMessageHandler,
+)
 from project_otto.messages import AutoAimTargetUpdateMessage
 from project_otto.odometry import OdometryState
 from project_otto.spatial import Orientation, Position, Transform, Vector
@@ -140,6 +144,8 @@ class MainApplication:
     def _build_message_handlers(self) -> Sequence[RxHandler[Any, JetsonTimestamp]]:
         return [
             OdometryMessageHandler(self._odom_buffer),
+            RebootMessageHandler(),
+            ShutdownMessageHandler(),
         ]
 
     def _build_selector_rules(
