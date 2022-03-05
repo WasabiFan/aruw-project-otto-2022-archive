@@ -45,10 +45,11 @@ from project_otto.target_selection import (
     select_target,
 )
 from project_otto.target_tracker import OpenCVKalmanTrackedTarget, TargetTracker
-from project_otto.time import TimestampedHistoryBuffer
+from project_otto.time import Duration, TimestampedHistoryBuffer
 from project_otto.timestamps import JetsonTimestamp
 from project_otto.transform_providers import ApplicationTransformProvider
 from project_otto.uart import RxHandler, Serial, Transceiver
+from project_otto.update_rate_monitor import UpdateRateMonitor
 from project_otto.webserver import StreamingHandler
 
 
@@ -71,6 +72,7 @@ class MainApplication:
             self._config.tracker, self._config.target_estimation, OpenCVKalmanTrackedTarget
         )
 
+        self._update_rate_monitor = UpdateRateMonitor()
         self._is_initialized = False
 
     def initialize(self):
@@ -215,21 +217,41 @@ class MainApplication:
             odometry_reference_point_frame_to_turret_frame_transform=odom_to_turret_transform,
         )
 
+    def _update_fps_logging(self):
+        time_since_fps_log = self._update_rate_monitor.duration_since_reset
+        if time_since_fps_log > Duration.from_seconds(self._config.core.fps_log_interval_secs):
+            average_update_period = self._update_rate_monitor.average_update_period
+            if average_update_period is None:
+                average_fps = 0
+            else:
+                average_fps = average_update_period.frequency_hz
+            self._update_rate_monitor.reset()
+
+            logging.info(
+                f"Average FPS over last {time_since_fps_log.duration_seconds:.2f} seconds: "
+                + f"{average_fps:.2f}"
+            )
+            if average_fps < self._config.core.fps_log_low_fps_threshold:
+                logging.warn(f"Average FPS below {self._config.core.fps_log_low_fps_threshold}")
+
     def run_forever(self):
         """
         Runs Project Otto forever.
         """
         logging.info("Entering main loop...")
 
-        last_loop_timestamp = perf_counter()
+        self._update_rate_monitor.reset()
+
         selected_target: Optional[OpenCVKalmanTrackedTarget] = None
         while True:
             # Receive frames
             frameset = self._frameset_source.wait_for_frames()
 
+            # Save new frame to recording
             if self._video_dumper:
                 self._video_dumper.add_frame(frameset)
 
+            # Stream frame to debug server
             self._streaming_handler.on_receive_frame(frameset.color)
 
             # Detect plates
@@ -237,6 +259,7 @@ class MainApplication:
 
             # TODO: filter detected plates
 
+            # Get corresponding odometry
             odometry = self._odom_buffer.search(frameset.time)
             if odometry is None:
                 oldest_in_buffer = self._odom_buffer.oldest_timestamp
@@ -269,6 +292,7 @@ class MainApplication:
                     self._selector_config, selector_rules, self._tracker.all_tracked_targets
                 )
 
+            # Send updated target data to MCB
             if selected_target is None:
                 self._mcb_comms.send(AutoAimTargetUpdateMessage.without_target(odometry.timestamp))
             else:
@@ -281,11 +305,9 @@ class MainApplication:
                 )
                 self._mcb_comms.send(aim_message)
 
-            end_timestamp = perf_counter()
-            # TODO: replace with periodic logger.info message with average FPS
-            # TODO: log warning if frames take significantly too long
-            print(f"Loop iteration took: {(end_timestamp-last_loop_timestamp)*1000:.2f}", end="\r")
-            last_loop_timestamp = end_timestamp
+            # Update FPS counters and logging
+            self._update_rate_monitor.register_update_complete()
+            self._update_fps_logging()
 
 
 def main():

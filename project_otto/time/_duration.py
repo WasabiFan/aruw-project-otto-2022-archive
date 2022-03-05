@@ -1,3 +1,4 @@
+import math
 from dataclasses import dataclass
 
 MICROSECONDS_PER_SECOND = 1e6
@@ -23,6 +24,25 @@ class Duration:
         Length of this duration in seconds.
         """
         return self.duration_microsecs / MICROSECONDS_PER_SECOND
+
+    @property
+    def frequency_hz(self) -> float:
+        """
+        Returns the frequency, in Hertz, corresponding to this duration as a period.
+
+        If this duration is zero, returns Infinity.
+        """
+        if self.duration_microsecs == 0:
+            return math.inf
+
+        return MICROSECONDS_PER_SECOND / self.duration_microsecs
+
+    @staticmethod
+    def from_seconds(seconds: float) -> "Duration":
+        """
+        Returns a new Duration indicating this many seconds have elapsed.
+        """
+        return Duration(int(round(seconds * MICROSECONDS_PER_SECOND)))
 
     def __add__(self, other: "Duration") -> "Duration":
         """
@@ -66,7 +86,7 @@ class Duration:
         Returns:
             Return a Duration that's the length of this Duration multiplied by the scalar factor.
         """
-        return Duration(int(self.duration_microsecs * scalar))
+        return Duration(int(round(self.duration_microsecs * scalar)))
 
     def __truediv__(self, scalar: float) -> "Duration":
         """
@@ -77,7 +97,7 @@ class Duration:
         Returns:
             Return a Duration that's the length of this Duration divided by a scalar.
         """
-        return Duration(int(self.duration_microsecs / scalar))
+        return Duration(int(round(self.duration_microsecs / scalar)))
 
     def __le__(self, other: "Duration") -> bool:
         """
