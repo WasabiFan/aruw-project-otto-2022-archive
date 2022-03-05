@@ -216,7 +216,6 @@ class Transceiver(Generic[TimestampType], HostMessageReceiver, HostMessageTransm
         Clears states in anticipation of receiving further messages.
         """
         self._state = States.WAITING_FOR_HEADER
-        self._enough_to_read = True
         self._msg_len = 0
         self._msg_running_crc16 = 0
 
