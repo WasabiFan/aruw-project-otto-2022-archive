@@ -4,6 +4,7 @@ from project_otto.target_detector import DetectorConfiguration
 from project_otto.target_tracker import TargetConfiguration, TrackerConfiguration
 from project_otto.time import TimestampedHistoryBufferConfiguration
 from project_otto.uart import SerialConfiguration
+from project_otto.webserver import ServerConfiguration
 
 
 @dataclass
@@ -27,3 +28,4 @@ class ApplicationConfiguration:
     tracker: TrackerConfiguration
     target_estimation: TargetConfiguration
     detector: DetectorConfiguration
+    server: ServerConfiguration

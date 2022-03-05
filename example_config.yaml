@@ -79,3 +79,10 @@ target_estimation:
     - [ 0.05, 0, 0 ]
     - [ 0, 0.05, 0 ]
     - [ 0, 0, 0.05 ]
+
+# Webserver
+server:
+  port: 8000
+  stream_fps: 30
+  jpeg_quality: 10
+  timeout: 0.33

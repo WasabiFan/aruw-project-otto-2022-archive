@@ -2,6 +2,7 @@
 Main Loop that runs the vision process.
 """
 
+import http.server
 import logging
 import sys
 import time
@@ -42,6 +43,7 @@ from project_otto.time import TimestampedHistoryBuffer
 from project_otto.timestamps import JetsonTimestamp
 from project_otto.transform_providers import ApplicationTransformProvider
 from project_otto.uart import RxHandler, Serial, Transceiver
+from project_otto.webserver import StreamingHandler
 
 
 class MainApplication:
@@ -106,6 +108,19 @@ class MainApplication:
         logging.info("Starting comms thread...")
         self._uart_thread = Thread(name="mcb_uart_thread", target=self._mcb_comms.process_in)
         self._uart_thread.start()
+
+        logging.info(f"Starting webserver on localhost:{self._config.server.port}...")
+        self._streaming_handler = StreamingHandler(
+            self._config.server.stream_fps, self._config.server.jpeg_quality
+        )
+        self._webserver = http.server.HTTPServer(
+            ("localhost", self._config.server.port), self._streaming_handler  # type: ignore
+        )
+        self._webserver.timeout = self._config.server.timeout
+        self._webserver_thread = Thread(
+            name="webserver_thread", target=self._webserver.serve_forever
+        )
+        self._webserver_thread.start()
 
         end_time = time.perf_counter()
         logging.info(f"Initialization complete after {end_time-start_time:.2f}s")
@@ -183,6 +198,8 @@ class MainApplication:
             frameset = self._frameset_source.wait_for_frames()
             (detected_plates,) = self._detector.detect_targets([frameset])
 
+            self._streaming_handler.on_receive_frame(frameset.color)
+
             # TODO: filter detected plates
 
             odometry = self._odom_buffer.search(frameset.time)
@@ -229,7 +246,7 @@ class MainApplication:
             end_timestamp = perf_counter()
             # TODO: replace with periodic logger.info message with average FPS
             # TODO: log warning if frames take significantly too long
-            print(f"Loop iteration took: {(end_timestamp-last_loop_timestamp)*1000:.2f}")
+            print(f"Loop iteration took: {(end_timestamp-last_loop_timestamp)*1000:.2f}", end="\r")
             last_loop_timestamp = end_timestamp
 
 
