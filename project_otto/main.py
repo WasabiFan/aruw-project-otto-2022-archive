@@ -177,7 +177,7 @@ class MainApplication:
             odometry.position, odometry.orientation
         )
         odom_to_camera_transform = Transform[OdometryReferencePointFrame, ColorCameraFrame](
-            Position(0.11505, 0.03179, 0.02997), Orientation(1, 0, 0, 0)
+            Position(0.1009, 0.0325, 0.0428), Orientation(1, 0, 0, 0)
         )
         odom_to_turret_transform = Transform[OdometryReferencePointFrame, TurretFrame](
             Position(0, 0, 0), Orientation(1, 0, 0, 0)
