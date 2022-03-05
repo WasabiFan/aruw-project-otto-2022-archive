@@ -19,5 +19,6 @@ __all__ = [
     "prune_invalid_targets",
     "TargetDetector",
     "TargetPruneConfiguration",
+    "prune_invalid_targets",
     "WorldDetectedTargetSet",
 ]

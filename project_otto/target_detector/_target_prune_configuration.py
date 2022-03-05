@@ -9,4 +9,4 @@ class TargetPruneConfiguration:
     """
 
     minimum_width: int
-    minimum_length: int
+    minimum_height: int
