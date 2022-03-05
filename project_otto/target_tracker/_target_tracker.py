@@ -32,8 +32,6 @@ class TargetTracker(Generic[InTrackedTarget]):
         self._target_config = target_config
         self._targets: List[InTrackedTarget] = []
 
-        self._max_distance = config.max_distance
-        self._max_staleness = config.max_staleness
         self._target_type = target_type
 
         self._next_instance_id = 1
@@ -64,7 +62,7 @@ class TargetTracker(Generic[InTrackedTarget]):
         for target in self._targets:
             extrapolated_position = target.extrapolate_position(measured_targets.jetson_timestamp)
             nearest_measurement: Optional[DetectedTargetPosition[WorldFrame]] = None
-            nearest_distance: float = self._max_distance
+            nearest_distance = self._config.max_distance
             for measured_target in measured_targets_list:
                 distance = extrapolated_position.distance_to(measured_target.position)
                 if distance < nearest_distance:
@@ -80,7 +78,7 @@ class TargetTracker(Generic[InTrackedTarget]):
 
             elif (
                 measured_targets.jetson_timestamp - target.latest_observed_timestamp
-            ).duration_microsecs <= self._max_staleness:
+            ).duration_seconds <= self._config.max_staleness_seconds:
                 target.update_from_extrapolation(measured_targets.jetson_timestamp)
                 new_targets.append(target)
 

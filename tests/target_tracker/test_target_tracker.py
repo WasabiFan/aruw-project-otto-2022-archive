@@ -52,7 +52,7 @@ class DummyTrackedTarget(TrackedTarget):
         return False
 
 
-test_tracker_config = TrackerConfiguration(max_distance=8.0, max_staleness=32)
+test_tracker_config = TrackerConfiguration(max_distance=8.0, max_staleness_seconds=0.000_032)
 test_target_config = TargetConfiguration(
     num_independent_vars=3,
     num_derivatives=2,
@@ -209,7 +209,7 @@ def test__update__drops_stale_target():
     detected_target_set: Set[DetectedTargetPosition[WorldFrame]] = set()
     measured_targets = WorldDetectedTargetSet(
         detected_target_set,
-        JetsonTimestamp(test_tracker_config.max_staleness + 1),
+        JetsonTimestamp(int(test_tracker_config.max_staleness_seconds * 1000_000) + 1),
         OdometryTimestamp(1),
     )
 
