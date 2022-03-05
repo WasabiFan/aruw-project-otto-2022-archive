@@ -52,12 +52,20 @@ class TrackedTarget:
         return self._latest_observed_timestamp
 
     @property
+    def latest_observed_position(self) -> Position[WorldFrame]:
+        """
+        The position recently observed directly via input measurements. Unfiltered and noisy.
+        """
+        return self._latest_observed_position
+
+    @property
     def instance_id(self) -> int:
         """
         A unique ID identifying this tracked target in the enclosing system.
         """
         return self._instance_id
 
+    @abstractmethod
     def extrapolate_position(self, timestamp: JetsonTimestamp) -> Position[WorldFrame]:
         """
         Extrapolates position at some future time.
@@ -80,8 +88,10 @@ class TrackedTarget:
             position: the newly measured position.
             timestamp: the time to update to.
         """
-        self._last_measured_timestamp = timestamp
+        self._latest_observed_timestamp = timestamp
+        self._latest_observed_position = position
 
+    @abstractmethod
     def update_from_extrapolation(self, timestamp: JetsonTimestamp):
         """
         Updates target state using un-filtered extrapolation in absence of a new measurement.

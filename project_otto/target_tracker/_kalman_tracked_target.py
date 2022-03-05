@@ -148,6 +148,7 @@ class KalmanTrackedTarget(TrackedTarget):
         self._t = timestamp.time_microsecs / 1e6
         self._x = new_estimate.expectation
         self._s = new_estimate.covariance
+
         if np.max(self._s) > 1e13:
             logging.warning("Tracked target covariance matrix exceeding values of 1e13.")
 
