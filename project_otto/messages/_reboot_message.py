@@ -1,7 +1,10 @@
 """Reboot Message."""
+from dataclasses import dataclass
+
 from project_otto.uart import ReadableMessage
 
 
+@dataclass
 class RebootMessage(ReadableMessage):
     """
     Message that tells the robot to reboot.

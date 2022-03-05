@@ -1,7 +1,10 @@
 """Shutdown message."""
+from dataclasses import dataclass
+
 from project_otto.uart import ReadableMessage
 
 
+@dataclass
 class ShutdownMessage(ReadableMessage):
     """
     Message that tells the robot to shutdown.
