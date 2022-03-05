@@ -9,6 +9,8 @@ from project_otto.timestamps import Timestamp
 from ._crc import crc8, crc16
 from ._handler import RxHandler
 from ._message import SerializableMessage
+from ._message_receiver import HostMessageReceiver
+from ._message_transmitter import HostMessageTransmitter
 from ._serial import AbstractSerial
 
 # Consts
@@ -30,7 +32,7 @@ class States(Enum):
     READING_BODY = 2
 
 
-class Transceiver(Generic[TimestampType]):
+class Transceiver(Generic[TimestampType], HostMessageReceiver, HostMessageTransmitter):
     """
     General purpose UART.
 
