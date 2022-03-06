@@ -13,6 +13,8 @@ from project_otto.timestamps import JetsonTimestamp
 
 Tensor = npt.NDArray[np.float64]
 
+COVARIANCE_WARNING_THRESHOLD = 1e13
+
 
 def assert_shape_equals(tensor_name: str, shape: Tuple[int, ...], expected_shape: Tuple[int, ...]):
     """Shortcut for tensor shape-checking."""
@@ -63,7 +65,7 @@ class KalmanTrackedTarget(TrackedTarget):
 
         # Initializes by updating from prior assumption that object is at 0 position, velocity,
         # and acceleration, then subsequently updating using measurement
-        self._t: float = init_timestamp.time_microsecs / 1e6
+        self._t = init_timestamp
         self._x: Tensor = np.array([[0, 0, 0], [0, 0, 0], [0, 0, 0]])
         self._s: Tensor = var_to_covar(
             np.array(
@@ -96,7 +98,7 @@ class KalmanTrackedTarget(TrackedTarget):
         """
         The time at which this target was most recently updated.
         """
-        return JetsonTimestamp(int(self._t * 1e6))
+        return self._t
 
     def extrapolate_position(self, timestamp: JetsonTimestamp) -> Position[WorldFrame]:
         """
@@ -107,7 +109,7 @@ class KalmanTrackedTarget(TrackedTarget):
         Returns:
             The estimated position.
         """
-        dt = (timestamp.time_microsecs / 1e6) - self._t
+        dt = (timestamp - self._t).duration_seconds
 
         taylor_tensor = self._taylor_tensor(dt)
 
@@ -131,7 +133,7 @@ class KalmanTrackedTarget(TrackedTarget):
         """
         super().update_from_new_position_measurement(position, timestamp)
 
-        dt = (timestamp.time_microsecs / 1e6) - self._t
+        dt = (timestamp - self._t).duration_seconds
 
         taylor_tensor = self._taylor_tensor(dt)
 
@@ -145,11 +147,15 @@ class KalmanTrackedTarget(TrackedTarget):
             measurement,
         )
 
-        self._t = timestamp.time_microsecs / 1e6
+        self._t = timestamp
         self._x = new_estimate.expectation
         self._s = new_estimate.covariance
-        if np.max(self._s) > 1e13:
-            logging.warning("Tracked target covariance matrix exceeding values of 1e13.")
+
+        if np.max(self._s) > COVARIANCE_WARNING_THRESHOLD:
+            logging.warning(
+                "Tracked target covariance matrix exceeding values of "
+                + f"{COVARIANCE_WARNING_THRESHOLD:e}"
+            )
 
     def update_from_extrapolation(self, timestamp: JetsonTimestamp):
         """
@@ -158,7 +164,7 @@ class KalmanTrackedTarget(TrackedTarget):
         Args:
             timestamp: the time to update to.
         """
-        dt = (timestamp.time_microsecs / 1e6) - self._t
+        dt = (timestamp - self._t).duration_seconds
 
         taylor_tensor = self._taylor_tensor(dt)
 
@@ -168,11 +174,14 @@ class KalmanTrackedTarget(TrackedTarget):
             prior, self._evolution_map(taylor_tensor), self._evolution_noise(taylor_tensor)
         )
 
-        self._t = timestamp.time_microsecs / 1e6
+        self._t = timestamp
         self._x = prediction.expectation
         self._s = prediction.covariance
-        if np.max(self._s) > 1e13:
-            logging.warning("Tracked target covariance matrix exceeding values of 1e13.")
+        if np.max(self._s) > COVARIANCE_WARNING_THRESHOLD:
+            logging.warning(
+                "Tracked target covariance matrix exceeding values of "
+                + f"{COVARIANCE_WARNING_THRESHOLD:e}"
+            )
 
     def _taylor_tensor(self, dt: float) -> Tensor:
         """

@@ -75,9 +75,9 @@ class TrackerConfiguration:
     Args:
         max_distance: An assumed bound for velocity a target can go, used to determine max distance
             when correlating old and new targets.
-        max_staleness: Duration of time a target will remain tracked without being correlated with
-            a measured target, in microseconds.
+        max_staleness_seconds: Duration of time a target will remain tracked without being
+            correlated with a measured target, in seconds.
     """
 
     max_distance: float
-    max_staleness: int
+    max_staleness_seconds: float

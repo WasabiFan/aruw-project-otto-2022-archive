@@ -1,3 +1,5 @@
+from pytest import approx
+
 from project_otto.time import Duration
 
 
@@ -62,3 +64,14 @@ def test__str__correct_representation():
     duration_1 = Duration(-15)
     # Then
     assert str(duration_0) == "10 us" and str(duration_1) == "-15 us"
+
+
+def test__duration_seconds__divides_by_one_million():
+    # Given
+    duration = Duration(1_000_000)
+
+    # When
+    seconds = duration.duration_seconds
+
+    # Then
+    assert seconds == approx(1)

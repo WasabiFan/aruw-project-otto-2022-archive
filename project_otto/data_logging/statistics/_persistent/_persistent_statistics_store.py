@@ -30,6 +30,9 @@ class PersistentStatisticsStore(StatisticsStore):
             database_file_path:
                 File path at which to create the new database. Appends to an existing database if
                 already present.
+            get_current_timestamp:
+                Function which returns the current time when called. Timestamps will be included in
+                the store for each operation.
         """
         self._get_current_timestamp = get_current_timestamp
 

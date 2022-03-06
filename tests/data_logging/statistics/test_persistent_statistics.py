@@ -5,7 +5,7 @@ from typing import Any, List
 
 from pytest import approx, raises
 
-from project_otto.logging.statistics import PersistentStatisticsStore
+from project_otto.data_logging.statistics import PersistentStatisticsStore
 from project_otto.timestamps import Timestamp
 
 TEST_DB_FILE_NAME = "test_db.db"

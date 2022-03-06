@@ -39,9 +39,9 @@ class VideoDumper(Generic[FramesetType], metaclass=abc.ABCMeta):
     _pool: Any
     _video_index: int
 
-    def __init__(self, config: VideoDumperConfiguration):
+    def __init__(self, save_dir: str, config: VideoDumperConfiguration):
         self.config = config
-        self._save_dir = config.save_dir
+        self._save_dir = save_dir
         self._frame_list = []
         self._pool = Pool()
         self._video_index = 0

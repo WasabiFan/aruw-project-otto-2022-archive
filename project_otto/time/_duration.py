@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+MICROSECONDS_PER_SECOND = 1e6
+
 
 @dataclass(frozen=True, eq=True)
 class Duration:
@@ -14,6 +16,13 @@ class Duration:
     """
 
     duration_microsecs: int
+
+    @property
+    def duration_seconds(self) -> float:
+        """
+        Length of this duration in seconds.
+        """
+        return self.duration_microsecs / MICROSECONDS_PER_SECOND
 
     def __add__(self, other: "Duration") -> "Duration":
         """

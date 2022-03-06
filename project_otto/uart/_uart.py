@@ -156,7 +156,7 @@ class Transceiver(Generic[TimestampType], HostMessageReceiver, HostMessageTransm
                 if calculated_crc8 != received_crc8:
                     logging.warning(
                         "Incoming UART header failed CRC check!"
-                        + f" Computed f{calculated_crc8}, was sent {received_crc8}."
+                        + f" Computed {calculated_crc8}, was sent {received_crc8}."
                         + f" Header data: {repr(list(map(hex, header_bytes)))}"
                     )
                     self._state = States.WAITING_FOR_HEADER
@@ -189,7 +189,7 @@ class Transceiver(Generic[TimestampType], HostMessageReceiver, HostMessageTransm
                 if self._msg_running_crc16 != received_crc16:
                     logging.warning(
                         "Incoming UART body failed CRC check!"
-                        + f" Computed f{self._msg_running_crc16}, was sent {received_crc16}."
+                        + f" Computed {self._msg_running_crc16}, was sent {received_crc16}."
                         + f" Dropping {self._msg_len} body bytes."
                     )
                     self._state = States.WAITING_FOR_HEADER
@@ -216,7 +216,6 @@ class Transceiver(Generic[TimestampType], HostMessageReceiver, HostMessageTransm
         Clears states in anticipation of receiving further messages.
         """
         self._state = States.WAITING_FOR_HEADER
-        self._enough_to_read = True
         self._msg_len = 0
         self._msg_running_crc16 = 0
 

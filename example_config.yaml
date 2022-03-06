@@ -1,3 +1,11 @@
+logging:
+  root_dir: /media/aruw/Data/project_otto_match_data/
+  prefix: session
+
+video_dumper:
+  num_frames_per_video_chunk: 1800
+  frame_rate: 60
+
 # Serial/UART link between this host and the Jetson
 mcb_comms:
   # Port name or path corresponding to the serial port to use
@@ -41,10 +49,10 @@ detector:
 
 # Target correlation and object permanence
 tracker:
-  # Maximum distance that a single starget could move between updates
-  max_distance: 0.5
-  # Age in microseconds beyond which known targets are forgotten
-  max_staleness: 100_000
+  # Maximum distance that a single target could move between updates
+  max_distance: 0.2
+  # Age in seconds beyond which known targets are forgotten
+  max_staleness_seconds: 0.1
 
 target_estimation:
   # Number of orthogonal variables
@@ -66,7 +74,7 @@ target_estimation:
   intrinsic_noise: !array
     - [ 0, 0, 0 ]
     - [ 0, 0, 0 ]
-    - [ 0.000000015, 0.000000015, 0.000000015 ]
+    - [ 150, 150, 150 ]
 
   # Linear map from independent variables to measured variables
   measurement_map: !array

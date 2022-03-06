@@ -25,7 +25,7 @@ def test__prune__test_target_classify_rect_size_is_fine():
     # Test 1: Test if color is red, rectangle size is fine
     target1color = TeamColor.RED
     test_target1 = DetectedTargetRegion(1.0, target1color, rect)
-    test_targets: ImageDetectedTargetSet = ImageDetectedTargetSet({test_target1})
+    test_targets = ImageDetectedTargetSet({test_target1})
 
     # When
     checkagainstbreadth = 20
@@ -35,7 +35,7 @@ def test__prune__test_target_classify_rect_size_is_fine():
     target = prune_invalid_targets(check_against_color, test_targets, checkagainst)
 
     # Then
-    good_target: ImageDetectedTargetSet = ImageDetectedTargetSet({test_target1})
+    good_target = ImageDetectedTargetSet({test_target1})
     assert target == good_target
 
 
@@ -49,7 +49,7 @@ def test__prune__test_target_classify_check_color():
     # Test 2: Test if color is blue, rectangle size is fine
     target2color = TeamColor.BLUE
     test_target2 = DetectedTargetRegion(1.0, target2color, rect)
-    test_targets: ImageDetectedTargetSet = ImageDetectedTargetSet({test_target2})
+    test_targets = ImageDetectedTargetSet({test_target2})
 
     # When
     checkagainstbreadth = 20
@@ -59,7 +59,7 @@ def test__prune__test_target_classify_check_color():
     target = prune_invalid_targets(check_against_color, test_targets, checkagainst)
 
     # Then
-    good_target: ImageDetectedTargetSet = ImageDetectedTargetSet(set())
+    good_target = ImageDetectedTargetSet(set())
     assert target == good_target
 
 
@@ -73,7 +73,7 @@ def test__prune__test_target_classify_check_small_rectangle():
     rect_small = Rectangle.from_point(topleftpoint, width, height)
     target3color = TeamColor.RED
     test_target3 = DetectedTargetRegion(1.0, target3color, rect_small)
-    test_targets: ImageDetectedTargetSet = ImageDetectedTargetSet({test_target3})
+    test_targets = ImageDetectedTargetSet({test_target3})
 
     # When
     checkagainstbreadth = 20
@@ -83,7 +83,7 @@ def test__prune__test_target_classify_check_small_rectangle():
     target = prune_invalid_targets(check_against_color, test_targets, checkagainst)
 
     # Then
-    good_target: ImageDetectedTargetSet = ImageDetectedTargetSet(set())
+    good_target = ImageDetectedTargetSet(set())
     assert target == good_target
 
 
@@ -120,9 +120,7 @@ def test__prune__test_target_classify_multiple_targets():
     rect4 = Rectangle.from_point(topleftpoint4, width4, height4)
     test_target4 = DetectedTargetRegion(1.0, target_color, rect4)
 
-    test_targets: ImageDetectedTargetSet = ImageDetectedTargetSet(
-        {test_target1, test_target2, test_target3, test_target4}
-    )
+    test_targets = ImageDetectedTargetSet({test_target1, test_target2, test_target3, test_target4})
 
     # Test 4: Test is multiple targets and should filter couple of them
 
@@ -131,8 +129,8 @@ def test__prune__test_target_classify_multiple_targets():
     checkagainstlength = 30
     checkagainst = TargetPruneConfiguration(checkagainstbreadth, checkagainstlength)
     check_against_color = TeamColor.BLUE
-    target = prune_invalid_targets(check_against_color, test_targets, checkagainst)
+    target_set = prune_invalid_targets(check_against_color, test_targets, checkagainst)
 
     # Then
-    good_target: ImageDetectedTargetSet = ImageDetectedTargetSet({test_target2, test_target4})
-    assert target == good_target
+    good_target_set = ImageDetectedTargetSet({test_target2, test_target4})
+    assert target_set == good_target_set

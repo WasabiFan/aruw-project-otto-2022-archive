@@ -9,6 +9,9 @@ from project_otto.time import BufferEntryTooOldError, TimestampedHistoryBuffer
 from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
 from project_otto.uart import RxHandler
 
+# TODO: https://gitlab.com/aruw/vision/project-otto/-/issues/205
+ODOMETRY_MANUAL_TIME_OFFSET_USECS = 9_000
+
 
 class OdometryMessageHandler(RxHandler[OdometryMessage, JetsonTimestamp]):
     """
@@ -41,7 +44,7 @@ class OdometryMessageHandler(RxHandler[OdometryMessage, JetsonTimestamp]):
         orientation = Orientation[WorldFrame].from_euler_angles(
             0, math.radians(msg.turret_pitch), math.radians(msg.turret_yaw)
         )
-        odometry_timestamp = OdometryTimestamp(msg.time)
+        odometry_timestamp = OdometryTimestamp(msg.time - ODOMETRY_MANUAL_TIME_OFFSET_USECS)
 
         odometry_state = OdometryState(position, orientation, odometry_timestamp)
 

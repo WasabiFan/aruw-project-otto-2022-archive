@@ -2,6 +2,7 @@ import errno
 import logging
 import os
 import re
+from typing import Optional
 
 from ._log_directory_selector_config import LogDirectorySelectorConfig
 
@@ -35,7 +36,7 @@ class LogDirectorySelector:
             else:
                 raise e
 
-    def create_log_dir(self):
+    def create_log_dir(self) -> Optional[str]:
         """
         Creates and returns path to the new subdirectory for this session's log data.
 
@@ -51,9 +52,10 @@ class LogDirectorySelector:
         save_path = self.get_save_dir_path()
         try:
             os.makedirs(save_path)
-            logging.info("Directory %s New logging directory created", save_path)
+            logging.info(f'New logging directory "{save_path}" created')
         except OSError as e:
-            raise e
+            logging.error("Failed to create log save directory", e)
+            return None
         return save_path
 
     def get_save_dir_path(self) -> str:
