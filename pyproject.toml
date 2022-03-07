@@ -48,6 +48,9 @@ myst-parser = { version = "^0.15.2", extras = ["linkify"] }
 sphinxcontrib-mermaid = "^0.7.1"
 sphinxcontrib-youtube = "^1.0.1"
 
+# profiling
+line-profiler = "^3.4.0"
+
 [tool.flakehell]
 exclude = [
     "README.md",
