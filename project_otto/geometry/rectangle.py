@@ -79,7 +79,7 @@ class Rectangle(Generic[T]):
         x_overlap = max(0, min(a.x1, b.x1) - max(a.x0, b.x0))
         y_overlap = max(0, min(a.y1, b.y1) - max(a.y0, b.y0))
         intersection = x_overlap * y_overlap
-        union: T = a.area + b.area - intersection
+        union = a.area + b.area - intersection
         return intersection / union
 
 

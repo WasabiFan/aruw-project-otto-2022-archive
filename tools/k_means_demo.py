@@ -1,9 +1,12 @@
+from time import perf_counter
+
 import cv2  # type: ignore
 import numpy as np
 import numpy.typing as npt
 import torch
 
 from project_otto import robomaster
+from project_otto.beyblade_identification import BeybladeIdentifier, BeybladeIdentifierConfig
 from project_otto.configuration import ApplicationConfiguration
 from project_otto.configuration.deserialization import load_yaml_from_file
 from project_otto.frames import WorldFrame
@@ -15,34 +18,76 @@ from project_otto.target_detector import (
     CameraRelativeDetectedTargetSet,
     DetectedTargetPosition,
     LightningTargetDetector,
+    WorldDetectedTargetSet,
 )
+from project_otto.target_tracker import KalmanTrackedTarget, TargetTracker
+from project_otto.timestamps import OdometryTimestamp
 
 
 def main():
+    _ = torch.set_grad_enabled(False)
+
+    enemy_color = robomaster.TeamColor.BLUE
     config = load_yaml_from_file("example_config.yaml", ApplicationConfiguration)
     detector = LightningTargetDetector.from_weights_checkpoint(config.detector)
     rfs = RealsenseFramesetSource(RealsenseConfig())
-    tracker = RobotTracker(
-        TargetGrouper(min_radius=0.0, max_radius=0.5, enemy_color=robomaster.TeamColor.BLUE),
-        VariableKMeans(age_limit=10, max_window_length=15, max_radius=0.5),
+
+    clustering = RobotTracker(
+        TargetGrouper(min_radius=0.0, max_radius=0.5, enemy_color=enemy_color),
+        VariableKMeans(age_limit=5, max_window_length=7, max_radius=0.5),
     )
-    _ = torch.set_grad_enabled(False)
+
+    robot_tracker = TargetTracker(config.tracker, config.target_estimation, KalmanTrackedTarget)
+
+    plate_tracker = TargetTracker(config.tracker, config.target_estimation, KalmanTrackedTarget)
+
+    identifier = BeybladeIdentifier[KalmanTrackedTarget](
+        BeybladeIdentifierConfig(
+            max_radius=0.5,
+            relative_velocity_magnitude_threshold=0.7,
+            enter_interpolation_coefficient=0.1,
+            exit_interpolation_coefficient=0.2,
+            indicator_threshold=0.5,
+        )
+    )
+
+    start = perf_counter()
     cv2.namedWindow("tracker outputs", cv2.WINDOW_NORMAL)
     cv2.namedWindow("camera", cv2.WINDOW_NORMAL)
     while True:
         frames: RealsenseFrameset = rfs.wait_for_frames()
         targets = detector.detect_targets([frames])
+
         target_set = CameraRelativeDetectedTargetSet.from_detected_rectangles(
             frameset=frames, target_set=targets[0]
         )
-        target_list = [
+
+        target_positions = [
             DetectedTargetPosition[WorldFrame](
                 confidence=1.0, color=p.color, position=Position.from_values(p.position.as_tuple())
             )
             for p in target_set.positions
         ]
-        tracker.update(target_list)
-        print(tracker.centers)
+
+        clustering.update(target_positions)
+
+        robot_positions = [
+            DetectedTargetPosition[WorldFrame](confidence=1.0, color=enemy_color, position=p)
+            for p in clustering.centers
+        ]
+
+        plate_tracker.update(
+            WorldDetectedTargetSet(
+                set(target_positions), target_set.timestamp, OdometryTimestamp(0)
+            )
+        )
+        robot_tracker.update(
+            WorldDetectedTargetSet(set(robot_positions), target_set.timestamp, OdometryTimestamp(0))
+        )
+
+        print(clustering.centers)
+
+        identifier.update(robot_tracker.all_tracked_targets, plate_tracker.all_tracked_targets)
 
         color_preview = frames.color  # type: ignore
         for plate in targets[0].plates:
@@ -73,14 +118,27 @@ def main():
             x += scale / 2
             return max(min(int(x / scale * image.shape[0]), image.shape[0]), 0)
 
-        for detection in target_set.positions:
-            x, y, _ = detection.position.as_tuple()
+        for plate in plate_tracker.all_tracked_targets:
+            x, y, _ = plate.latest_estimated_position.as_tuple()
+            x_v, y_v, _ = plate.latest_estimated_velocity.as_tuple()
+
             cv2.circle(image, (y_to_vert_pix(y), x_to_horiz_pix(x)), 2, (0, 0, 255), cv2.FILLED)
+            image: npt.NDArray[np.uint8] = cv2.arrowedLine(
+                image,
+                (y_to_vert_pix(y), x_to_horiz_pix(x)),
+                (y_to_vert_pix(y + y_v), x_to_horiz_pix(x + x_v)),
+                (0, 0, 255),
+                2,
+            )
 
-        for center in tracker.centers:
-            x, y, _ = center.as_tuple()
-            cv2.circle(image, (y_to_vert_pix(y), x_to_horiz_pix(x)), 2, (255, 0, 0), cv2.FILLED)
+        for robot in robot_tracker.all_tracked_targets:
+            x, y, _ = robot.latest_estimated_position.as_tuple()
+            indicator_color = (0, 255, 0) if identifier.is_robot_beyblading(robot) else (255, 0, 0)
+            cv2.circle(image, (y_to_vert_pix(y), x_to_horiz_pix(x)), 2, indicator_color, cv2.FILLED)
 
+        now = perf_counter()
+        print(f"{(now - start)*1000:.2f}")
+        start = now
         cv2.imshow("tracker outputs", image)
         cv2.imshow("camera", color_preview)
         cv2.waitKey(1)

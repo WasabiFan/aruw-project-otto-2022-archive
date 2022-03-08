@@ -1,0 +1,659 @@
+from _interval_timestamp_generator import IntervalTimestampGenerator
+
+from project_otto.beyblade_identification import BeybladeIdentifier, BeybladeIdentifierConfig
+from project_otto.frames import WorldFrame
+from project_otto.spatial import Position, Vector
+from project_otto.target_tracker import TrackedTarget
+from project_otto.time import Duration
+from project_otto.timestamps import JetsonTimestamp
+
+
+class FakeTrackedTarget(TrackedTarget):
+    def __init__(
+        self,
+        initial_timestamp: JetsonTimestamp,
+        instance_id: int,
+        position: Position[WorldFrame],
+        velocity: Vector[WorldFrame],
+    ):
+        self._latest_update_timestamp = initial_timestamp
+        self._instance_id = instance_id
+        self._velocity = velocity
+        self._position = position
+
+    @property
+    def latest_estimated_position(self) -> Position[WorldFrame]:
+        return self._position
+
+    @property
+    def latest_estimated_velocity(self) -> Vector[WorldFrame]:
+        return self._velocity
+
+    @property
+    def latest_update_timestamp(self) -> JetsonTimestamp:
+        return self._latest_update_timestamp
+
+    def set_latest_update_timestamp(self, timestamp: JetsonTimestamp) -> "FakeTrackedTarget":
+        self._latest_update_timestamp = timestamp
+        return self
+
+
+def get_configuration() -> BeybladeIdentifierConfig:
+    return BeybladeIdentifierConfig(
+        max_radius=1.0,
+        relative_velocity_magnitude_threshold=2.0,
+        enter_interpolation_coefficient=0.25,
+        exit_interpolation_coefficient=0.75,
+        indicator_threshold=0.85,
+    )
+
+
+def one_second_interval_jetson_timestamp_generator() -> IntervalTimestampGenerator[JetsonTimestamp]:
+    return IntervalTimestampGenerator(JetsonTimestamp(0), Duration(1_000_000))
+
+
+def test__is_robot_beyblading__no_robots_and_plates():
+    # Given
+    steps = 1024
+
+    generator = one_second_interval_jetson_timestamp_generator()
+
+    robot = FakeTrackedTarget(
+        generator.next_timestamp(),
+        instance_id=0,
+        position=Position.from_values([0.0, 0.0, 0.0]),
+        velocity=Vector.from_values([0.0, 0.0, 0.0]),
+    )
+
+    identifier: BeybladeIdentifier[FakeTrackedTarget] = BeybladeIdentifier(
+        config=get_configuration()
+    )
+
+    # When
+
+    for _ in range(steps):
+        identifier.update([], [])
+
+    # Then
+
+    assert not identifier.is_robot_beyblading(robot)
+
+
+def test__is_robot_beyblading__no_robots():
+    # Given
+    steps = 1024
+
+    generator = one_second_interval_jetson_timestamp_generator()
+    initial_time = generator.next_timestamp()
+
+    robot = FakeTrackedTarget(
+        initial_time,
+        instance_id=0,
+        position=Position.from_values([0.0, 0.0, 0.0]),
+        velocity=Vector.from_values([0.0, 0.0, 0.0]),
+    )
+
+    plate = FakeTrackedTarget(
+        initial_time,
+        instance_id=0,
+        position=Position.from_values([0.1, 0.1, 0.1]),
+        velocity=Vector.from_values([2.0, 1.0, 0.0]),
+    )
+
+    identifier: BeybladeIdentifier[FakeTrackedTarget] = BeybladeIdentifier(
+        config=get_configuration()
+    )
+
+    # When
+
+    for _ in range(steps):
+        identifier.update([], [plate.set_latest_update_timestamp(generator.next_timestamp())])
+
+    # Then
+
+    assert not identifier.is_robot_beyblading(robot)
+
+
+def test__is_robot_beyblading__no_plates():
+    # Given
+    steps = 1024
+
+    generator = one_second_interval_jetson_timestamp_generator()
+    initial_time = generator.next_timestamp()
+
+    robot = FakeTrackedTarget(
+        initial_time,
+        instance_id=0,
+        position=Position.from_values([0.0, 0.0, 0.0]),
+        velocity=Vector.from_values([0.0, 0.0, 0.0]),
+    )
+
+    identifier: BeybladeIdentifier[FakeTrackedTarget] = BeybladeIdentifier(
+        config=get_configuration()
+    )
+
+    # When
+
+    for _ in range(steps):
+        identifier.update([robot.set_latest_update_timestamp(generator.next_timestamp())], [])
+
+    # Then
+
+    assert not identifier.is_robot_beyblading(robot)
+
+
+def test__is_robot_beyblading__one_robot_beyblading():
+    # Given
+    steps = 1024
+
+    generator = one_second_interval_jetson_timestamp_generator()
+    initial_time = generator.next_timestamp()
+
+    robot = FakeTrackedTarget(
+        initial_time,
+        instance_id=0,
+        position=Position.from_values([0.0, 0.0, 0.0]),
+        velocity=Vector.from_values([0.0, 0.0, 0.0]),
+    )
+    plate = FakeTrackedTarget(
+        initial_time,
+        instance_id=0,
+        position=Position.from_values([0.1, 0.1, 0.1]),
+        velocity=Vector.from_values([2.0, 1.0, 0.0]),
+    )
+
+    identifier: BeybladeIdentifier[FakeTrackedTarget] = BeybladeIdentifier(
+        config=get_configuration()
+    )
+
+    # When
+
+    for _ in range(steps):
+        current_time = generator.next_timestamp()
+        identifier.update(
+            [robot.set_latest_update_timestamp(current_time)],
+            [plate.set_latest_update_timestamp(current_time)],
+        )
+
+    # Then
+
+    assert identifier.is_robot_beyblading(robot)
+
+
+def test__is_robot_beyblading__one_robot_not_beyblading_unassociated_plate():
+    # Given
+    steps = 1024
+
+    generator = one_second_interval_jetson_timestamp_generator()
+    initial_time = generator.next_timestamp()
+
+    robot = FakeTrackedTarget(
+        initial_time,
+        instance_id=0,
+        position=Position.from_values([0.0, 0.0, 0.0]),
+        velocity=Vector.from_values([0.0, 0.0, 0.0]),
+    )
+    plate = FakeTrackedTarget(
+        initial_time,
+        instance_id=0,
+        position=Position.from_values([get_configuration().max_radius, 0.1, 0.1]),
+        velocity=Vector.from_values([2.0, 1.0, 0.0]),
+    )
+
+    identifier: BeybladeIdentifier[FakeTrackedTarget] = BeybladeIdentifier(
+        config=get_configuration()
+    )
+
+    # When
+
+    for _ in range(steps):
+        current_time = generator.next_timestamp()
+        identifier.update(
+            [robot.set_latest_update_timestamp(current_time)],
+            [plate.set_latest_update_timestamp(current_time)],
+        )
+
+    # Then
+
+    assert not identifier.is_robot_beyblading(robot)
+
+
+def test__is_robot_beyblading__one_robot_not_beyblading_plate_relative_velocity_below_threshold():
+    # Given
+    steps = 1024
+
+    generator = one_second_interval_jetson_timestamp_generator()
+    initial_time = generator.next_timestamp()
+
+    robot = FakeTrackedTarget(
+        initial_time,
+        instance_id=0,
+        position=Position.from_values([0.0, 0.0, 0.0]),
+        velocity=Vector.from_values([2.0, 1.0, 0.1]),
+    )
+    plate = FakeTrackedTarget(
+        initial_time,
+        instance_id=0,
+        position=Position.from_values([0.1, 0.1, 0.1]),
+        velocity=Vector.from_values([2.0, 1.0, 0.0]),
+    )
+
+    identifier: BeybladeIdentifier[FakeTrackedTarget] = BeybladeIdentifier(
+        config=get_configuration()
+    )
+
+    # When
+
+    for _ in range(steps):
+        current_time = generator.next_timestamp()
+        identifier.update(
+            [robot.set_latest_update_timestamp(current_time)],
+            [plate.set_latest_update_timestamp(current_time)],
+        )
+
+    # Then
+
+    assert not identifier.is_robot_beyblading(robot)
+
+
+def test__is_robot_beyblading__one_robot_not_beyblading_starts_beyblading():
+    # Given
+    steps = 1024
+
+    generator = one_second_interval_jetson_timestamp_generator()
+    initial_time = generator.next_timestamp()
+
+    robot = robot_before = FakeTrackedTarget(
+        initial_time,
+        instance_id=0,
+        position=Position.from_values([0.0, 0.0, 0.0]),
+        velocity=Vector.from_values([2.0, 1.0, 0.1]),
+    )
+
+    robot_after = FakeTrackedTarget(
+        initial_time,
+        instance_id=0,
+        position=Position.from_values([0.0, 0.0, 0.0]),
+        velocity=Vector.from_values([0.0, 0.0, 0.0]),
+    )
+
+    plate = FakeTrackedTarget(
+        initial_time,
+        instance_id=0,
+        position=Position.from_values([0.1, 0.1, 0.1]),
+        velocity=Vector.from_values([2.0, 1.0, 0.0]),
+    )
+
+    identifier: BeybladeIdentifier[FakeTrackedTarget] = BeybladeIdentifier(
+        config=get_configuration()
+    )
+
+    # When
+
+    for _ in range(steps):
+        current_time = generator.next_timestamp()
+        identifier.update(
+            [robot_before.set_latest_update_timestamp(current_time)],
+            [plate.set_latest_update_timestamp(current_time)],
+        )
+    # Then
+
+    assert not identifier.is_robot_beyblading(robot)
+
+    for _ in range(steps):
+        current_time = generator.next_timestamp()
+        identifier.update(
+            [robot_after.set_latest_update_timestamp(current_time)],
+            [plate.set_latest_update_timestamp(current_time)],
+        )
+    # Then
+
+    assert identifier.is_robot_beyblading(robot)
+
+
+def test__is_robot_beyblading__one_robot_beyblading_stops_beyblading():
+    # Given
+    steps = 1024
+
+    generator = one_second_interval_jetson_timestamp_generator()
+    initial_time = generator.next_timestamp()
+
+    robot = robot_before = FakeTrackedTarget(
+        initial_time,
+        instance_id=0,
+        position=Position.from_values([0.0, 0.0, 0.0]),
+        velocity=Vector.from_values([0.0, 0.0, 0.0]),
+    )
+
+    robot = robot_after = FakeTrackedTarget(
+        initial_time,
+        instance_id=0,
+        position=Position.from_values([0.0, 0.0, 0.0]),
+        velocity=Vector.from_values([2.0, 1.0, 0.1]),
+    )
+
+    plate = FakeTrackedTarget(
+        initial_time,
+        instance_id=0,
+        position=Position.from_values([0.1, 0.1, 0.1]),
+        velocity=Vector.from_values([2.0, 1.0, 0.0]),
+    )
+
+    identifier: BeybladeIdentifier[FakeTrackedTarget] = BeybladeIdentifier(
+        config=get_configuration()
+    )
+
+    # When
+
+    for _ in range(steps):
+        current_time = generator.next_timestamp()
+        identifier.update(
+            [robot_before.set_latest_update_timestamp(current_time)],
+            [plate.set_latest_update_timestamp(current_time)],
+        )
+
+    # Then
+
+    assert identifier.is_robot_beyblading(robot)
+
+    # When
+
+    for _ in range(steps):
+        current_time = generator.next_timestamp()
+        identifier.update(
+            [robot_after.set_latest_update_timestamp(current_time)],
+            [plate.set_latest_update_timestamp(current_time)],
+        )
+    # Then
+
+    assert not identifier.is_robot_beyblading(robot)
+
+
+def test__is_robot_beyblading__multiple_robots_two_robots_beyblading():
+    # Given
+    steps = 1024
+
+    generator = one_second_interval_jetson_timestamp_generator()
+    initial_time = generator.next_timestamp()
+
+    robot_0 = FakeTrackedTarget(
+        initial_time,
+        instance_id=0,
+        position=Position.from_values([0.0, 0.0, 0.0]),
+        velocity=Vector.from_values([0.0, 0.0, 0.0]),
+    )
+
+    plate_0 = FakeTrackedTarget(
+        initial_time,
+        instance_id=1,
+        position=Position.from_values([0.1, 0.1, 0.1]),
+        velocity=Vector.from_values([2.0, 1.0, 0.0]),
+    )
+
+    robot_1 = FakeTrackedTarget(
+        initial_time,
+        instance_id=7,
+        position=Position.from_values([3.0, 3.0, 3.0]),
+        velocity=Vector.from_values([0.0, 0.0, 0.0]),
+    )
+
+    plate_1 = FakeTrackedTarget(
+        initial_time,
+        instance_id=5,
+        position=Position.from_values([3.1, 3.1, 3.1]),
+        velocity=Vector.from_values([2.0, 1.0, 0.0]),
+    )
+
+    identifier: BeybladeIdentifier[FakeTrackedTarget] = BeybladeIdentifier(
+        config=get_configuration()
+    )
+
+    # When
+
+    for _ in range(steps):
+        current_time = generator.next_timestamp()
+        identifier.update(
+            [
+                robot_0.set_latest_update_timestamp(current_time),
+                robot_1.set_latest_update_timestamp(current_time),
+            ],
+            [
+                plate_0.set_latest_update_timestamp(current_time),
+                plate_1.set_latest_update_timestamp(current_time),
+            ],
+        )
+
+    # Then
+
+    assert identifier.is_robot_beyblading(robot_0) and identifier.is_robot_beyblading(robot_1)
+
+
+def test__is_robot_beyblading__multiple_robots_one_robot_beyblading_and_one_not_beyblading():
+    # Given
+    steps = 1024
+
+    generator = one_second_interval_jetson_timestamp_generator()
+    initial_time = generator.next_timestamp()
+
+    robot_0 = FakeTrackedTarget(
+        initial_time,
+        instance_id=1,
+        position=Position.from_values([0.0, 0.0, 0.0]),
+        velocity=Vector.from_values([0.0, 0.0, 0.0]),
+    )
+
+    plate_0 = FakeTrackedTarget(
+        initial_time,
+        instance_id=3,
+        position=Position.from_values([0.1, 0.1, 0.1]),
+        velocity=Vector.from_values([2.0, 1.0, 0.0]),
+    )
+
+    robot_1 = FakeTrackedTarget(
+        initial_time,
+        instance_id=5,
+        position=Position.from_values([3.0, 3.0, 3.0]),
+        velocity=Vector.from_values([2.2, 1.1, 1.0]),
+    )
+
+    plate_1 = FakeTrackedTarget(
+        initial_time,
+        instance_id=7,
+        position=Position.from_values([3.1, 3.1, 3.1]),
+        velocity=Vector.from_values([2.0, 1.0, 1.1]),
+    )
+
+    identifier: BeybladeIdentifier[FakeTrackedTarget] = BeybladeIdentifier(
+        config=get_configuration()
+    )
+
+    # When
+
+    for _ in range(steps):
+        current_time = generator.next_timestamp()
+        identifier.update(
+            [
+                robot_0.set_latest_update_timestamp(current_time),
+                robot_1.set_latest_update_timestamp(current_time),
+            ],
+            [
+                plate_0.set_latest_update_timestamp(current_time),
+                plate_1.set_latest_update_timestamp(current_time),
+            ],
+        )
+
+    # Then
+
+    assert identifier.is_robot_beyblading(robot_0) and not identifier.is_robot_beyblading(robot_1)
+
+
+def test__is_robot_beyblading__multiple_robots_two_robots_beyblading_then_one_stops():
+    # Given
+    steps = 1024
+
+    generator = one_second_interval_jetson_timestamp_generator()
+    initial_time = generator.next_timestamp()
+
+    robot_0 = FakeTrackedTarget(
+        initial_time,
+        instance_id=0,
+        position=Position.from_values([0.0, 0.0, 0.0]),
+        velocity=Vector.from_values([0.0, 0.0, 0.0]),
+    )
+
+    plate_0 = FakeTrackedTarget(
+        initial_time,
+        instance_id=1,
+        position=Position.from_values([0.1, 0.1, 0.1]),
+        velocity=Vector.from_values([2.0, 1.0, 0.0]),
+    )
+
+    robot_1 = FakeTrackedTarget(
+        initial_time,
+        instance_id=7,
+        position=Position.from_values([3.0, 3.0, 3.0]),
+        velocity=Vector.from_values([0.0, 0.0, 0.0]),
+    )
+
+    plate_1_before = FakeTrackedTarget(
+        initial_time,
+        instance_id=5,
+        position=Position.from_values([3.1, 3.1, 3.1]),
+        velocity=Vector.from_values([2.0, 1.0, 0.0]),
+    )
+
+    plate_1_after = FakeTrackedTarget(
+        initial_time,
+        instance_id=5,
+        position=Position.from_values([3.1, 3.1, 3.1]),
+        velocity=Vector.from_values([0.0, 0.0, 0.0]),
+    )
+
+    identifier: BeybladeIdentifier[FakeTrackedTarget] = BeybladeIdentifier(
+        config=get_configuration()
+    )
+
+    # When
+
+    for _ in range(steps):
+        current_time = generator.next_timestamp()
+        identifier.update(
+            [
+                robot_0.set_latest_update_timestamp(current_time),
+                robot_1.set_latest_update_timestamp(current_time),
+            ],
+            [
+                plate_0.set_latest_update_timestamp(current_time),
+                plate_1_before.set_latest_update_timestamp(current_time),
+            ],
+        )
+
+    # Then
+
+    assert identifier.is_robot_beyblading(robot_0) and identifier.is_robot_beyblading(robot_1)
+
+    # When
+
+    for _ in range(steps):
+        current_time = generator.next_timestamp()
+        identifier.update(
+            [
+                robot_0.set_latest_update_timestamp(current_time),
+                robot_1.set_latest_update_timestamp(current_time),
+            ],
+            [
+                plate_0.set_latest_update_timestamp(current_time),
+                plate_1_after.set_latest_update_timestamp(current_time),
+            ],
+        )
+
+    # Then
+
+    assert identifier.is_robot_beyblading(robot_0) and not identifier.is_robot_beyblading(robot_1)
+
+
+def test__is_robot_beyblading__multiple_robots_two_robots_not_beyblading_then_one_starts():
+    # Given
+    steps = 1024
+
+    generator = one_second_interval_jetson_timestamp_generator()
+    initial_time = generator.next_timestamp()
+
+    robot_0 = FakeTrackedTarget(
+        initial_time,
+        instance_id=0,
+        position=Position.from_values([0.0, 0.0, 0.0]),
+        velocity=Vector.from_values([0.0, 0.0, 0.0]),
+    )
+
+    plate_0 = FakeTrackedTarget(
+        initial_time,
+        instance_id=1,
+        position=Position.from_values([0.1, 0.1, 0.1]),
+        velocity=Vector.from_values([0.0, 0.0, 0.0]),
+    )
+
+    robot_1 = FakeTrackedTarget(
+        initial_time,
+        instance_id=7,
+        position=Position.from_values([3.0, 3.0, 3.0]),
+        velocity=Vector.from_values([0.0, 0.0, 0.0]),
+    )
+
+    plate_1_before = FakeTrackedTarget(
+        initial_time,
+        instance_id=5,
+        position=Position.from_values([3.1, 3.1, 3.1]),
+        velocity=Vector.from_values([0.0, 0.0, 0.0]),
+    )
+
+    plate_1_after = FakeTrackedTarget(
+        initial_time,
+        instance_id=5,
+        position=Position.from_values([3.1, 3.1, 3.1]),
+        velocity=Vector.from_values([1.0, 2.0, 1.0]),
+    )
+
+    identifier: BeybladeIdentifier[FakeTrackedTarget] = BeybladeIdentifier(
+        config=get_configuration()
+    )
+
+    # When
+
+    for _ in range(steps):
+        current_time = generator.next_timestamp()
+        identifier.update(
+            [
+                robot_0.set_latest_update_timestamp(current_time),
+                robot_1.set_latest_update_timestamp(current_time),
+            ],
+            [
+                plate_0.set_latest_update_timestamp(current_time),
+                plate_1_before.set_latest_update_timestamp(current_time),
+            ],
+        )
+
+    # Then
+
+    assert not identifier.is_robot_beyblading(robot_0) and not identifier.is_robot_beyblading(
+        robot_1
+    )
+
+    # When
+
+    for _ in range(steps):
+        current_time = generator.next_timestamp()
+        identifier.update(
+            [
+                robot_0.set_latest_update_timestamp(current_time),
+                robot_1.set_latest_update_timestamp(current_time),
+            ],
+            [
+                plate_0.set_latest_update_timestamp(current_time),
+                plate_1_after.set_latest_update_timestamp(current_time),
+            ],
+        )
+
+    # Then
+
+    assert not identifier.is_robot_beyblading(robot_0) and identifier.is_robot_beyblading(robot_1)
