@@ -143,6 +143,8 @@ class MainApplication:
         Releases resources that the application is using and prepares for exit.
         """
         self._mcb_comms_serial.close()
+        self._webserver.shutdown()
+        self._webserver.server_close()
 
     def __enter__(self):
         """
