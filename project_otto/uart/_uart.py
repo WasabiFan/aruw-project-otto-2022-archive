@@ -32,6 +32,14 @@ class States(Enum):
     READING_BODY = 2
 
 
+class MessageParseUnhandledError(Exception):
+    """
+    Error raised when uart cannot parse a message from the MCB.
+    """
+
+    pass
+
+
 class Transceiver(Generic[TimestampType], HostMessageReceiver, HostMessageTransmitter):
     """
     General purpose UART.
@@ -204,6 +212,16 @@ class Transceiver(Generic[TimestampType], HostMessageReceiver, HostMessageTransm
                         RuntimeWarning,
                     )
                 else:
+                    # Attempt to parse the message
+                    try:
+                        handler.msg_class.parse(msg_data)
+                    # If failed, reset the state of the parser and raise a message parse error
+                    # exception
+                    except Exception as e:
+                        self.reset_states()
+                        num_processed_packets += 1
+                        raise MessageParseUnhandledError("Unable to parse message.") from e
+
                     handler.handle(
                         handler.msg_class.parse(msg_data), self.last_header_receipt_timestamp
                     )
