@@ -6,6 +6,7 @@ from pytest import raises, warns
 from project_otto.time import Timestamp
 from project_otto.uart import (
     AbstractSerial,
+    MessageParseUnhandledError,
     ReadableMessage,
     RxHandler,
     SerializableMessage,
@@ -150,6 +151,23 @@ class H2(RxHandler[M2R, FakeTimestamp]):
     def handle(self, msg: M2R, timestamp: FakeTimestamp):
         self.payload_history.append(msg.data)
         self.timestamp_history.append(timestamp)
+
+
+class CrashingM1R(ReadableMessage):
+    @staticmethod
+    def get_type_id():
+        return 0x0001
+
+    @classmethod
+    def parse(cls, data: bytes) -> "CrashingM1R":
+        raise Exception("Test error.")
+
+
+class CrashingH1(RxHandler[CrashingM1R, FakeTimestamp]):
+    _msg_cls = CrashingM1R
+
+    def handle(self, msg: CrashingM1R, timestamp: FakeTimestamp):
+        raise Exception("Can never get here.")
 
 
 ###########################
@@ -484,6 +502,28 @@ def test__process_in__warns_if_cannot_find_matching_handler():
 
     # Then
     assert str(warn_info[0].message) == "No handler for message of type 1, data b'\\x00'."
+
+
+def test__process_in__raises_error_and_wraps_it_correctly():
+    """
+    Tests if process_in raises a MessageParseUnhandledError given that the parse
+    method of a ReadableMessage throws an exception
+    """
+
+    # Given handler that crashes and fake serial and uart
+    handler1 = CrashingH1()
+
+    serial = FakeSerial()
+    uart = Transceiver([handler1], serial, lambda: FakeTimestamp(123))
+    msg_bytes = bytes.fromhex("A501000068010000CA2F")
+    serial.fake_receive(msg_bytes)
+
+    # When process_in throws a MessageParseUnhandledError
+    with pytest.raises(MessageParseUnhandledError) as error_info:
+        uart.process_in(max_packets=1)
+
+    # Assure that the error message is
+    assert str(error_info.value) == "Unable to parse message."
 
 
 def test__init__raises_error_on_handler_type_collision():
