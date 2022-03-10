@@ -52,7 +52,7 @@ tracker:
   # Maximum distance that a single target could move between updates
   max_distance: 0.2
   # Age in seconds beyond which known targets are forgotten
-  max_staleness_seconds: 0.1
+  max_staleness_seconds: 0.05
 
 target_estimation:
   # Number of orthogonal variables
@@ -74,7 +74,7 @@ target_estimation:
   intrinsic_noise: !array
     - [ 0, 0, 0 ]
     - [ 0, 0, 0 ]
-    - [ 150, 150, 150 ]
+    - [ 100, 100, 100 ]
 
   # Linear map from independent variables to measured variables
   measurement_map: !array
@@ -84,9 +84,9 @@ target_estimation:
 
   # Measurement covariance matrix
   measurement_covariance: !array
-    - [ 0.05, 0, 0 ]
-    - [ 0, 0.05, 0 ]
-    - [ 0, 0, 0.05 ]
+    - [ 0.005, 0, 0 ]
+    - [ 0, 0.005, 0 ]
+    - [ 0, 0, 0.005 ]
 
 # Webserver
 server:

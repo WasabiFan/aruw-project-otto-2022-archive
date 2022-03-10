@@ -43,7 +43,7 @@ from project_otto.target_selection import (
     TurretRotationDifferenceRule,
     select_target,
 )
-from project_otto.target_tracker import KalmanTrackedTarget, TargetTracker
+from project_otto.target_tracker import OpenCVKalmanTrackedTarget, TargetTracker
 from project_otto.time import TimestampedHistoryBuffer
 from project_otto.timestamps import JetsonTimestamp
 from project_otto.transform_providers import ApplicationTransformProvider
@@ -67,7 +67,7 @@ class MainApplication:
         )
 
         self._tracker = TargetTracker(
-            self._config.tracker, self._config.target_estimation, KalmanTrackedTarget
+            self._config.tracker, self._config.target_estimation, OpenCVKalmanTrackedTarget
         )
 
         self._is_initialized = False
@@ -208,16 +208,18 @@ class MainApplication:
         logging.info("Entering main loop...")
 
         last_loop_timestamp = perf_counter()
-        selected_target: Optional[KalmanTrackedTarget] = None
+        selected_target: Optional[OpenCVKalmanTrackedTarget] = None
         while True:
+            # Receive frames
             frameset = self._frameset_source.wait_for_frames()
 
             if self._video_dumper:
                 self._video_dumper.add_frame(frameset)
 
-            (detected_plates,) = self._detector.detect_targets([frameset])
-
             self._streaming_handler.on_receive_frame(frameset.color)
+
+            # Detect plates
+            (detected_plates,) = self._detector.detect_targets([frameset])
 
             # TODO: filter detected plates
 
@@ -231,8 +233,10 @@ class MainApplication:
                 )
                 continue
 
+            # Get transform
             transform_provider = self._build_transform_provider(odometry)
 
+            # Transform
             camera_relative_detected_targets = (
                 CameraRelativeDetectedTargetSet.from_detected_rectangles(frameset, detected_plates)
             )
@@ -242,6 +246,7 @@ class MainApplication:
                 odometry.timestamp,
             )
 
+            # Correlate and update tracker
             self._tracker.update(world_relative_detected_targets)
 
             if selected_target not in self._tracker.all_tracked_targets:

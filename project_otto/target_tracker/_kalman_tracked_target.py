@@ -66,11 +66,11 @@ class KalmanTrackedTarget(TrackedTarget):
         # Initializes by updating from prior assumption that object is at 0 position, velocity,
         # and acceleration, then subsequently updating using measurement
         self._t = init_timestamp
-        self._x: Tensor = np.array([[0, 0, 0], [0, 0, 0], [0, 0, 0]])
+        self._x: Tensor = np.array([list(init_position.as_tuple()), [0, 0, 0], [0, 0, 0]])
         self._s: Tensor = var_to_covar(
             np.array(
                 [
-                    [safe_max_float, safe_max_float, safe_max_float],  # Max uncertainty
+                    np.diag(config.measurement_covariance).tolist(),  # Max uncertainty
                     [safe_max_float, safe_max_float, safe_max_float],
                     [safe_max_float, safe_max_float, safe_max_float],
                 ]
@@ -210,7 +210,7 @@ class KalmanTrackedTarget(TrackedTarget):
         """
         Uses taylor tensor to calculate evolution map.
         """
-        evol_map: Tensor = taylor
+        evol_map: Tensor = taylor.copy()
         evol_map[-1, :, :-1, :] = self._ode_coefficients
         evol_map[-1, :, -1, :] = 0
 

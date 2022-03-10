@@ -1,0 +1,129 @@
+"""
+Kalman filter RMSE evaluation script assuming a stationary camera.
+"""
+
+import math
+
+import torch
+
+from project_otto.configuration import ApplicationConfiguration
+from project_otto.configuration.deserialization import load_yaml_from_file
+from project_otto.frames import (
+    ColorCameraFrame,
+    OdometryReferencePointFrame,
+    TurretFrame,
+    WorldFrame,
+)
+from project_otto.framesources import RealsenseConfig, RealsenseFramesetSource
+from project_otto.spatial import Orientation, Position, Transform
+from project_otto.target_detector import (
+    CameraRelativeDetectedTargetSet,
+    LightningTargetDetector,
+    WorldDetectedTargetSet,
+)
+from project_otto.target_tracker import KalmanTrackedTarget, TargetConfiguration, TargetTracker
+from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
+from project_otto.transform_providers import ApplicationTransformProvider
+
+
+class EvalKalmanTrackedTarget(KalmanTrackedTarget):
+    """
+    KalmanTrackedTarget with RMSE calculation.
+    """
+
+    def __init__(
+        self,
+        config: TargetConfiguration,
+        init_position: Position[WorldFrame],
+        init_timestamp: JetsonTimestamp,
+        instance_id: int,
+    ):
+        self._sum = 0
+        self._n = 0
+
+        super().__init__(config, init_position, init_timestamp, instance_id)
+
+    def update_from_new_position_measurement(
+        self, position: Position[WorldFrame], timestamp: JetsonTimestamp
+    ):
+        """
+        Update step with extra step accumulating residual.
+        """
+        prediction = self.extrapolate_position(timestamp)
+        self._sum += (position.distance_to(prediction)) ** 2
+        self._n += 1
+
+        super().update_from_new_position_measurement(position, timestamp)
+
+    @property
+    def rmse(self) -> float:
+        """Returns root mean square error."""
+        return math.sqrt(self._sum / self._n)
+
+
+def main():
+
+    config = load_yaml_from_file("example_config.yaml", ApplicationConfiguration)
+    rfs = RealsenseFramesetSource(RealsenseConfig())
+    detector = LightningTargetDetector.from_weights_checkpoint(config.detector)
+    tracker = TargetTracker(config.tracker, config.target_estimation, EvalKalmanTrackedTarget)
+
+    world_to_odom_transform = Transform[WorldFrame, OdometryReferencePointFrame](
+        Position(0, 0, 0), Orientation(1, 0, 0, 0)
+    )
+    odom_to_camera_transform = Transform[OdometryReferencePointFrame, ColorCameraFrame](
+        Position(0, 0, 0), Orientation(1, 0, 0, 0)
+    )
+    odom_to_turret_transform = Transform[OdometryReferencePointFrame, TurretFrame](
+        Position(0, 0, 0), Orientation(1, 0, 0, 0)
+    )
+    transform_provider = ApplicationTransformProvider(
+        world_to_odom_transform,
+        odom_to_turret_transform,
+        odom_to_camera_transform,
+    )
+
+    with torch.set_grad_enabled(False):
+
+        rmse_sum = 0
+        rmse_sum_counter = 0
+        total_rmse_sum = 0
+        total_sum_counter = 0
+
+        print("Entering loop...")
+
+        while True:
+            # Receive frames
+            frameset = rfs.wait_for_frames()
+
+            # Detect plates
+            (detected_plates,) = detector.detect_targets([frameset])
+
+            # Transform
+            camera_relative_detected_targets = (
+                CameraRelativeDetectedTargetSet.from_detected_rectangles(frameset, detected_plates)
+            )
+            world_relative_detected_targets = WorldDetectedTargetSet.from_camera_relative(
+                camera_relative_detected_targets,
+                transform_provider,
+                OdometryTimestamp(0),
+            )
+
+            # Correlate and update tracker
+            tracker.update(world_relative_detected_targets)
+
+            for target in tracker.all_tracked_targets:
+                rmse_sum += target.rmse
+                rmse_sum_counter += 1
+
+            if rmse_sum_counter > 100:
+                print(f"KF RMSE: {rmse_sum / rmse_sum_counter}")
+                total_rmse_sum += rmse_sum
+                total_sum_counter += rmse_sum_counter
+                print(f"Aggregate RMSE: {total_rmse_sum / total_sum_counter}")
+                rmse_sum = 0
+                rmse_sum_counter = 0
+
+
+if __name__ == "__main__":
+    main()
