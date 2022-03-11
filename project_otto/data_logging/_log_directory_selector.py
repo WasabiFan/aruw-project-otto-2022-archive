@@ -1,4 +1,3 @@
-import errno
 import logging
 import os
 import re
@@ -27,14 +26,7 @@ class LogDirectorySelector:
         Creates the root directory that session subdirectories will be stored in.
         Ignores if the root directory is already created.
         """
-        try:
-            os.makedirs(self._config.root_dir)
-        except OSError as e:
-            # main save dir already existing is the only acceptable IO error
-            if e.errno == errno.EEXIST:
-                logging.info("Root save dir already exists, no further action required")
-            else:
-                raise e
+        os.makedirs(self._config.root_dir, exist_ok=True)
 
     def create_log_dir(self) -> Optional[str]:
         """

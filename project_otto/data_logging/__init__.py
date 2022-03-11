@@ -1,7 +1,8 @@
 """
-VideoDumper takes frames and saves them into 30-second video chunks.
+Textual, visual and metadata logging for both forensics and record/replay.
 """
 
+from ._global_log_configuration import configure_global_logger
 from ._log_directory_selector import LogDirectorySelector
 from ._log_directory_selector_config import LogDirectorySelectorConfig
 from .video_dumper._disk_video_dumper import DiskVideoDumper
@@ -14,4 +15,5 @@ __all__ = [
     "DiskVideoDumper",
     "LogDirectorySelector",
     "LogDirectorySelectorConfig",
+    "configure_global_logger",
 ]

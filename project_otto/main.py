@@ -4,6 +4,7 @@ Main Loop that runs the vision process.
 
 import http.server
 import logging
+import os
 import sys
 import time
 from threading import Thread
@@ -15,7 +16,7 @@ import torch
 
 from project_otto.configuration import ApplicationConfiguration
 from project_otto.configuration.deserialization import load_yaml_from_file
-from project_otto.data_logging import DiskVideoDumper, LogDirectorySelector
+from project_otto.data_logging import DiskVideoDumper, LogDirectorySelector, configure_global_logger
 from project_otto.frames import (
     ColorCameraFrame,
     OdometryReferencePointFrame,
@@ -82,12 +83,27 @@ class MainApplication:
         if self._is_initialized:
             raise RuntimeError("Application already initialized but initialize() called again")
 
-        # TODO: add other logging configuration
-        # https://gitlab.com/aruw/vision/project-otto/-/merge_requests/95
-        logging.basicConfig(level=logging.INFO)
+        log_selector = LogDirectorySelector(self._config.logging)
+        log_selector.create_root_save_dir()
+
+        # Give the logger a temporary configuration which logs to a shared file. The "real" config
+        # will give it a proper per-session target file. However, we want _something_ in case it
+        # errors.
+        fallback_txt_log_path = os.path.join(self._config.logging.root_dir, "early_load_log.txt")
+        configure_global_logger(fallback_txt_log_path, JetsonTimestamp.get_current_time)
+
+        logging.info("Beginning pre-initialization for new session ====================")
+
+        self._log_dir = log_selector.create_log_dir()
+
+        if self._log_dir is not None:
+            txt_log_path = os.path.join(self._log_dir, "log.txt")
+            logging.info(f"Transitioning to new log file {txt_log_path}")
+            configure_global_logger(txt_log_path, JetsonTimestamp.get_current_time)
+        else:
+            logging.error("Failed to initialize log directory, continuing with shared log file...")
 
         start_time = perf_counter()
-
         logging.info("Beginning initialization")
 
         _ = torch.set_grad_enabled(False)
@@ -96,8 +112,6 @@ class MainApplication:
             self._config.odometry_buffer
         )
 
-        log_selector = LogDirectorySelector(self._config.logging)
-        self._log_dir = log_selector.create_log_dir()
         if self._log_dir:
             self._video_dumper = DiskVideoDumper(self._log_dir, self._config.video_dumper)
         else:
@@ -277,8 +291,12 @@ def main():
     ) = sys.argv
 
     config = load_yaml_from_file(config_path, ApplicationConfiguration)
-    with MainApplication(config) as app:
-        app.run_forever()
+    try:
+        with MainApplication(config) as app:
+            app.run_forever()
+    except Exception:
+        logging.critical("Unhandled exception in main", exc_info=True)
+        sys.exit(1)
 
 
 if __name__ == "__main__":
