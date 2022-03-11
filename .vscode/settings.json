@@ -1,5 +1,11 @@
 {
     "editor.rulers": [
         100
-    ]
+    ],
+    "python.testing.pytestArgs": [
+        "-m",
+        "not (ui_test or lightning_model_test)",
+    ],
+    "python.testing.unittestEnabled": false,
+    "python.testing.pytestEnabled": true,
 }
