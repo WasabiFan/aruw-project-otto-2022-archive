@@ -3,9 +3,9 @@ from dataclasses import dataclass
 from typing import Any, Optional, Set, TypeVar
 
 import numpy as np
+import numpy.typing as npt
 
 from project_otto.frames import ColorCameraFrame
-from project_otto.geometry.rectangle import IntRectangle
 from project_otto.image import Frameset
 from project_otto.time import Timestamp
 from project_otto.timestamps import JetsonTimestamp
@@ -13,21 +13,28 @@ from project_otto.timestamps import JetsonTimestamp
 from ._target import DetectedTargetPosition
 from ._target_set import ImageDetectedTargetSet
 
-_THRESHOLD_DEPTH_NAN = 0.7
+"""The proportion that the proportion of zeroes and NaN's to size of depth_rect is tested against"""
+_MAX_INVALID_DEPTH_PERCENTAGE = 0.7
 
 TimeType = TypeVar("TimeType", bound="Timestamp[Any]")
 
 
-def _median_depth(
-    frameset: Frameset[ColorCameraFrame, TimeType], rectangle: IntRectangle
-) -> Optional[float]:
-    depth_rect = frameset.subsection_depth(rectangle)
+def _median_depth(depth_rect: npt.NDArray[np.uint16]) -> Optional[float]:
+    """
+    Calculates the median of the depth rectangle of an armor plate, ignoring zeros and NaN's.
+
+    Args:
+    depth_rect: The array that holds the depth values of a specific armor plate.
+    """
     if depth_rect.size == 0:
         return None
-    proportion_nan = np.isnan(depth_rect).sum() / depth_rect.size
-    if _THRESHOLD_DEPTH_NAN < proportion_nan:
+    proportion_nan_zero = (
+        np.isnan(depth_rect).sum() + np.count_nonzero(depth_rect == 0)
+    ) / depth_rect.size
+    if proportion_nan_zero > _MAX_INVALID_DEPTH_PERCENTAGE:
         return None
-    return float(np.nanmedian(depth_rect))
+    # Throw out NaN's and zeroes before median calculation
+    return float(np.nanmedian(depth_rect[depth_rect != 0]))
 
 
 @dataclass
@@ -51,7 +58,8 @@ class CameraRelativeDetectedTargetSet:
         """
         positions: Set[DetectedTargetPosition[ColorCameraFrame]] = set()
         for target in target_set.plates:
-            depth = _median_depth(frameset, target.rectangle)
+            depth_rect = frameset.subsection_depth(target.rectangle)
+            depth = _median_depth(depth_rect)
             if depth is not None:
                 positions.add(
                     DetectedTargetPosition(
