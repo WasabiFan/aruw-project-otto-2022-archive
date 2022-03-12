@@ -1,11 +1,10 @@
-from _interval_timestamp_generator import IntervalTimestampGenerator
-
 from project_otto.beyblade_identification import BeybladeIdentifier, BeybladeIdentifierConfig
 from project_otto.frames import WorldFrame
 from project_otto.spatial import Position, Vector
 from project_otto.target_tracker import TrackedTarget
 from project_otto.time import Duration
 from project_otto.timestamps import JetsonTimestamp
+from tests._test_utils.interval_timestamp_generator import IntervalTimestampGenerator
 
 
 class FakeTrackedTarget(TrackedTarget):
@@ -49,7 +48,9 @@ def get_configuration() -> BeybladeIdentifierConfig:
 
 
 def one_second_interval_jetson_timestamp_generator() -> IntervalTimestampGenerator[JetsonTimestamp]:
-    return IntervalTimestampGenerator(JetsonTimestamp(0), Duration(1_000_000))
+    return IntervalTimestampGenerator(
+        JetsonTimestamp(0), Duration(1_000_000), lambda x: JetsonTimestamp(x)
+    )
 
 
 def test__is_robot_beyblading__no_robots_and_plates():

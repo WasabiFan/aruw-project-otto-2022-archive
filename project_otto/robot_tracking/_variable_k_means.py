@@ -1,13 +1,17 @@
-from typing import Generic, List, MutableSet, TypeVar
+from typing import List, MutableSet
 
-from project_otto.spatial import Frame, Position
+from project_otto.filters import LowPassFilter
+from project_otto.frames import WorldFrame
+from project_otto.spatial import Position
+from project_otto.time import Duration
+from project_otto.timestamps import JetsonTimestamp
 
-from ._position_moving_average import PositionMovingAverage
+from ._timestamped_position import TimestampedPosition
 
-InFrame = TypeVar("InFrame", bound="Frame")
+FilterType = LowPassFilter[Position[WorldFrame], JetsonTimestamp]
 
 
-class VariableKMeans(Generic[InFrame]):
+class VariableKMeans:
     """
     Represents a varying number of tracked centers in a three-dimensional space as moving averages.
 
@@ -21,20 +25,25 @@ class VariableKMeans(Generic[InFrame]):
 
     Args:
         age_limit: specifies the age at which moving averages are culled.
-        max_window_length: maximum length of the sliding windows the moving averages corresponding
-            to tracked centers are averaged over.
+        interpolation_coefficient: the low pass filter interpolation coefficient to use in updating
+        each tracked center estimate.
         max_radius: specifies the maximum radius for which a new center estimate can be
             associated with an existing tracked center.
     """
 
-    _age_limit: int
-    _max_window_length: int
+    _age_limit: Duration
+    _interpolation_coefficient: float
     _max_radius: float
-    _tracked_centers: List[PositionMovingAverage[InFrame]]
+    _tracked_centers: List[FilterType]
 
-    def __init__(self, age_limit: int, max_window_length: int, max_radius: float):
+    def __init__(
+        self,
+        age_limit: Duration,
+        interpolation_coefficient: float,
+        max_radius: float,
+    ):
         self._age_limit = age_limit
-        self._max_window_length = max_window_length
+        self._interpolation_coefficient = interpolation_coefficient
         self._max_radius = max_radius
         self._tracked_centers = []
 
@@ -45,46 +54,55 @@ class VariableKMeans(Generic[InFrame]):
         """
         return len(self._tracked_centers)
 
-    def centers(self):
+    @property
+    def centers(self) -> List[Position[WorldFrame]]:
         """
         Returns: the current tracked center estimates.
         """
-        return [x.mean for x in self._tracked_centers]
+        return [x.value for x in self._tracked_centers]
 
-    def update(self, observed_target_positions: List[Position[InFrame]]):
+    def update(self, observed_targets: List[TimestampedPosition], current_time: JetsonTimestamp):
         """
-        Updates the tracked centers using the provided new center position estimates.
+        Updates the tracked centers using the provided new center estimates.
 
-        Each center estimate is assigned greedily to one of the tracked center moving
-        averages provided there exists an unassigned tracked center within _max_radius of the
-        given new center estimate. New tracked centers moving averages are created for unassigned
-        new center estimates and unassigned tracked center moving averages are aged. Finally,
-        tracked center moving averages greater than equal to the _age_limit are culled.
+        Each center estimate is assigned greedily to one of the tracked centers provided there
+        exists an unassigned tracked center within _max_radius of the given new center estimate.
+        New tracked centers moving averages are created for unassigned new center estimates and
+        unassigned tracked center moving averages. Finally, tracked center moving averages greater
+        older than age limit are culled.
 
         Args:
-            observed_target_positions: a list of new center estimates for the current time step.
+            observed_target: a list of timestamped center estimates.
+            current_time: the current time.
         """
-        new_centers: List[PositionMovingAverage[InFrame]] = []
-        available_centers: MutableSet[PositionMovingAverage[InFrame]] = set(self._tracked_centers)
+        new_centers: List[FilterType] = []
+        available_centers: MutableSet[FilterType] = set(self._tracked_centers)
 
-        for position in observed_target_positions:
+        for target in observed_targets:
 
             best_center = min(
-                available_centers, default=None, key=lambda x: Position.distance(x.mean, position)
+                available_centers,
+                default=None,
+                key=lambda x: Position.distance(x.value, target.position),
             )
 
             if (
                 best_center is None
-                or Position.distance(best_center.mean, position) > self._max_radius
+                or Position.distance(best_center.value, target.position) > self._max_radius
             ):
-                new_centers.append(PositionMovingAverage(position, self._max_window_length))
+                filter = LowPassFilter(
+                    target.position,
+                    target.timestamp,
+                    self._interpolation_coefficient,
+                    Position[WorldFrame].interpolate,
+                )
+                new_centers.append(filter)
             else:
                 available_centers.remove(best_center)
-                best_center.update(position)
-
-        for center in available_centers:
-            center.update()
+                best_center.update(target.position, target.timestamp)
 
         self._tracked_centers = [
-            x for x in self._tracked_centers if x.age < self._age_limit
+            x
+            for x in self._tracked_centers
+            if (current_time - x.latest_update_timestamp) < self._age_limit
         ] + new_centers

@@ -12,7 +12,8 @@ from project_otto.configuration.deserialization import load_yaml_from_file
 from project_otto.frames import WorldFrame
 from project_otto.framesets import RealsenseFrameset
 from project_otto.framesources import RealsenseConfig, RealsenseFramesetSource
-from project_otto.robot_tracking import RobotTracker, TargetGrouper, VariableKMeans
+from project_otto.robomaster import TeamColor
+from project_otto.robot_tracking import RobotTracker, RobotTrackerConfig
 from project_otto.spatial import Position
 from project_otto.target_detector import (
     CameraRelativeDetectedTargetSet,
@@ -21,20 +22,26 @@ from project_otto.target_detector import (
     WorldDetectedTargetSet,
 )
 from project_otto.target_tracker import KalmanTrackedTarget, TargetTracker
-from project_otto.timestamps import OdometryTimestamp
+from project_otto.time import Duration
+from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
 
 
 def main():
     _ = torch.set_grad_enabled(False)
 
-    enemy_color = robomaster.TeamColor.BLUE
+    enemy_color = TeamColor.BLUE
+
     config = load_yaml_from_file("example_config.yaml", ApplicationConfiguration)
     detector = LightningTargetDetector.from_weights_checkpoint(config.detector)
     rfs = RealsenseFramesetSource(RealsenseConfig())
 
-    clustering = RobotTracker(
-        TargetGrouper(min_radius=0.0, max_radius=0.5, enemy_color=enemy_color),
-        VariableKMeans(age_limit=5, max_window_length=7, max_radius=0.5),
+    clustering = RobotTracker[KalmanTrackedTarget].from_config(
+        RobotTrackerConfig(
+            min_radius=0.0,
+            max_radius=0.5,
+            age_limit=Duration(150_000),
+            interpolation_coefficient=0.98,
+        )
     )
 
     robot_tracker = TargetTracker(config.tracker, config.target_estimation, KalmanTrackedTarget)
@@ -45,8 +52,8 @@ def main():
         BeybladeIdentifierConfig(
             max_radius=0.5,
             relative_velocity_magnitude_threshold=0.7,
-            enter_interpolation_coefficient=0.1,
-            exit_interpolation_coefficient=0.2,
+            enter_interpolation_coefficient=0.75,
+            exit_interpolation_coefficient=0.95,
             indicator_threshold=0.5,
         )
     )
@@ -62,25 +69,25 @@ def main():
             frameset=frames, target_set=targets[0]
         )
 
-        target_positions = [
+        plate_positions = [
             DetectedTargetPosition[WorldFrame](
                 confidence=1.0, color=p.color, position=Position.from_values(p.position.as_tuple())
             )
             for p in target_set.positions
+            if p.color == enemy_color
         ]
 
-        clustering.update(target_positions)
+        plate_tracker.update(
+            WorldDetectedTargetSet(set(plate_positions), target_set.timestamp, OdometryTimestamp(0))
+        )
+
+        clustering.update(plate_tracker.all_tracked_targets, JetsonTimestamp.get_current_time())
 
         robot_positions = [
             DetectedTargetPosition[WorldFrame](confidence=1.0, color=enemy_color, position=p)
             for p in clustering.centers
         ]
 
-        plate_tracker.update(
-            WorldDetectedTargetSet(
-                set(target_positions), target_set.timestamp, OdometryTimestamp(0)
-            )
-        )
         robot_tracker.update(
             WorldDetectedTargetSet(set(robot_positions), target_set.timestamp, OdometryTimestamp(0))
         )

@@ -54,11 +54,20 @@ class Position(Generic[InFrame]):
         )
 
     @staticmethod
+    def interpolate(
+        alpha: float, xs: Tuple["Position[InFrame]", "Position[InFrame]"]
+    ) -> "Position[InFrame]":
+        """Returns: the position obtained by linearly interpolating between xs_0 and xs_1."""
+        a, b = xs
+        a_weight, b_weight = 1.0 - alpha, alpha
+        return Position.from_values(
+            [a_weight * a_i + b_weight * b_i for a_i, b_i in zip(a.as_tuple(), b.as_tuple())]
+        )
+
+    @staticmethod
     def mean(a: "Position[InFrame]", b: "Position[InFrame]") -> "Position[InFrame]":
         """Returns: the mean of a and b."""
-        return Position.from_values(
-            [0.5 * (a_i + b_i) for a_i, b_i in zip(a.as_tuple(), b.as_tuple())]
-        )
+        return Position.interpolate(0.5, (a, b))
 
     @staticmethod
     def distance(a: "Position[InFrame]", b: "Position[InFrame]") -> float:
