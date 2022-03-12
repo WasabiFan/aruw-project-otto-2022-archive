@@ -154,6 +154,16 @@ def test__subtract__returns_correct_coordinates():
     assert result == Position(2.0, 2.0, 2.0)
 
 
+@pytest.mark.parametrize("alpha", [0.05, 0.1, 0.2, 0.3, 0.5, 0.8, 0.99])
+def test__interpolate__correct_coordinates(alpha: float):
+    a: Position[F] = Position(0.0, 0.0, 0.0)
+    b: Position[F] = Position(1.0, 2.0, 3.0)
+
+    expected: Position[F] = Position(alpha, 2.0 * alpha, 3.0 * alpha)
+
+    assert Position.interpolate(alpha, (a, b)) == expected
+
+
 def test__mean__correct_coordinates():
     # Given
     a: Position[F] = Position(1.0, -2.0, 3.0)

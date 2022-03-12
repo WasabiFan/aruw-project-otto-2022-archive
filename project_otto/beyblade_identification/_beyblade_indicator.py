@@ -1,8 +1,7 @@
 from typing import Any, Generic, TypeVar
 
+from project_otto.filters import LowPassFilter, float_interpolation_function
 from project_otto.timestamps import Timestamp
-
-from ._low_pass_filter import LowPassFilter
 
 T = TypeVar("T", bound=Timestamp[Any])
 
@@ -18,8 +17,8 @@ class BeybladeIndicator(Generic[T]):
     of the velocity of a plate relative to the velocity of the associated robot exceeds some
     external threshold. By way of maintaining both a low pass filter with an appropriate
     comparatively high interpolation coefficient and a low pass filter with a low interpolation
-    coefficient, we insure that indicator is hesitant to enter the "indicating beyblading" state and
-    eager to exit the "indicating beyblading" state.
+    coefficient, we insure that indicators are hesitant to enter the "indicating beyblading" state
+    and eager to exit the "indicating beyblading" state.
 
 
     Args:
@@ -34,8 +33,8 @@ class BeybladeIndicator(Generic[T]):
     """
 
     _threshold: float
-    _enter_filter: LowPassFilter[T]
-    _exit_filter: LowPassFilter[T]
+    _enter_filter: LowPassFilter[float, T]
+    _exit_filter: LowPassFilter[float, T]
 
     def __init__(
         self,
@@ -45,12 +44,21 @@ class BeybladeIndicator(Generic[T]):
         exit_interpolation_coefficient: float,
     ):
         self._threshold = threshold
+
         initial_value = 0.0
+
         self._enter_filter = LowPassFilter(
-            initial_value, initial_time, enter_interpolation_coefficient
+            initial_value,
+            initial_time,
+            enter_interpolation_coefficient,
+            float_interpolation_function,
         )
+
         self._exit_filter = LowPassFilter(
-            initial_value, initial_time, exit_interpolation_coefficient
+            initial_value,
+            initial_time,
+            exit_interpolation_coefficient,
+            float_interpolation_function,
         )
 
     @property

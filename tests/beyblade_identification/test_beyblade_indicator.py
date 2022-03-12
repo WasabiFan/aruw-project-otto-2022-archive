@@ -1,9 +1,10 @@
 import random
 
 import pytest
-from _fake_timestamp import one_second_interval_generator
 
-from project_otto.beyblade_identification import BeybladeIndicator, LowPassFilter
+from project_otto.beyblade_identification import BeybladeIndicator
+from project_otto.filters import LowPassFilter, float_interpolation_function
+from tests._test_utils.fake_timestamp import one_second_interval_generator
 
 
 @pytest.mark.parametrize(
@@ -22,8 +23,12 @@ def test__update__yields_correct_values(
     threshold = 0.5
 
     initial_time = generator.next_timestamp()
-    slow = LowPassFilter(0.0, initial_time, slow_interpolation_coefficient)
-    fast = LowPassFilter(0.0, initial_time, fast_interpolation_coefficient)
+    slow = LowPassFilter(
+        0.0, initial_time, slow_interpolation_coefficient, float_interpolation_function
+    )
+    fast = LowPassFilter(
+        0.0, initial_time, fast_interpolation_coefficient, float_interpolation_function
+    )
 
     indicator = BeybladeIndicator(
         threshold, initial_time, slow_interpolation_coefficient, fast_interpolation_coefficient

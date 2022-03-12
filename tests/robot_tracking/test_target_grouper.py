@@ -1,162 +1,119 @@
-from typing import List
-
-import pytest
-
 from project_otto.frames import WorldFrame
-from project_otto.robomaster import TeamColor
-from project_otto.robot_tracking import TargetGrouper
-from project_otto.spatial import Position
-from project_otto.target_detector import DetectedTargetPosition
+from project_otto.robot_tracking import TargetGrouper, TimestampedPosition
+from project_otto.spatial import Position, Vector
+from project_otto.target_tracker import TrackedTarget
+from project_otto.timestamps import JetsonTimestamp
 
 
-@pytest.mark.parametrize(
-    "us, them", [(TeamColor.RED, TeamColor.BLUE), (TeamColor.BLUE, TeamColor.RED)]
-)
-def test__group_targets__only_enemy(us: TeamColor, them: TeamColor):
+class FakeTrackedTarget(TrackedTarget):
+    def __init__(
+        self,
+        initial_timestamp: JetsonTimestamp,
+        instance_id: int,
+        position: Position[WorldFrame],
+        velocity: Vector[WorldFrame],
+    ):
+        self._latest_update_timestamp = initial_timestamp
+        self._instance_id = instance_id
+        self._velocity = velocity
+        self._position = position
+
+    @property
+    def latest_estimated_position(self) -> Position[WorldFrame]:
+        return self._position
+
+    @property
+    def latest_estimated_velocity(self) -> Vector[WorldFrame]:
+        return self._velocity
+
+    @property
+    def latest_update_timestamp(self) -> JetsonTimestamp:
+        return self._latest_update_timestamp
+
+    @property
+    def timestamped_position(self) -> TimestampedPosition:
+        return TimestampedPosition(self._latest_update_timestamp, self._position)
+
+    def set_latest_update_timestamp(self, timestamp: JetsonTimestamp) -> "FakeTrackedTarget":
+        self._latest_update_timestamp = timestamp
+        return self
+
+    @classmethod
+    def from_position(cls, position: Position[WorldFrame]) -> "FakeTrackedTarget":
+        zero_velocity: Vector[WorldFrame] = Vector(0.0, 0.0, 0.0)
+        return cls(JetsonTimestamp(0), 0, position, zero_velocity)
+
+
+def test__group_targets__splits_gt_max_radius():
     # Given
-    us_targets: List[DetectedTargetPosition[WorldFrame]] = [
-        DetectedTargetPosition(1.0, us, Position(1.0, 2.0, 3.0)),
-        DetectedTargetPosition(1.0, us, Position(3.0, 2.0, 1.0)),
+
+    targets = [
+        FakeTrackedTarget.from_position(Position(1.0, 2.0, 3.0)),
+        FakeTrackedTarget.from_position(Position(3.0, 2.0, 1.0)),
     ]
 
-    them_targets: List[DetectedTargetPosition[WorldFrame]] = [
-        DetectedTargetPosition(1.0, them, Position(3.0, 2.0, 1.0)),
-        DetectedTargetPosition(1.0, them, Position(2.0, 1.0, 3.0)),
-        DetectedTargetPosition(1.0, them, Position(3.0, 2.0, 1.0)),
-    ]
-
-    targets = us_targets + them_targets
-
-    grouper: TargetGrouper[WorldFrame] = TargetGrouper(
-        min_radius=0.1, max_radius=1.0, enemy_color=them
-    )
+    grouper: TargetGrouper[FakeTrackedTarget] = TargetGrouper(min_radius=0.1, max_radius=1.0)
 
     # Then
-    assert set(grouper.group_targets(targets)) == set([x.position for x in them_targets])
+    assert set(grouper.group_targets(targets)) == set([x.timestamped_position for x in targets])
 
 
-@pytest.mark.parametrize(
-    "us, them", [(TeamColor.RED, TeamColor.BLUE), (TeamColor.BLUE, TeamColor.RED)]
-)
-def test__group_targets__splits_gt_max_radius(us: TeamColor, them: TeamColor):
+def test__group_targets__splits_lt_min_radius():
     # Given
-    us_targets: List[DetectedTargetPosition[WorldFrame]] = [
-        DetectedTargetPosition(1.0, us, Position(3.0, 2.0, 1.0)),
-        DetectedTargetPosition(1.0, us, Position(2.0, 1.0, 3.0)),
-        DetectedTargetPosition(1.0, us, Position(3.0, 2.0, 1.0)),
+    targets = [
+        FakeTrackedTarget.from_position(Position(1.0, 2.0, 3.0)),
+        FakeTrackedTarget.from_position(Position(1.0, 2.01, 3.0)),
     ]
 
-    them_targets: List[DetectedTargetPosition[WorldFrame]] = [
-        DetectedTargetPosition(1.0, them, Position(1.0, 2.0, 3.0)),
-        DetectedTargetPosition(1.0, them, Position(3.0, 2.0, 1.0)),
-    ]
-
-    targets = us_targets + them_targets
-
-    grouper: TargetGrouper[WorldFrame] = TargetGrouper(
-        min_radius=0.1, max_radius=1.0, enemy_color=them
-    )
+    grouper: TargetGrouper[FakeTrackedTarget] = TargetGrouper(min_radius=0.1, max_radius=1.0)
 
     # Then
-    assert set(grouper.group_targets(targets)) == set([x.position for x in them_targets])
+    assert set(grouper.group_targets(targets)) == set([x.timestamped_position for x in targets])
 
 
-@pytest.mark.parametrize(
-    "us, them", [(TeamColor.RED, TeamColor.BLUE), (TeamColor.BLUE, TeamColor.RED)]
-)
-def test__group_targets__splits_lt_min_radius(us: TeamColor, them: TeamColor):
-    # Given
-    us_targets: List[DetectedTargetPosition[WorldFrame]] = [
-        DetectedTargetPosition(1.0, us, Position(3.0, 2.0, 1.0)),
-        DetectedTargetPosition(1.0, us, Position(2.0, 1.0, 3.0)),
-        DetectedTargetPosition(1.0, us, Position(3.0, 2.0, 1.0)),
-    ]
-
-    them_targets: List[DetectedTargetPosition[WorldFrame]] = [
-        DetectedTargetPosition(1.0, them, Position(1.0, 2.0, 3.0)),
-        DetectedTargetPosition(1.0, them, Position(1.0, 2.01, 3.0)),
-    ]
-
-    targets = us_targets + them_targets
-
-    grouper: TargetGrouper[WorldFrame] = TargetGrouper(
-        min_radius=0.1, max_radius=1.0, enemy_color=them
-    )
-
-    # Then
-    assert set(grouper.group_targets(targets)) == set([x.position for x in them_targets])
-
-
-@pytest.mark.parametrize(
-    "us, them", [(TeamColor.RED, TeamColor.BLUE), (TeamColor.BLUE, TeamColor.RED)]
-)
-def test__group_targets__means_satisfying_pair(us: TeamColor, them: TeamColor):
+def test__group_targets__means_satisfying_pair():
     # Given
 
     a: Position[WorldFrame] = Position(3.0, 2.0, 1.0)
     b: Position[WorldFrame] = Position(3.0, 2.0, 1.5)
     c: Position[WorldFrame] = Position(10.0, 20.0, 30.0)
 
-    us_targets: List[DetectedTargetPosition[WorldFrame]] = [
-        DetectedTargetPosition(1.0, us, Position(1.0, 2.0, 3.0)),
-        DetectedTargetPosition(1.0, us, Position(1.0, 2.0, 3.0)),
+    targets = [
+        FakeTrackedTarget.from_position(a),
+        FakeTrackedTarget.from_position(b),
+        FakeTrackedTarget.from_position(c),
     ]
 
-    them_targets: List[DetectedTargetPosition[WorldFrame]] = [
-        DetectedTargetPosition(1.0, them, a),
-        DetectedTargetPosition(1.0, them, b),
-        DetectedTargetPosition(1.0, them, c),
-    ]
-
-    targets = us_targets + them_targets
-
-    grouper: TargetGrouper[WorldFrame] = TargetGrouper(
-        min_radius=0.1, max_radius=1.0, enemy_color=them
-    )
+    grouper: TargetGrouper[FakeTrackedTarget] = TargetGrouper(min_radius=0.1, max_radius=1.0)
 
     # Then
-    assert set(grouper.group_targets(targets)) == set([Position.mean(a, b), c])
+    assert set(x.position for x in grouper.group_targets(targets)) == set([Position.mean(a, b), c])
 
 
-@pytest.mark.parametrize(
-    "us, them", [(TeamColor.RED, TeamColor.BLUE), (TeamColor.BLUE, TeamColor.RED)]
-)
-def test__group_targets__means_only_one_satisfying_pair(us: TeamColor, them: TeamColor):
+def test__group_targets__means_only_one_satisfying_pair():
     # Given
 
     a: Position[WorldFrame] = Position(3.0, 2.0, 1.0)
     b: Position[WorldFrame] = Position(3.0, 2.0, 1.5)
     c: Position[WorldFrame] = Position(3.2, 2.0, 1.0)
 
-    us_targets: List[DetectedTargetPosition[WorldFrame]] = [
-        DetectedTargetPosition(1.0, us, Position(1.0, 2.0, 3.0)),
-        DetectedTargetPosition(1.0, us, Position(1.0, 2.0, 3.0)),
+    targets = [
+        FakeTrackedTarget.from_position(a),
+        FakeTrackedTarget.from_position(b),
+        FakeTrackedTarget.from_position(c),
     ]
 
-    them_targets: List[DetectedTargetPosition[WorldFrame]] = [
-        DetectedTargetPosition(1.0, them, a),
-        DetectedTargetPosition(1.0, them, b),
-        DetectedTargetPosition(1.0, them, c),
-    ]
-
-    targets = us_targets + them_targets
-
-    grouper: TargetGrouper[WorldFrame] = TargetGrouper(
-        min_radius=0.1, max_radius=1.0, enemy_color=them
-    )
+    grouper: TargetGrouper[FakeTrackedTarget] = TargetGrouper(min_radius=0.1, max_radius=1.0)
 
     # Then
     assert (
-        set(grouper.group_targets(targets)) == set([Position.mean(a, b), c])
-        or set(grouper.group_targets(targets)) == set([Position.mean(a, c), b])
-        or set(grouper.group_targets(targets)) == set([Position.mean(b, c), a])
+        set(x.position for x in grouper.group_targets(targets)) == set([Position.mean(a, b), c])
+        or set(x.position for x in grouper.group_targets(targets)) == set([Position.mean(a, c), b])
+        or set(x.position for x in grouper.group_targets(targets)) == set([Position.mean(b, c), a])
     )
 
 
-@pytest.mark.parametrize(
-    "us, them", [(TeamColor.RED, TeamColor.BLUE), (TeamColor.BLUE, TeamColor.RED)]
-)
-def test__group_targets__means_two_satisfying_pairs(us: TeamColor, them: TeamColor):
+def test__group_targets__means_two_satisfying_pairs():
     # Given
 
     a: Position[WorldFrame] = Position(3.0, 2.0, 1.0)
@@ -164,23 +121,16 @@ def test__group_targets__means_two_satisfying_pairs(us: TeamColor, them: TeamCol
     c: Position[WorldFrame] = Position(10.2, 2.0, 1.0)
     d: Position[WorldFrame] = Position(10.6, 2.0, 1.0)
 
-    us_targets: List[DetectedTargetPosition[WorldFrame]] = [
-        DetectedTargetPosition(1.0, us, Position(1.0, 2.0, 3.0)),
-        DetectedTargetPosition(1.0, us, Position(1.0, 2.0, 3.0)),
+    targets = [
+        FakeTrackedTarget.from_position(a),
+        FakeTrackedTarget.from_position(b),
+        FakeTrackedTarget.from_position(c),
+        FakeTrackedTarget.from_position(d),
     ]
 
-    them_targets: List[DetectedTargetPosition[WorldFrame]] = [
-        DetectedTargetPosition(1.0, them, a),
-        DetectedTargetPosition(1.0, them, b),
-        DetectedTargetPosition(1.0, them, c),
-        DetectedTargetPosition(1.0, them, d),
-    ]
-
-    targets = us_targets + them_targets
-
-    grouper: TargetGrouper[WorldFrame] = TargetGrouper(
-        min_radius=0.1, max_radius=1.0, enemy_color=them
-    )
+    grouper: TargetGrouper[FakeTrackedTarget] = TargetGrouper(min_radius=0.1, max_radius=1.0)
 
     # Then
-    assert set(grouper.group_targets(targets)) == set([Position.mean(a, b), Position.mean(c, d)])
+    assert set(x.position for x in grouper.group_targets(targets)) == set(
+        [Position.mean(a, b), Position.mean(c, d)]
+    )
