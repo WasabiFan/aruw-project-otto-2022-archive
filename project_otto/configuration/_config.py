@@ -9,6 +9,16 @@ from project_otto.webserver import ServerConfiguration
 
 
 @dataclass
+class CoreConfiguration:
+    """
+    Configuration for the overall system and main loop, not specific to any one subsystem.
+    """
+
+    fps_log_interval_secs: float = 20
+    fps_log_low_fps_threshold: float = 30
+
+
+@dataclass
 class ApplicationConfiguration:
     """
     Top-level configuration for the system. Contains other configs as children.
@@ -24,12 +34,17 @@ class ApplicationConfiguration:
         detector: configuration for the target detector
     """
 
+    # Meta
     logging: LogDirectorySelectorConfig
     video_dumper: VideoDumperConfiguration
-
     mcb_comms: SerialConfiguration
+    core: CoreConfiguration
+    server: ServerConfiguration
+
+    # "frontend"
     odometry_buffer: TimestampedHistoryBufferConfiguration
+    detector: DetectorConfiguration
+
+    # "backend"
     tracker: TrackerConfiguration
     target_estimation: TargetConfiguration
-    detector: DetectorConfiguration
-    server: ServerConfiguration

@@ -1,3 +1,5 @@
+import math
+
 from pytest import approx
 
 from project_otto.time import Duration
@@ -75,3 +77,36 @@ def test__duration_seconds__divides_by_one_million():
 
     # Then
     assert seconds == approx(1)
+
+
+def test__frequency__nonzero_duration_gives_correct_frequency():
+    # Given
+    duration = Duration(2000)
+
+    # When
+    frequency = duration.frequency_hz
+
+    # Then
+    assert frequency == approx(500)
+
+
+def test__frequency__zero_duration_returns_infinite_frequency():
+    # Given
+    duration = Duration(0)
+
+    # When
+    frequency = duration.frequency_hz
+
+    # Then
+    assert frequency == math.inf
+
+
+def test__from_seconds__seconds_converted_to_microseconds_correctly():
+    # Given
+    seconds = 0.5
+
+    # When
+    duration = Duration.from_seconds(seconds)
+
+    # Then
+    assert duration == Duration(500_000)
