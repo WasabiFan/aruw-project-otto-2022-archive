@@ -97,6 +97,13 @@ class OpenCVKalmanTrackedTarget(TrackedTarget):
         """
         return self._t
 
+    @property
+    def latest_uncertainty(self) -> Vector[WorldFrame]:
+        """
+        The latest uncertainty matrix.
+        """
+        return Vector.from_values(np.diag(self._k_filter.errorCovPost)[:3])
+
     def extrapolate_position(self, timestamp: JetsonTimestamp) -> Position[WorldFrame]:
         """
         Extrapolates position in some future time.

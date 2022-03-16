@@ -12,10 +12,10 @@ BOUNDARY = "FRAMEBOUNDARY"
 PAGE = """
 <html>
     <head>
-        <title>Video Streaming Demonstration</title>
+        <title>Project Otto Live Debug Server</title>
     </head>
     <body>
-        <h1>Video Streaming Demo</h1>
+        <h1>Project Otto live debug stream</h1>
         <img src="stream.mjpg" width="920" height="540">
     </body>
 </html>
@@ -40,6 +40,7 @@ class StreamingHandler(http.server.BaseHTTPRequestHandler):
 
         self._frames_received: int = 0
         self._send_every_k_frames: int = int(60 // stream_fps)  # TODO: use time-elapsed instead
+        self._num_connections = 0
 
     def on_receive_frame(self, new_frame: npt.NDArray[np.uint8]) -> None:
         """
@@ -50,6 +51,14 @@ class StreamingHandler(http.server.BaseHTTPRequestHandler):
             if self._frames_received % self._send_every_k_frames == 0:
                 self._frame = new_frame
                 self._sent = False
+
+    @property
+    def has_client(self) -> bool:
+        """
+        True iff there is currently a client streaming video from the server.
+        """
+        with self._lock:
+            return self._num_connections > 0
 
     def __call__(self, *args, **kwargs):  # type: ignore
         """
@@ -80,6 +89,9 @@ class StreamingHandler(http.server.BaseHTTPRequestHandler):
             self.send_header("Content-Type", f"multipart/x-mixed-replace; boundary={BOUNDARY}")
             self.end_headers()
             try:
+                with self._lock:
+                    self._num_connections += 1
+
                 while True:
                     ready = False
                     _bytes = b""
@@ -100,6 +112,9 @@ class StreamingHandler(http.server.BaseHTTPRequestHandler):
                     time.sleep(0.01)  # TODO: adjust based on profiling (or remove)
             except Exception as e:
                 print(e)  # TODO: Log disconnection
+            finally:
+                with self._lock:
+                    self._num_connections -= 1
         else:
             self.send_error(404)
             self.end_headers()

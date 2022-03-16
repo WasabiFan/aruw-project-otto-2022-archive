@@ -24,6 +24,7 @@ from project_otto.frames import (
     WorldFrame,
 )
 from project_otto.framesources import RealsenseConfig, RealsenseFramesetSource
+from project_otto.graphics import DebugRenderer
 from project_otto.handlers import (
     OdometryMessageHandler,
     RebootMessageHandler,
@@ -96,7 +97,7 @@ class MainApplication:
 
         logging.info("Beginning pre-initialization for new session ====================")
 
-        self._log_dir = log_selector.create_log_dir()
+        self._log_dir = None  # log_selector.create_log_dir()
 
         if self._log_dir is not None:
             txt_log_path = os.path.join(self._log_dir, "log.txt")
@@ -141,7 +142,8 @@ class MainApplication:
             self._config.server.stream_fps, self._config.server.jpeg_quality
         )
         self._webserver = http.server.HTTPServer(
-            ("localhost", self._config.server.port), self._streaming_handler  # type: ignore
+            ("0.0.0.0", self._config.server.port),
+            self._streaming_handler,  # type: ignore
         )
         self._webserver.timeout = self._config.server.timeout
         self._webserver_thread = Thread(
@@ -251,9 +253,6 @@ class MainApplication:
             if self._video_dumper:
                 self._video_dumper.add_frame(frameset)
 
-            # Stream frame to debug server
-            self._streaming_handler.on_receive_frame(frameset.color)
-
             # Detect plates
             (detected_plates,) = self._detector.detect_targets([frameset])
 
@@ -291,6 +290,21 @@ class MainApplication:
                 selected_target = select_target(
                     self._selector_config, selector_rules, self._tracker.all_tracked_targets
                 )
+
+            if self._streaming_handler.has_client:
+                graphics = DebugRenderer(
+                    frameset, transform_provider.camera_frame_to_world_frame_transform.get_inverse()
+                )
+                graphics.render_detected_plates(detected_plates.plates)
+                graphics.render_estimated_plate_positions(self._tracker.all_tracked_targets)
+                graphics.render_estimated_plate_velocities(self._tracker.all_tracked_targets)
+                graphics.render_estimate_uncertainties(self._tracker.all_tracked_targets)
+                graphics.render_identities(
+                    self._tracker.all_tracked_targets,
+                    selected_target.instance_id if selected_target else None,
+                )
+                # TODO: graphics.render_plate_selector_scores()
+                self._streaming_handler.on_receive_frame(graphics.debug_frame)
 
             # Send updated target data to MCB
             if selected_target is None:
