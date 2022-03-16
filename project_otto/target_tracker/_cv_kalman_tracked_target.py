@@ -222,20 +222,6 @@ class OpenCVKalmanTrackedTarget(TrackedTarget):
         """
         Uses taylor tensor to calculate expected evolution noise.
         """
-        noise: Tensor = np.einsum("ij,j,jk->ik", taylor, self._intrinsic_noise, taylor)
+        noise: Tensor = np.einsum("ij,j,kj->ik", taylor, self._intrinsic_noise, taylor)
 
         return noise
-
-
-def var_to_covar(var: Tensor):
-    """
-    Helper function converts a variance tensor into a covariance matrix assuming no correlation.
-    """
-    return np.einsum(
-        "ij,ik,jl,im,jn->klmn",
-        var,
-        np.eye(var.shape[0]),
-        np.eye(var.shape[1]),
-        np.eye(var.shape[0]),
-        np.eye(var.shape[1]),
-    )
