@@ -73,6 +73,7 @@ class LightningTargetDetector(TargetDetector):
         Returns:
             ImageDetectedTargetSet containing targets of both colors.
         """
+        # TODO: This enforcer may be eating a significant amount of time
         # Context enforcer
         if (0.0 * torch.empty(1, requires_grad=True)).requires_grad:
             raise RuntimeError("Expected method to be run within torch.no_grad() context.")
@@ -80,10 +81,10 @@ class LightningTargetDetector(TargetDetector):
         osizes = []
         rsize = (self._config.image_height, self._config.image_width)
         data: torch.Tensor = torch.empty(
-            (0, 3, self._config.image_width, self._config.image_height)
+            (len(framesets), 3, self._config.image_width, self._config.image_height)
         )
 
-        for frameset in framesets:
+        for i, frameset in enumerate(framesets):
             if len(frameset.color.shape) != 3:
                 raise ValueError(
                     f"Expected color frame array with 3 dimensions, got {len(frameset.color.shape)}"
@@ -97,9 +98,10 @@ class LightningTargetDetector(TargetDetector):
 
             osizes.append(frameset.color.shape)
 
+            # TODO: Evaluate best compromise between interpolation quality and speed
             color = frameset.color
             color: npt.NDArray[np.uint8] = cv2.resize(
-                color, dsize=rsize, interpolation=cv2.INTER_CUBIC
+                color, dsize=rsize, interpolation=cv2.INTER_NEAREST
             )
 
             color: npt.NDArray[np.uint8] = cv2.cvtColor(color, cv2.COLOR_BGR2RGB)
@@ -107,28 +109,25 @@ class LightningTargetDetector(TargetDetector):
             color = np.swapaxes(color, 0, 2)
             color = np.swapaxes(color, 1, 2)
 
-            data: torch.Tensor = torch.cat(
-                (data, (torch.from_numpy(color / 255))[None, :, :, :]), 0
-            )
-
-        data = data.to(torch_dtypes[self._config.precision])
+            data[i] = torch.from_numpy(color)
 
         if self._config.gpus > 0:
             data = data.cuda()
 
+        data = data.to(torch_dtypes[self._config.precision])
+
+        data = data / 255
+
         prediction: torch.Tensor = self._model(data, infer=True)
+        prediction = prediction.to(torch.float).cpu()
 
         # Looks for both red and blue plates
-        target_heatmap_red = prediction[:, 0, :, :]
-        target_heatmap_blue = prediction[:, 1, :, :]
+        target_heatmap = prediction[:, :2, :, :]
         offset_map = prediction[:, 2 : 2 + 2, :, :]
         size_map = prediction[:, 4 : 4 + 2, :, :]
 
-        plate_sets_red = self._create_plate_set(
-            TeamColor.RED, target_heatmap_red, offset_map, size_map, osizes
-        )
-        plate_sets_blue = self._create_plate_set(
-            TeamColor.BLUE, target_heatmap_blue, offset_map, size_map, osizes
+        plate_sets_red, plate_sets_blue = self._create_plate_set(
+            target_heatmap, offset_map, size_map, osizes
         )
 
         image_detected_target_sets: List[ImageDetectedTargetSet] = []
@@ -140,21 +139,23 @@ class LightningTargetDetector(TargetDetector):
             )
         return image_detected_target_sets
 
+    # TODO: Consider
+    #       1. Return union of red and blue sets
+    #       2. Return list of tuple rather than tuple of list
+
     def _create_plate_set(
         self,
-        color: TeamColor,
         heatmap: torch.Tensor,
         offset_map: torch.Tensor,
         size_map: torch.Tensor,
         scale_dims: Sequence[Tuple[int, int]],
-    ) -> Sequence[Set[DetectedTargetRegion]]:
+    ) -> Tuple[Sequence[Set[DetectedTargetRegion]], Sequence[Set[DetectedTargetRegion]]]:
         """
         Generates set of detected plates from pixel heatmap, offset map, and size map.
 
         Synthesizes the information spat out by the detector model.
         Args:
-            color: The color of plate that the the heatmap is detecting.
-            heatmap: (b, h, w) Tensor containing confidence of existence of plate at point (y, x).
+            heatmap: (b, 2, h, w) Tensor containing confidence of plate detection at point (y, x).
             offset_map: (b, 2, h, w) Tensor containing y and x offsets of plate center from point,
                 in index-units (e.g., offset_map[:, 3, 4] == [-1, 1] means add -1 to the y index and
                 1 to the x index of the peak to get its actual position).
@@ -166,7 +167,8 @@ class LightningTargetDetector(TargetDetector):
 
         """
         # List comprehension necessary to create unique instances rather than copies
-        plate_sets: List[Set[DetectedTargetRegion]] = [set() for _ in range(heatmap.shape[0])]
+        plate_sets_red: List[Set[DetectedTargetRegion]] = [set() for _ in range(heatmap.shape[0])]
+        plate_sets_blue: List[Set[DetectedTargetRegion]] = [set() for _ in range(heatmap.shape[0])]
 
         # Get discrete local maxima to extract cohesive "blobs" from heatmap
         peaks = (
@@ -185,14 +187,15 @@ class LightningTargetDetector(TargetDetector):
         # Terrible idx_idx to satiate typechecker
         for idx_idx in range(peak_indices.size()[0]):
             b_idx = int(peak_indices[idx_idx, 0].item())
-            y_idx = peak_indices[idx_idx, 1].item()
-            x_idx = peak_indices[idx_idx, 2].item()
-            confidence = float(heatmap[b_idx, y_idx, x_idx].float().item())
+            c_idx = int(peak_indices[idx_idx, 1].item())
+            y_idx = peak_indices[idx_idx, 2].item()
+            x_idx = peak_indices[idx_idx, 3].item()
+            confidence = float(heatmap[b_idx, c_idx, y_idx, x_idx].float().item())
             y_c = (float(y_idx) + float(offset_map[b_idx, 0, y_idx, x_idx].item())) / float(
-                heatmap.shape[1]
+                heatmap.shape[2]
             )
             x_c = (float(x_idx) + float(offset_map[b_idx, 1, y_idx, x_idx].item())) / float(
-                heatmap.shape[2]
+                heatmap.shape[3]
             )
             h = float(size_map[b_idx, 0, y_idx, x_idx].item())
             w = float(size_map[b_idx, 1, y_idx, x_idx].item())
@@ -207,11 +210,16 @@ class LightningTargetDetector(TargetDetector):
             x1 = clamp_to_width(x1, b_idx)
             y1 = clamp_to_height(y1, b_idx)
 
-            plate_sets[b_idx].add(
-                DetectedTargetRegion(confidence, color, IntRectangle(x0, y0, x1, y1))
-            )
+            if c_idx == 0:
+                plate_sets_red[b_idx].add(
+                    DetectedTargetRegion(confidence, TeamColor.RED, IntRectangle(x0, y0, x1, y1))
+                )
+            else:
+                plate_sets_blue[b_idx].add(
+                    DetectedTargetRegion(confidence, TeamColor.BLUE, IntRectangle(x0, y0, x1, y1))
+                )
 
-        return plate_sets
+        return plate_sets_red, plate_sets_blue
 
     @classmethod
     def from_weights_checkpoint(cls, config: DetectorConfiguration) -> "LightningTargetDetector":
