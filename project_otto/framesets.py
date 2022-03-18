@@ -2,7 +2,7 @@
 Frameset definitions specific to Project Otto.
 """
 import abc
-from typing import Any
+from typing import Any, Tuple
 
 import pyrealsense2 as rs  # type: ignore
 
@@ -18,13 +18,15 @@ class RealsenseFrameset(Frameset[ColorCameraFrame, JetsonTimestamp], metaclass=a
     Frameset relative to ColorCameraFrame and JetsonTimestamp.
     """
 
-    def position_to_point(self, pos: Position[ColorCameraFrame]) -> Point[Any]:
+    def position_to_point(self, pos: Position[ColorCameraFrame]) -> Point[float]:
         """
         Projects a 3d position to a 2d point.
         """
         # Convert from meters to millimeters before passing into rs2
-        rs2_position = [pos.y * 1000, pos.z * 1000, pos.x * 1000]
-        rs2_point: Any = tuple(rs.rs2_project_point_to_pixel(self.intrinsics, rs2_position))
+        rs2_position = [-pos.y * 1000, -pos.z * 1000, pos.x * 1000]
+        rs2_point: Tuple[float, float] = tuple(
+            rs.rs2_project_point_to_pixel(self.intrinsics, rs2_position)
+        )
         return Point(rs2_point[0], rs2_point[1])
 
     def point_to_position(self, pt: Point[Any], depth: float) -> Position[ColorCameraFrame]:

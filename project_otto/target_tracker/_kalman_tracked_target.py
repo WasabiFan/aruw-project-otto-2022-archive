@@ -100,6 +100,16 @@ class KalmanTrackedTarget(TrackedTarget):
         """
         return self._t
 
+    @property
+    def latest_uncertainty(self) -> Vector[WorldFrame]:
+        """
+        Property getter.
+
+        Returns:
+            The current uncertainty from the most recent update.
+        """
+        return Vector.from_values(np.diag(self._s[0, :, 0, :]))
+
     def extrapolate_position(self, timestamp: JetsonTimestamp) -> Position[WorldFrame]:
         """
         Extrapolates position in some future time.
