@@ -1,5 +1,5 @@
 import abc
-from typing import Any
+from typing import Any, Set
 
 import numpy as np
 import numpy.typing as npt
@@ -95,42 +95,47 @@ def test__init__succeeds():
 
 def test__create_plate_set__nothing_yields_nothing():
     # Given
-    target_heatmap = torch.zeros(1, 480, 272)
+    target_heatmap = torch.zeros(1, 2, 480, 272)
     offset_map = torch.zeros(1, 2, 480, 272)
     size_map = torch.zeros(1, 2, 480, 272)
     dummy_model = DummyModel()
     detector = LightningTargetDetector(test_config, dummy_model)
 
     # When
-    (plate_set,) = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
-        TeamColor.BLUE, target_heatmap, offset_map, size_map, [(272, 480)]
+    plate_sets = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
+        target_heatmap, offset_map, size_map, [(272, 480)]
     )
 
     # Then
-    assert len(plate_set) == 0
+    (plate_set_red,), (plate_set_blue,) = plate_sets
+    assert len(plate_set_red) == 0
+    assert len(plate_set_blue) == 0
 
 
 def test__create_plate_set__one_peak_yields_one_plate():
     # Given
-    target_heatmap = torch.zeros(1, 480, 272)
-    target_heatmap[0, 0, 0] = 1
+    target_heatmap = torch.zeros(1, 2, 480, 272)
+    target_heatmap[0, 0, 0, 0] = 1
     offset_map = torch.zeros(1, 2, 480, 272)
     size_map = torch.zeros(1, 2, 480, 272)
     dummy_model = DummyModel()
     detector = LightningTargetDetector(test_config, dummy_model)
 
     # When
-    (plate_set,) = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
-        TeamColor.BLUE, target_heatmap, offset_map, size_map, [(272, 480)]
+    plate_sets = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
+        target_heatmap, offset_map, size_map, [(272, 480)]
     )
 
-    assert len(plate_set) == 1
+    # Then
+    (plate_set_red,), (plate_set_blue,) = plate_sets
+    assert len(plate_set_red) == 1
+    assert len(plate_set_blue) == 0
 
 
 def test__create_plate_set__one_peak_rectangle_correct():
     # Given
-    target_heatmap = torch.zeros(1, 272, 480)
-    target_heatmap[0, 0, 0] = 1
+    target_heatmap = torch.zeros(1, 2, 272, 480)
+    target_heatmap[0, 0, 0, 0] = 1
     offset_map = torch.zeros(1, 2, 272, 480)
     offset_map[0, 0, 0, 0] = 272 / 2
     offset_map[0, 1, 0, 0] = 480 / 2
@@ -139,11 +144,16 @@ def test__create_plate_set__one_peak_rectangle_correct():
     size_map[0, 1, 0, 0] = 1
     dummy_model = DummyModel()
     detector = LightningTargetDetector(test_config, dummy_model)
-    expected_plate_sets = [{DetectedTargetRegion(1.0, TeamColor.BLUE, Rectangle(0, 0, 480, 272))}]
+
+    empty_set: Set[DetectedTargetRegion] = set()
+    expected_plate_sets = (
+        [{DetectedTargetRegion(1.0, TeamColor.RED, Rectangle(0, 0, 480, 272))}],
+        [empty_set],
+    )
 
     # When
     plate_sets = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
-        TeamColor.BLUE, target_heatmap, offset_map, size_map, [(272, 480)]
+        target_heatmap, offset_map, size_map, [(272, 480)]
     )
 
     # Then
@@ -152,9 +162,9 @@ def test__create_plate_set__one_peak_rectangle_correct():
 
 def test__create_plate_set__two_framesets():
     # Given
-    target_heatmap = torch.zeros(2, 272, 480)
-    target_heatmap[0, 0, 0] = 1
-    target_heatmap[1, 0, 0] = 1
+    target_heatmap = torch.zeros(2, 2, 272, 480)
+    target_heatmap[0, 0, 0, 0] = 1
+    target_heatmap[1, 1, 0, 0] = 1
     offset_map = torch.zeros(2, 2, 272, 480)
     offset_map[0, 0, 0, 0] = 272 / 2
     offset_map[0, 1, 0, 0] = 480 / 2
@@ -163,14 +173,16 @@ def test__create_plate_set__two_framesets():
     size_map[0, 1, 0, 0] = 1
     dummy_model = DummyModel()
     detector = LightningTargetDetector(test_config, dummy_model)
-    expected_plate_sets = [
-        {DetectedTargetRegion(1.0, TeamColor.BLUE, Rectangle(0, 0, 480, 272))},
-        {DetectedTargetRegion(1.0, TeamColor.BLUE, Rectangle(0, 0, 0, 0))},
-    ]
+
+    empty_set: Set[DetectedTargetRegion] = set()
+    expected_plate_sets = (
+        [{DetectedTargetRegion(1.0, TeamColor.RED, Rectangle(0, 0, 480, 272))}, empty_set],
+        [empty_set, {DetectedTargetRegion(1.0, TeamColor.BLUE, Rectangle(0, 0, 0, 0))}],
+    )
 
     # When
     plate_sets = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
-        TeamColor.BLUE, target_heatmap, offset_map, size_map, [(272, 480), (272, 480)]
+        target_heatmap, offset_map, size_map, [(272, 480), (272, 480)]
     )
 
     # Then
@@ -250,7 +262,9 @@ def test__detect_targets__raises_error_on_wrong_color_frame_shape():
 
 def test__detect_targets__raises_error_on_incorrect_context():
     # Given
-    frameset = FS1(np.zeros((272, 480, 3)), np.zeros((272, 480)), T(0), "intrinsics")
+    frameset = FS1(
+        np.zeros((272, 480, 3), dtype=np.uint8), np.zeros((272, 480)), T(0), "intrinsics"
+    )
     dummy_model = DummyModel()
     detector = LightningTargetDetector(test_config, dummy_model)
 
@@ -264,8 +278,8 @@ def test__detect_targets__raises_error_on_incorrect_context():
 
 def test__create_plate_set__coordinates_outside_image_clamped_to_boundaries():
     # Given
-    target_heatmap = torch.zeros(1, 272, 480)
-    target_heatmap[0, 0, 0] = 1
+    target_heatmap = torch.zeros(1, 2, 272, 480)
+    target_heatmap[0, 0, 0, 0] = 1
     offset_map = torch.zeros(1, 2, 272, 480)
     offset_map[0, 0, 0, 0] = 272 / 2
     offset_map[0, 1, 0, 0] = 480 / 2
@@ -274,15 +288,20 @@ def test__create_plate_set__coordinates_outside_image_clamped_to_boundaries():
     size_map[0, 1, 0, 0] = 1.1
     dummy_model = DummyModel()
     detector = LightningTargetDetector(test_config, dummy_model)
-    expected_plate_set = {DetectedTargetRegion(1.0, TeamColor.BLUE, Rectangle(0, 0, 480, 272))}
+
+    empty_set: Set[DetectedTargetRegion] = set()
+    expected_plate_sets = (
+        [{DetectedTargetRegion(1.0, TeamColor.RED, Rectangle(0, 0, 480, 272))}],
+        [empty_set],
+    )
 
     # When
     plate_sets = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
-        TeamColor.BLUE, target_heatmap, offset_map, size_map, [(272, 480)]
+        target_heatmap, offset_map, size_map, [(272, 480)]
     )
 
     # Then
-    assert expected_plate_set in plate_sets
+    assert expected_plate_sets == plate_sets
 
 
 @lightning_model_test
