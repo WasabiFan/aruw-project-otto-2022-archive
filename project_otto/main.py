@@ -28,8 +28,10 @@ from project_otto.graphics import DebugRenderer
 from project_otto.handlers import (
     OdometryMessageHandler,
     RebootMessageHandler,
+    SelectNewTargetMessageHandler,
     ShutdownMessageHandler,
 )
+from project_otto.host_communications import SelectNewTargetRequestManager
 from project_otto.messages import AutoAimTargetUpdateMessage
 from project_otto.odometry import OdometryState
 from project_otto.spatial import Orientation, Position, Transform, Vector
@@ -47,7 +49,7 @@ from project_otto.target_selection import (
 )
 from project_otto.target_tracker import OpenCVKalmanTrackedTarget, TargetTracker
 from project_otto.time import Duration, TimestampedHistoryBuffer
-from project_otto.timestamps import JetsonTimestamp
+from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
 from project_otto.transform_providers import ApplicationTransformProvider
 from project_otto.uart import RxHandler, Serial, Transceiver
 from project_otto.update_rate_monitor import UpdateRateMonitor
@@ -72,6 +74,9 @@ class MainApplication:
         self._tracker = TargetTracker(
             self._config.tracker, self._config.target_estimation, OpenCVKalmanTrackedTarget
         )
+
+        self._target_selection_request_manager = SelectNewTargetRequestManager()
+        self._selected_target: Optional[OpenCVKalmanTrackedTarget] = None
 
         self._update_rate_monitor = UpdateRateMonitor()
         self._is_initialized = False
@@ -188,6 +193,7 @@ class MainApplication:
             OdometryMessageHandler(self._odom_buffer),
             RebootMessageHandler(),
             ShutdownMessageHandler(),
+            SelectNewTargetMessageHandler(self._target_selection_request_manager),
         ]
 
     def _build_selector_rules(
@@ -219,6 +225,29 @@ class MainApplication:
             odometry_reference_point_frame_to_turret_frame_transform=odom_to_turret_transform,
         )
 
+    def _select_best_target(self, transform_provider: ApplicationTransformProvider):
+        original_id = self._selected_target.instance_id if self._selected_target else None
+
+        selector_rules = self._build_selector_rules(transform_provider)
+        self._selected_target = select_target(
+            self._selector_config, selector_rules, self._tracker.all_tracked_targets
+        )
+
+        new_id = self._selected_target.instance_id if self._selected_target else None
+        logging.info(f"Performed target reselection: {original_id} -> {new_id}")
+
+    def _send_auto_aim_update_to_host(self, mcb_timestamp: OdometryTimestamp):
+        if self._selected_target is None:
+            self._mcb_comms.send(AutoAimTargetUpdateMessage.without_target(mcb_timestamp))
+        else:
+            aim_message = AutoAimTargetUpdateMessage.with_target(
+                self._selected_target.latest_estimated_position,
+                self._selected_target.latest_estimated_velocity,
+                Vector(0, 0, 0, WorldFrame),
+                mcb_timestamp,
+            )
+            self._mcb_comms.send(aim_message)
+
     def _update_fps_logging(self):
         time_since_fps_log = self._update_rate_monitor.duration_since_reset
         if time_since_fps_log > Duration.from_seconds(self._config.core.fps_log_interval_secs):
@@ -244,7 +273,6 @@ class MainApplication:
 
         self._update_rate_monitor.reset()
 
-        selected_target: Optional[OpenCVKalmanTrackedTarget] = None
         while True:
             # Receive frames
             frameset = self._frameset_source.wait_for_frames()
@@ -272,7 +300,7 @@ class MainApplication:
             # Get transform
             transform_provider = self._build_transform_provider(odometry)
 
-            # Transform
+            # Transform detections into 3D world-relative points
             camera_relative_detected_targets = (
                 CameraRelativeDetectedTargetSet.from_detected_rectangles(frameset, detected_plates)
             )
@@ -285,11 +313,16 @@ class MainApplication:
             # Correlate and update tracker
             self._tracker.update(world_relative_detected_targets)
 
-            if selected_target not in self._tracker.all_tracked_targets:
-                selector_rules = self._build_selector_rules(transform_provider)
-                selected_target = select_target(
-                    self._selector_config, selector_rules, self._tracker.all_tracked_targets
+            # Select if requested or if target has disappeared
+            target_select_message = self._target_selection_request_manager.consume_queued_request()
+            if target_select_message is not None:
+                logging.info(
+                    f"Received target reselection message {target_select_message.request_id}"
                 )
+                self._select_best_target(transform_provider)
+            elif self._selected_target not in self._tracker.all_tracked_targets:
+                logging.info("Lost tracked target. Initiating reselection.")
+                self._select_best_target(transform_provider)
 
             if self._streaming_handler.has_client:
                 graphics = DebugRenderer(
@@ -307,17 +340,7 @@ class MainApplication:
                 self._streaming_handler.on_receive_frame(graphics.debug_frame)
 
             # Send updated target data to MCB
-            if selected_target is None:
-                self._mcb_comms.send(AutoAimTargetUpdateMessage.without_target(odometry.timestamp))
-            else:
-                aim_message = AutoAimTargetUpdateMessage.with_target(
-                    # TODO: compare KF output to the raw target position value
-                    selected_target.latest_estimated_position,
-                    selected_target.latest_estimated_velocity,
-                    Vector(0, 0, 0, WorldFrame),
-                    odometry.timestamp,
-                )
-                self._mcb_comms.send(aim_message)
+            self._send_auto_aim_update_to_host(odometry.timestamp)
 
             # Update FPS counters and logging
             self._update_rate_monitor.register_update_complete()
