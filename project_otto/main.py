@@ -334,7 +334,7 @@ class MainApplication:
                 graphics.render_estimate_uncertainties(self._tracker.all_tracked_targets)
                 graphics.render_identities(
                     self._tracker.all_tracked_targets,
-                    selected_target.instance_id if selected_target else None,
+                    self._selected_target.instance_id if self._selected_target else None,
                 )
                 # TODO: graphics.render_plate_selector_scores()
                 self._streaming_handler.on_receive_frame(graphics.debug_frame)
