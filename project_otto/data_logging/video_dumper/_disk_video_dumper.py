@@ -1,6 +1,6 @@
-import atexit
 import logging
-from multiprocessing import Process
+import time
+from threading import Thread
 from typing import Any, List, Tuple, TypeVar
 
 import cv2  # type: ignore
@@ -12,6 +12,7 @@ from project_otto.spatial import Frame
 from project_otto.time import Timestamp
 
 from ._video_dumper import VideoDumper
+from ._video_dumper_configuration import VideoDumperConfiguration
 
 FramesetType = TypeVar("FramesetType", bound="Frameset[Frame, Timestamp[Any]]")
 
@@ -20,6 +21,10 @@ class DiskVideoDumper(VideoDumper[FramesetType]):
     """
     VideoDumper that saves video chunks to disk.
     """
+
+    def __init__(self, save_dir: str, config: VideoDumperConfiguration):
+        super(DiskVideoDumper, self).__init__(save_dir, config)
+        self._job_number = 0
 
     def _dispatch_save_chunk_job(
         self,
@@ -41,12 +46,13 @@ class DiskVideoDumper(VideoDumper[FramesetType]):
             dims: dimensions of the image
             frame_rate: FPS of output video
         """
-        p = Process(
+        p = Thread(
             target=DiskVideoDumper._save_chunk,
             args=(depth_video_path, color_video_path, color_frames, depth_frames, dims, frame_rate),
+            name=f"video_dumper_{self._job_number}",
         )
         p.start()
-        _ = atexit.register(p.terminate)
+        self._job_number += 1
 
     @staticmethod
     def _save_chunk(
@@ -70,7 +76,9 @@ class DiskVideoDumper(VideoDumper[FramesetType]):
             dims: dimensions of the image
             frame_rate: FPS of output video
         """
-        logging.info(f"Beginning save video chunk to: {color_video_path} / {depth_video_path}")
+        logging.info(f"Beginning save video chunk to: {color_video_path} and {depth_video_path}")
+        # TODO: save depth
+        start_time = time.time()
         color_fourcc: Any = cv2.VideoWriter_fourcc(*"XVID")
         color_writer: Any = cv2.VideoWriter(color_video_path, color_fourcc, frame_rate, dims, True)
 
@@ -78,4 +86,8 @@ class DiskVideoDumper(VideoDumper[FramesetType]):
             color_writer.write(color_frame)
 
         color_writer.release()
-        logging.info(f"Finished save video chunk: {color_video_path} / {depth_video_path}")
+        time_taken = time.time() - start_time
+        logging.info(
+            f"Finished save video chunk after {time_taken:.2f}s:"
+            + f" {color_video_path} and {depth_video_path}"
+        )
