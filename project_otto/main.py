@@ -238,7 +238,9 @@ class MainApplication:
         )
 
         new_id = self._selected_target.instance_id if self._selected_target else None
-        logging.info(f"Performed target reselection: {original_id} -> {new_id}")
+        # TODO: Make this better
+        if original_id is not None or new_id is not None:
+            logging.info(f"Performed target reselection: {original_id} -> {new_id}")
 
     def _send_auto_aim_update_to_host(self, mcb_timestamp: OdometryTimestamp):
         if self._selected_target is None:
@@ -333,7 +335,8 @@ class MainApplication:
                 )
                 self._select_best_target(transform_provider)
             elif self._selected_target not in self._tracker.all_tracked_targets:
-                logging.info("Lost tracked target. Initiating reselection.")
+                # TODO: Implement elegant way to print this only when the target was just lost
+                # logging.info("Lost tracked target. Initiating reselection.")
                 self._select_best_target(transform_provider)
 
             if self._streaming_handler.has_client:
