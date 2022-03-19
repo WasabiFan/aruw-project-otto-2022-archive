@@ -1,7 +1,6 @@
 import abc
 import os
 from abc import abstractmethod
-from multiprocessing import Pool
 from typing import Any, Generic, List, Optional, Tuple, TypeVar
 
 import numpy as np
@@ -36,14 +35,12 @@ class VideoDumper(Generic[FramesetType], metaclass=abc.ABCMeta):
     _dims: Optional[Tuple[int, int]]
     _save_dir: str
     _frame_list: List[FramesetType]
-    _pool: Any
     _video_index: int
 
     def __init__(self, save_dir: str, config: VideoDumperConfiguration):
         self.config = config
         self._save_dir = save_dir
         self._frame_list = []
-        self._pool = Pool()
         self._video_index = 0
         self._dims = None
 
@@ -95,3 +92,6 @@ class VideoDumper(Generic[FramesetType], metaclass=abc.ABCMeta):
         Saves the frames into a video chunk.
         """
         pass
+
+
+# TODO: kill threads?
