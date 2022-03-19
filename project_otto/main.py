@@ -105,7 +105,7 @@ class MainApplication:
 
         logging.info("Beginning pre-initialization for new session ====================")
 
-        self._log_dir = None  # log_selector.create_log_dir()
+        self._log_dir = log_selector.create_log_dir()
 
         if self._log_dir is not None:
             txt_log_path = os.path.join(self._log_dir, "log.txt")
@@ -214,7 +214,7 @@ class MainApplication:
             odometry.position, odometry.orientation
         )
         odom_to_camera_transform = Transform[OdometryReferencePointFrame, ColorCameraFrame](
-            Position(0.1009, 0.0325, 0.0428), Orientation(1, 0, 0, 0)
+            Position(0.1328, 0.0325, -0.05435), Orientation(1, 0, 0, 0)
         )
         odom_to_turret_transform = Transform[OdometryReferencePointFrame, TurretFrame](
             Position(0, 0, 0), Orientation(1, 0, 0, 0)
