@@ -47,6 +47,13 @@ detector:
   # Threshold for maximum permitted iou between any two detected target regions
   duplicate_target_iou_threshold: 0.5
 
+# Target filtering for invalid plates
+plate_filtering:
+  # Minimum pixel width for a valid plate
+  minimum_width: 20
+  # Minimum pixel height for a valid plate
+  minimum_height: 20
+
 # Target correlation and object permanence
 tracker:
   # Maximum distance that a single target could move between updates
