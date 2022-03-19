@@ -46,7 +46,7 @@ class LogDirectorySelector:
             os.makedirs(save_path)
             logging.info(f'New logging directory "{save_path}" created')
         except OSError as e:
-            logging.error("Failed to create log save directory", e)
+            logging.error("Failed to create log save directory", exc_info=e)
             return None
         return save_path
 
