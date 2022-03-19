@@ -28,10 +28,11 @@ from project_otto.graphics import DebugRenderer
 from project_otto.handlers import (
     OdometryMessageHandler,
     RebootMessageHandler,
+    RefereeRobotIDMessageHandler,
     SelectNewTargetMessageHandler,
     ShutdownMessageHandler,
 )
-from project_otto.host_communications import SelectNewTargetRequestManager
+from project_otto.host_communications import RobotIdentityManager, SelectNewTargetRequestManager
 from project_otto.messages import AutoAimTargetUpdateMessage
 from project_otto.odometry import OdometryState
 from project_otto.spatial import Orientation, Position, Transform, Vector
@@ -39,6 +40,7 @@ from project_otto.target_detector import (
     CameraRelativeDetectedTargetSet,
     LightningTargetDetector,
     WorldDetectedTargetSet,
+    prune_invalid_targets,
 )
 from project_otto.target_selection import (
     TargetSelectionRule,
@@ -76,6 +78,7 @@ class MainApplication:
         )
 
         self._target_selection_request_manager = SelectNewTargetRequestManager()
+        self._robot_identity_manager = RobotIdentityManager()
         self._selected_target: Optional[OpenCVKalmanTrackedTarget] = None
 
         self._update_rate_monitor = UpdateRateMonitor()
@@ -194,6 +197,7 @@ class MainApplication:
             RebootMessageHandler(),
             ShutdownMessageHandler(),
             SelectNewTargetMessageHandler(self._target_selection_request_manager),
+            RefereeRobotIDMessageHandler(self._robot_identity_manager),
         ]
 
     def _build_selector_rules(
@@ -284,7 +288,15 @@ class MainApplication:
             # Detect plates
             (detected_plates,) = self._detector.detect_targets([frameset])
 
-            # TODO: filter detected plates
+            identity = self._robot_identity_manager.identity
+            if identity is None:
+                logging.warn("No known robot ID, skipping frame processing")
+                continue
+
+            # Remove plates which are too small or wrong color
+            filtered_plates = prune_invalid_targets(
+                identity.color, detected_plates, self._config.plate_filtering
+            )
 
             # Get corresponding odometry
             odometry = self._odom_buffer.search(frameset.time)
@@ -302,7 +314,7 @@ class MainApplication:
 
             # Transform detections into 3D world-relative points
             camera_relative_detected_targets = (
-                CameraRelativeDetectedTargetSet.from_detected_rectangles(frameset, detected_plates)
+                CameraRelativeDetectedTargetSet.from_detected_rectangles(frameset, filtered_plates)
             )
             world_relative_detected_targets = WorldDetectedTargetSet.from_camera_relative(
                 camera_relative_detected_targets,
@@ -328,7 +340,10 @@ class MainApplication:
                 graphics = DebugRenderer(
                     frameset, transform_provider.camera_frame_to_world_frame_transform.get_inverse()
                 )
-                graphics.render_detected_plates(detected_plates.plates)
+                graphics.render_detected_plates(filtered_plates.plates)
+                graphics.render_rejected_detected_plates(
+                    detected_plates.plates.difference(filtered_plates.plates)
+                )
                 graphics.render_estimated_plate_positions(self._tracker.all_tracked_targets)
                 graphics.render_estimated_plate_velocities(self._tracker.all_tracked_targets)
                 graphics.render_estimate_uncertainties(self._tracker.all_tracked_targets)

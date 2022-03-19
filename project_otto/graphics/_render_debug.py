@@ -55,6 +55,17 @@ class DebugRenderer:
             else:
                 draw_rectangle(self._debug_frame, target.rectangle, COLORS.BLUE)
 
+    def render_rejected_detected_plates(self, rejected_plates: Set[DetectedTargetRegion]):
+        """
+        Renders rectangles on the frame, marking them as "bad".
+
+        Args:
+            rejected_plates: A set of detected rectangles.
+        """
+        for target in rejected_plates:
+            # TODO: draw colored corner points rather than black rectangles
+            draw_rectangle(self._debug_frame, target.rectangle, COLORS.BLACK)
+
     def render_estimated_plate_positions(self, estimations: List[AnyTrackedTarget]):
         """
         Renders our estimates of where plates are on the frame.

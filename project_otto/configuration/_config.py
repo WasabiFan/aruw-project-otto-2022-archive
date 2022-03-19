@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 from project_otto.data_logging import LogDirectorySelectorConfig, VideoDumperConfiguration
-from project_otto.target_detector import DetectorConfiguration
+from project_otto.target_detector import DetectorConfiguration, TargetPruneConfiguration
 from project_otto.target_tracker import TargetConfiguration, TrackerConfiguration
 from project_otto.time import TimestampedHistoryBufferConfiguration
 from project_otto.uart import SerialConfiguration
@@ -44,6 +44,7 @@ class ApplicationConfiguration:
     # "frontend"
     odometry_buffer: TimestampedHistoryBufferConfiguration
     detector: DetectorConfiguration
+    plate_filtering: TargetPruneConfiguration
 
     # "backend"
     tracker: TrackerConfiguration
