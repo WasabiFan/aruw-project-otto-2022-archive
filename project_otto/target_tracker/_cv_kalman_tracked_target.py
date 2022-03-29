@@ -120,11 +120,14 @@ class OpenCVKalmanTrackedTarget(TrackedTarget):
         self._k_filter.transitionMatrix = self._evolution_map(taylor_tensor)
         self._k_filter.processNoiseCov = self._evolution_noise(taylor_tensor)
 
-        state_pre: Tensor = self._k_filter.statePre
-        error_cov_pre: Tensor = self._k_filter.errorCovPre
+        state_pre: Tensor = self._k_filter.statePre.copy()
+        error_cov_pre: Tensor = self._k_filter.errorCovPre.copy()
+        state_post: Tensor = self._k_filter.statePost.copy()
+        error_cov_post: Tensor = self._k_filter.errorCovPost.copy()
         prediction: Tensor = self._k_filter.predict()
 
         self._k_filter.statePre, self._k_filter.errorCovPre = state_pre, error_cov_pre
+        self._k_filter.statePost, self._k_filter.errorCovPost = state_post, error_cov_post
 
         return Position(*prediction[:3])
 
