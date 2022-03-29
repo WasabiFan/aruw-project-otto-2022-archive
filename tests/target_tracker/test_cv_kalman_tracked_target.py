@@ -72,6 +72,21 @@ def test__extrapolate_position__first_extrapolation_yields_no_movement():
     assert extrapolated_pos == Position(0, 0, 0, WorldFrame)
 
 
+def test__extrapolate_position__preserves_internal_state():
+    # Given
+    init_pos = Position(0, 0, 0, WorldFrame)
+    init_time = JetsonTimestamp(0)
+    tracked_target = OpenCVKalmanTrackedTarget(test_config, init_pos, init_time, 1)
+    init_attributes = tracked_target.__dict__
+    final_time = JetsonTimestamp(1000000)
+
+    # When
+    _ = tracked_target.extrapolate_position(final_time)
+
+    # Then
+    assert tracked_target.__dict__ == init_attributes
+
+
 def test__update_from_new_position_measurement__first_update_deduces_and_accepts_velocity():
     # Given
     init_pos = Position(0, 0, 0, WorldFrame)

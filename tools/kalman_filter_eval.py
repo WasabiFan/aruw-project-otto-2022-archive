@@ -21,12 +21,16 @@ from project_otto.target_detector import (
     LightningTargetDetector,
     WorldDetectedTargetSet,
 )
-from project_otto.target_tracker import KalmanTrackedTarget, TargetConfiguration, TargetTracker
+from project_otto.target_tracker import (
+    OpenCVKalmanTrackedTarget,
+    TargetConfiguration,
+    TargetTracker,
+)
 from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
 from project_otto.transform_providers import ApplicationTransformProvider
 
 
-class EvalKalmanTrackedTarget(KalmanTrackedTarget):
+class EvalKalmanTrackedTarget(OpenCVKalmanTrackedTarget):
     """
     KalmanTrackedTarget with RMSE calculation.
     """
@@ -39,7 +43,7 @@ class EvalKalmanTrackedTarget(KalmanTrackedTarget):
         instance_id: int,
     ):
         self._sum = 0
-        self._n = 0
+        self._num = 0
 
         super().__init__(config, init_position, init_timestamp, instance_id)
 
@@ -51,14 +55,14 @@ class EvalKalmanTrackedTarget(KalmanTrackedTarget):
         """
         prediction = self.extrapolate_position(timestamp)
         self._sum += (position.distance_to(prediction)) ** 2
-        self._n += 1
+        self._num += 1
 
         super().update_from_new_position_measurement(position, timestamp)
 
     @property
     def rmse(self) -> float:
         """Returns root mean square error."""
-        return math.sqrt(self._sum / self._n)
+        return math.sqrt(self._sum / self._num)
 
 
 def main():
