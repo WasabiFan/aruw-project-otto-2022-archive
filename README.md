@@ -24,6 +24,7 @@ It will guide you through learning how to work with Project Otto.
 ### Prerequisites
 
 - [Python 3.8](https://www.python.org/downloads/)
+  - Choose the 64-bit version of Python, not the 32-bit (x86) version.
   - We have had issues with Python 3.9 and newer interacting with some of our other dependencies
   - Check the "Add to PATH" box in the Python installer 
 - [Poetry](https://python-poetry.org/docs/). In short:
