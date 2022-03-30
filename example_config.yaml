@@ -99,5 +99,5 @@ target_estimation:
 server:
   port: 8000
   stream_fps: 30
-  jpeg_quality: 10
+  jpeg_quality: 20
   timeout: 0.33

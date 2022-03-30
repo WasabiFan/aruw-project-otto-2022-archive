@@ -10,10 +10,11 @@ import time
 from threading import Thread
 from time import perf_counter
 from types import TracebackType
-from typing import Any, List, Optional, Sequence, Tuple, Type
+from typing import Any, Callable, Optional, Sequence, Set, Type
 
 import torch
 
+from project_otto.beyblade_identification import BeybladeIdentifier, BeybladeIdentifierConfig
 from project_otto.configuration import ApplicationConfiguration
 from project_otto.configuration.deserialization import load_yaml_from_file
 from project_otto.data_logging import DiskVideoDumper, LogDirectorySelector, configure_global_logger
@@ -35,16 +36,21 @@ from project_otto.handlers import (
 from project_otto.host_communications import RobotIdentityManager, SelectNewTargetRequestManager
 from project_otto.messages import AutoAimTargetUpdateMessage
 from project_otto.odometry import OdometryState
+from project_otto.robomaster import TeamColor
+from project_otto.robot_tracking import RobotTracker, RobotTrackerConfig
 from project_otto.spatial import Orientation, Position, Transform, Vector
 from project_otto.target_detector import (
     CameraRelativeDetectedTargetSet,
+    DetectedTargetPosition,
     LightningTargetDetector,
     WorldDetectedTargetSet,
     prune_invalid_targets,
 )
 from project_otto.target_selection import (
-    TargetSelectionRule,
+    IdentityRule,
+    TargetSelector,
     TargetSelectorConfig,
+    TargetSelectorUpdateState,
     TurretDistanceRule,
     TurretRotationDifferenceRule,
     select_target,
@@ -56,6 +62,12 @@ from project_otto.transform_providers import ApplicationTransformProvider
 from project_otto.uart import RxHandler, Serial, Transceiver
 from project_otto.update_rate_monitor import UpdateRateMonitor
 from project_otto.webserver import StreamingHandler
+
+
+def _positions_to_detected_target_positions(
+    detection_confidence: float, team_color: TeamColor, positions: Sequence[Position[WorldFrame]]
+) -> Set[DetectedTargetPosition[WorldFrame]]:
+    return set(DetectedTargetPosition(detection_confidence, team_color, x) for x in positions)
 
 
 class MainApplication:
@@ -71,10 +83,22 @@ class MainApplication:
 
         self._selector_config = TargetSelectorConfig(
             maximum_score_threshold=None,
+            max_radius=0.4,
         )
 
-        self._tracker = TargetTracker(
-            self._config.tracker, self._config.target_estimation, OpenCVKalmanTrackedTarget
+        self._robot_clusterer_config = RobotTrackerConfig(
+            min_radius=0.0,
+            max_radius=0.5,
+            age_limit=Duration(150_000),
+            interpolation_coefficient=0.95,
+        )
+
+        self._beyblade_identifier_config = BeybladeIdentifierConfig(
+            max_radius=0.5,
+            relative_velocity_magnitude_threshold=0.7,
+            enter_interpolation_coefficient=0.75,
+            exit_interpolation_coefficient=0.95,
+            indicator_threshold=0.5,
         )
 
         self._target_selection_request_manager = SelectNewTargetRequestManager()
@@ -159,6 +183,25 @@ class MainApplication:
         )
         self._webserver_thread.start()
 
+        logging.info("Initializing Trackers...")
+
+        self._plate_tracker = TargetTracker(
+            self._config.tracker, self._config.target_estimation, OpenCVKalmanTrackedTarget
+        )
+
+        self._robot_clusterer = RobotTracker[OpenCVKalmanTrackedTarget].from_config(
+            self._robot_clusterer_config
+        )
+
+        self._robot_tracker = TargetTracker(
+            self._config.tracker, self._config.target_estimation, OpenCVKalmanTrackedTarget
+        )
+
+        self._target_selector = TargetSelector[OpenCVKalmanTrackedTarget](
+            BeybladeIdentifier[OpenCVKalmanTrackedTarget](self._beyblade_identifier_config),
+            max_radius=self._selector_config.max_radius,
+        )
+
         end_time = time.perf_counter()
         logging.info(f"Initialization complete after {end_time-start_time:.2f}s")
 
@@ -200,14 +243,31 @@ class MainApplication:
             RefereeRobotIDMessageHandler(self._robot_identity_manager),
         ]
 
-    def _build_selector_rules(
-        self, transform_provider: ApplicationTransformProvider
-    ) -> List[Tuple[TargetSelectionRule, float]]:
-        return [
-            # TODO: pull rules from config, https://gitlab.com/aruw/vision/project-otto/-/issues/163
+    def _build_robot_selector(
+        self,
+        transform_provider: ApplicationTransformProvider,
+    ) -> Callable[[Sequence[OpenCVKalmanTrackedTarget]], Optional[OpenCVKalmanTrackedTarget]]:
+
+        # TODO: pull rules from config, https://gitlab.com/aruw/vision/project-otto/-/issues/163
+        rules = [
             (TurretDistanceRule(10, transform_provider), 0.5),
             (TurretRotationDifferenceRule(transform_provider), 2),
         ]
+
+        return lambda targets: select_target(self._selector_config, rules, targets)
+
+    def _build_plate_selector(
+        self,
+        transform_provider: ApplicationTransformProvider,
+    ) -> Callable[[Sequence[OpenCVKalmanTrackedTarget]], Optional[OpenCVKalmanTrackedTarget]]:
+
+        # TODO: pull rules from config, https://gitlab.com/aruw/vision/project-otto/-/issues/163
+        rules = [
+            (TurretDistanceRule(10, transform_provider), 0.5),
+            (IdentityRule(self._target_selector.plate_target), 0.25),
+        ]
+
+        return lambda targets: select_target(self._selector_config, rules, targets)
 
     def _build_transform_provider(self, odometry: OdometryState) -> ApplicationTransformProvider:
         world_to_odom_transform = Transform[WorldFrame, OdometryReferencePointFrame](
@@ -229,26 +289,13 @@ class MainApplication:
             odometry_reference_point_frame_to_turret_frame_transform=odom_to_turret_transform,
         )
 
-    def _select_best_target(self, transform_provider: ApplicationTransformProvider):
-        original_id = self._selected_target.instance_id if self._selected_target else None
-
-        selector_rules = self._build_selector_rules(transform_provider)
-        self._selected_target = select_target(
-            self._selector_config, selector_rules, self._tracker.all_tracked_targets
-        )
-
-        new_id = self._selected_target.instance_id if self._selected_target else None
-        # TODO: Make this better
-        if original_id is not None or new_id is not None:
-            logging.info(f"Performed target reselection: {original_id} -> {new_id}")
-
     def _send_auto_aim_update_to_host(self, mcb_timestamp: OdometryTimestamp):
-        if self._selected_target is None:
+        if self._target_selector.target is None:
             self._mcb_comms.send(AutoAimTargetUpdateMessage.without_target(mcb_timestamp))
         else:
             aim_message = AutoAimTargetUpdateMessage.with_target(
-                self._selected_target.latest_estimated_position,
-                self._selected_target.latest_estimated_velocity,
+                self._target_selector.target.latest_estimated_position,
+                self._target_selector.target.latest_estimated_velocity,
                 Vector(0, 0, 0, WorldFrame),
                 mcb_timestamp,
             )
@@ -311,7 +358,7 @@ class MainApplication:
                 )
                 continue
 
-            # Get transform
+            # Build transforms for current sensor data
             transform_provider = self._build_transform_provider(odometry)
 
             # Transform detections into 3D world-relative points
@@ -324,37 +371,104 @@ class MainApplication:
                 odometry.timestamp,
             )
 
-            # Correlate and update tracker
-            self._tracker.update(world_relative_detected_targets)
+            # Correlate and update trackers
+            self._plate_tracker.update(world_relative_detected_targets)
 
-            # Select if requested or if target has disappeared
+            self._robot_clusterer.update(
+                targets=self._plate_tracker.all_tracked_targets,
+                current_time=camera_relative_detected_targets.timestamp,
+            )
+
+            # Robots don't have confidence or color, but we need a WorldDetectedTargetSet.
+            # TODO: Fix the data structures so that we don't need to build a dummy target set.
+            clustered_detected_target_positions = _positions_to_detected_target_positions(
+                detection_confidence=1.0,
+                team_color=TeamColor.BLUE,
+                positions=self._robot_clusterer.centers,
+            )
+
+            self._robot_tracker.update(
+                WorldDetectedTargetSet(
+                    positions=clustered_detected_target_positions,
+                    jetson_timestamp=camera_relative_detected_targets.timestamp,
+                    odometry_timestamp=odometry.timestamp,
+                )
+            )
+
+            # Update selected target
+            self._target_selector.update(
+                TargetSelectorUpdateState(
+                    robot_selector=self._build_robot_selector(transform_provider),
+                    plate_selector=self._build_plate_selector(transform_provider),
+                    robots=self._robot_tracker.all_tracked_targets,
+                    plates=self._plate_tracker.all_tracked_targets,
+                )
+            )
+
+            # Force a reselection if asked
             target_select_message = self._target_selection_request_manager.consume_queued_request()
             if target_select_message is not None:
                 logging.info(
                     f"Received target reselection message {target_select_message.request_id}"
                 )
-                self._select_best_target(transform_provider)
-            elif self._selected_target not in self._tracker.all_tracked_targets:
-                # TODO: Implement elegant way to print this only when the target was just lost
-                # logging.info("Lost tracked target. Initiating reselection.")
-                self._select_best_target(transform_provider)
+
+                original_target = self._target_selector.robot_target
+                self._target_selector.reselect()
+                new_target = self._target_selector.robot_target
+                original_id = original_target.instance_id if original_target else None
+                new_id = new_target.instance_id if new_target else None
+
+                logging.info(f"Performed target reselection: {original_id} -> {new_id}")
 
             if self._streaming_handler.has_client:
                 graphics = DebugRenderer(
                     frameset, transform_provider.camera_frame_to_world_frame_transform.get_inverse()
                 )
+
+                # Plate detections
                 graphics.render_detected_plates(filtered_plates.plates)
                 graphics.render_rejected_detected_plates(
                     detected_plates.plates.difference(filtered_plates.plates)
                 )
-                graphics.render_estimated_plate_positions(self._tracker.all_tracked_targets)
-                graphics.render_estimated_plate_velocities(self._tracker.all_tracked_targets)
-                graphics.render_estimate_uncertainties(self._tracker.all_tracked_targets)
-                graphics.render_identities(
-                    self._tracker.all_tracked_targets,
-                    self._selected_target.instance_id if self._selected_target else None,
+
+                # Robot tracking
+                graphics.render_estimated_target_positions(
+                    self._robot_tracker.all_tracked_targets, is_robot=True
                 )
+                graphics.render_identities(
+                    self._robot_tracker.all_tracked_targets,
+                    selected_instance_id=(
+                        self._target_selector.robot_target.instance_id
+                        if self._target_selector.robot_target
+                        else None
+                    ),
+                    is_active_aim_target=(
+                        self._target_selector.target is self._target_selector.robot_target
+                    ),
+                    is_robot=True,
+                )
+
+                # Plate tracking
+                graphics.render_estimated_target_positions(
+                    self._plate_tracker.all_tracked_targets, is_robot=False
+                )
+                graphics.render_estimated_plate_velocities(self._plate_tracker.all_tracked_targets)
+                graphics.render_estimate_uncertainties(self._plate_tracker.all_tracked_targets)
+                graphics.render_identities(
+                    self._plate_tracker.all_tracked_targets,
+                    selected_instance_id=(
+                        self._target_selector.plate_target.instance_id
+                        if self._target_selector.plate_target
+                        else None
+                    ),
+                    is_active_aim_target=(
+                        self._target_selector.target is self._target_selector.plate_target
+                    ),
+                    is_robot=False,
+                )
+
                 # TODO: graphics.render_plate_selector_scores()
+
                 self._streaming_handler.on_receive_frame(graphics.debug_frame)
 
             # Send updated target data to MCB

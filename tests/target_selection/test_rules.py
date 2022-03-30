@@ -4,7 +4,11 @@ from pytest import approx
 
 from project_otto.frames import TurretFrame, WorldFrame
 from project_otto.spatial import Orientation, Position, Transform, Vector
-from project_otto.target_selection import TurretDistanceRule, TurretRotationDifferenceRule
+from project_otto.target_selection import (
+    IdentityRule,
+    TurretDistanceRule,
+    TurretRotationDifferenceRule,
+)
 from project_otto.target_tracker import TrackedTarget
 
 
@@ -167,3 +171,38 @@ def test__rotation_rule__target_at_robot_position_gets_zero_score():
 
     # Then
     assert target_0_distance_score == 0
+
+
+def test__identity_rule__none_always_gets_one_score():
+    # Given
+    target_0 = DummyTrackedTarget(Position[WorldFrame](5, 5, 5))
+    target_1 = DummyTrackedTarget(Position[WorldFrame](10, 5, 5))
+
+    # When
+    identity_rule = IdentityRule(None)
+
+    # Then
+    assert identity_rule.get_score(target_0) == 1 and identity_rule.get_score(target_1) == 1
+
+
+def test__identity_rule__different_robot_gets_score_one():
+    # Given
+    target_0 = DummyTrackedTarget(Position[WorldFrame](5, 5, 5))
+    target_1 = DummyTrackedTarget(Position[WorldFrame](10, 5, 5))
+
+    # When
+    identity_rule = IdentityRule(target_0)
+
+    # Then
+    assert identity_rule.get_score(target_1) == 1
+
+
+def test__identity_rule__same_robot_gets_zero_score():
+    # Given
+    target_0 = DummyTrackedTarget(Position[WorldFrame](5, 5, 5))
+
+    # When
+    identity_rule = IdentityRule(target_0)
+
+    # Then
+    assert identity_rule.get_score(target_0) == 0

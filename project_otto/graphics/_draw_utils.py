@@ -15,8 +15,10 @@ class COLORS(Enum):
 
     RED = (0, 0, 255)
     BLUE = (255, 0, 0)
+    CYAN = (255, 255, 0)
     GREEN = (0, 255, 0)
     ORANGE = (0, 165, 255)
+    MAGENTA = (128, 128, 255)
     BLACK = (0, 0, 0)
     WHITE = (255, 255, 255)
 
