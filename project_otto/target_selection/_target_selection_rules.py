@@ -112,3 +112,21 @@ class TurretDistanceRule(TargetSelectionRule):
             return None
 
         return (distance_from_turret / self._max_distance) * 100
+
+
+class IdentityRule(TargetSelectionRule):
+    """
+    Rule based on the identity of the target.
+    """
+
+    def __init__(self, target: Optional[TrackedTarget]):
+        self._target = target
+
+    def get_score(self, target: TrackedTarget) -> float:
+        """
+        Scores the given target.
+
+        Returns 0 if the given target is the stored target, and 1 if not. Compares with object
+        identity.
+        """
+        return float(self._target is not target)

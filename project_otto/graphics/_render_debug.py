@@ -66,35 +66,50 @@ class DebugRenderer:
             # TODO: draw colored corner points rather than black rectangles
             draw_rectangle(self._debug_frame, target.rectangle, COLORS.BLACK)
 
-    def render_estimated_plate_positions(self, estimations: List[AnyTrackedTarget]):
+    def render_estimated_target_positions(
+        self, estimations: List[AnyTrackedTarget], is_robot: bool
+    ):
         """
         Renders our estimates of where plates are on the frame.
 
         Args:
             estimations: The list of target estimates.
+            is_robot: True if rendering robot data, False otherwise
         """
         for estimate in estimations:
+            image_point = self.frame.position_to_point(
+                self.world_to_camera_transform.apply_to_position(estimate.latest_estimated_position)
+            )
+
             draw_point(
                 self._debug_frame,
-                self.frame.position_to_point(
-                    self.world_to_camera_transform.apply_to_position(
-                        estimate.latest_estimated_position
-                    )
-                ),
-                15,
-                COLORS.GREEN,
+                image_point,
+                20 if is_robot else 15,
+                COLORS.MAGENTA if is_robot else COLORS.GREEN,
             )
 
     def render_identities(
-        self, estimations: List[AnyTrackedTarget], selected_instance_id: Optional[int]
+        self,
+        estimations: List[AnyTrackedTarget],
+        selected_instance_id: Optional[int],
+        is_active_aim_target: bool,
+        is_robot: bool,
     ):
         """
         Renders instance IDs.
 
         Args:
             estimations: The list of target estimates.
+            selected_instance_id: ID of selected target
+            is_active_aim_target: True if this target is being aimed at
+            is_robot: True if given targets are robots, False otherwise
         """
         for estimate in estimations:
+            if estimate.instance_id == selected_instance_id:
+                color = COLORS.ORANGE if is_active_aim_target else COLORS.CYAN
+            else:
+                color = COLORS.WHITE
+
             draw_text(
                 self._debug_frame,
                 str(estimate.instance_id),
@@ -103,11 +118,9 @@ class DebugRenderer:
                         estimate.latest_estimated_position
                     )
                 ),
-                offset=(-30, -30),
-                font_scale=2,
-                color=COLORS.ORANGE
-                if estimate.instance_id == selected_instance_id
-                else COLORS.WHITE,
+                offset=(-10, -60) if is_robot else (-30, -30),
+                font_scale=3 if is_robot else 2,
+                color=color,
                 outline_color=COLORS.BLACK,
             )
 
