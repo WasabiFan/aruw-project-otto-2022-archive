@@ -1,5 +1,6 @@
 from typing import Dict, Generic, List, TypeVar
 
+from project_otto.spatial import Position
 from project_otto.target_tracker import TrackedTarget
 from project_otto.timestamps import JetsonTimestamp
 
@@ -62,14 +63,16 @@ class BeybladeIdentifier(Generic[InTrackedTarget]):
         for plate in plates:
             robot = min(
                 robots,
-                key=lambda x: plate.latest_estimated_position.distance_to(
-                    x.latest_estimated_position
+                key=lambda x: Position.distance(
+                    plate.latest_estimated_position, x.latest_estimated_position
                 ),
                 default=None,
             )
             if (
                 robot is not None
-                and robot.latest_estimated_position.distance_to(plate.latest_estimated_position)
+                and Position.distance(
+                    robot.latest_estimated_position, plate.latest_estimated_position
+                )
                 <= self._config.max_radius
             ):
                 relative_velocity = (

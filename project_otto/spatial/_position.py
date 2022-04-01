@@ -134,18 +134,3 @@ class Position(Generic[InFrame]):
 
         """
         return Position(self.x - vector.x, self.y - vector.y, self.z - vector.z)
-
-    def distance_to(self, other: "Position[InFrame]") -> float:
-        """
-        Returns the Euclidean distance between two Positions.
-
-        Args:
-            other: the Position to measure distance to.
-
-        Returns:
-            Resulting d.
-
-        """
-        return math.sqrt(
-            (self.x - other.x) ** 2 + (self.y - other.y) ** 2 + (self.z - other.z) ** 2
-        )
