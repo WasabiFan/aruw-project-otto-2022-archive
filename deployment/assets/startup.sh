@@ -10,10 +10,17 @@ echo "PROJECT OTTO ROOT STARTUP SCRIPT BEGINNING =========="
 # https://stackoverflow.com/questions/33325301/killing-a-bash-script-does-not-kill-child-processes
 trap 'kill $(jobs -p)' EXIT
 
-nvpmodel -m 0
-jetson_clocks --fan
+set_max_perf() {
+    # Small sleep to ensure that setting power modes takes effect. Doing so immediately on boot sometimes doesn't "stick".
+    sleep 5
 
-echo "nvpmodel and jetson_clocks complete"
+    nvpmodel -m 0
+    jetson_clocks --fan
+
+    echo "nvpmodel and jetson_clocks complete"
+}
+
+set_max_perf &
 
 runuser -l aruw -c '
     set -e
