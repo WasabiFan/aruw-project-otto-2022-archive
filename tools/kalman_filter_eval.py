@@ -54,7 +54,7 @@ class EvalKalmanTrackedTarget(OpenCVKalmanTrackedTarget):
         Update step with extra step accumulating residual.
         """
         prediction = self.extrapolate_position(timestamp)
-        self._sum += (position.distance_to(prediction)) ** 2
+        self._sum += (Position.distance(position, prediction)) ** 2
         self._num += 1
 
         super().update_from_new_position_measurement(position, timestamp)

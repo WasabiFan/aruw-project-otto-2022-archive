@@ -64,7 +64,9 @@ def nearest_target_selector(
     position: Position[WorldFrame], targets: Sequence[FakeTrackedTarget]
 ) -> Optional[FakeTrackedTarget]:
     return min(
-        targets, default=None, key=lambda x: position.distance_to(x.latest_estimated_position)
+        targets,
+        default=None,
+        key=lambda x: Position.distance(position, x.latest_estimated_position),
     )
 
 

@@ -64,7 +64,7 @@ class TargetTracker(Generic[InTrackedTarget]):
             nearest_measurement: Optional[DetectedTargetPosition[WorldFrame]] = None
             nearest_distance = self._config.max_distance
             for measured_target in measured_targets_list:
-                distance = extrapolated_position.distance_to(measured_target.position)
+                distance = Position.distance(extrapolated_position, measured_target.position)
                 if distance < nearest_distance:
                     nearest_measurement = measured_target
                     nearest_distance = distance

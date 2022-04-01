@@ -57,7 +57,7 @@ class TurretRotationDifferenceRule(TargetSelectionRule):
         """
         transform = self._turret_transform_provider.world_frame_to_turret_frame_transform
         turret_relative_position = transform.apply_to_position(target.latest_estimated_position)
-        distance_from_turret = turret_relative_position.distance_to(Position(0, 0, 0))
+        distance_from_turret = Position.distance(turret_relative_position, Position(0, 0, 0))
         distance_along_forward_direction = turret_relative_position.x
 
         if distance_from_turret == 0:
@@ -104,8 +104,8 @@ class TurretDistanceRule(TargetSelectionRule):
         """
         transform = self._turret_transform_provider.world_frame_to_turret_frame_transform
         turret_relative_position = transform.apply_to_position(target.latest_estimated_position)
-        distance_from_turret = turret_relative_position.distance_to(
-            Position[TurretFrame].of_origin()
+        distance_from_turret = Position.distance(
+            turret_relative_position, Position[TurretFrame].of_origin()
         )
 
         if distance_from_turret > self._max_distance:
