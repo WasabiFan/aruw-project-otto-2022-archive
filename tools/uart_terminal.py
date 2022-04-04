@@ -15,6 +15,7 @@ from project_otto.uart import (
     Serial,
     SerializableMessage,
     Transceiver,
+    TransceiverConfiguration,
 )
 
 DEFAULT_SERIAL_PORT_NAME = "/dev/ttyTHS0"
@@ -87,8 +88,10 @@ def main():
         GenericMessageHandler(cls) for cls in all_readable_message_types
     ]
 
+    config = TransceiverConfiguration(100)
+
     transceiver = Transceiver(
-        message_handlers, serial_port, lambda: JetsonTimestamp.get_current_time()
+        config, message_handlers, serial_port, lambda: JetsonTimestamp.get_current_time()
     )
 
     def _receive_thread():

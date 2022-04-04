@@ -11,6 +11,7 @@ from project_otto.uart import (
     RxHandler,
     SerializableMessage,
     Transceiver,
+    TransceiverConfiguration,
 )
 
 
@@ -177,9 +178,10 @@ class CrashingH1(RxHandler[CrashingM1R, FakeTimestamp]):
 
 def test__send__correct_msg():
     # Given
+    config = TransceiverConfiguration(100)
     msg = M1S()
     serial = FakeSerial()
-    uart = Transceiver([], serial, lambda: FakeTimestamp(123))
+    uart = Transceiver(config, [], serial, lambda: FakeTimestamp(123))
     expected_bytes = bytes.fromhex("A501000068010000CA2F")
 
     # When
@@ -215,9 +217,10 @@ def test__send__correct_msg():
 )
 def test__parsing__blocking(message_data: str, expected_payloads: List[bytes]):
     # Given
+    config = TransceiverConfiguration(100)
     handler = H1()
     serial = FakeSerialBlocking()
-    uart = Transceiver([handler], serial, lambda: FakeTimestamp(123))
+    uart = Transceiver(config, [handler], serial, lambda: FakeTimestamp(123))
     received_bytes = bytes.fromhex(message_data)
     serial.fake_receive(received_bytes)
 
@@ -248,9 +251,10 @@ def test__parsing__blocking(message_data: str, expected_payloads: List[bytes]):
 )
 def test__parsing__nonblocking(message_data: str, expected_payloads: List[bytes]):
     # Given
+    config = TransceiverConfiguration(100)
     handler = H1()
     serial = FakeSerial()
-    uart = Transceiver([handler], serial, lambda: FakeTimestamp(123))
+    uart = Transceiver(config, [handler], serial, lambda: FakeTimestamp(123))
     received_bytes = bytes.fromhex(message_data)
     serial.fake_receive(received_bytes)
 
@@ -268,9 +272,10 @@ def test__parsing__nonblocking(message_data: str, expected_payloads: List[bytes]
 
 def test__timestamping__blocking():
     # Given
+    config = TransceiverConfiguration(100)
     handler = H1()
     serial = FakeSerialBlocking()
-    uart = Transceiver([handler], serial, lambda: FakeTimestamp(123))
+    uart = Transceiver(config, [handler], serial, lambda: FakeTimestamp(123))
     received_bytes = bytes.fromhex("A501000068010000CA2F")
     serial.fake_receive(received_bytes)
 
@@ -284,9 +289,10 @@ def test__timestamping__blocking():
 
 def test__timestamping__nonblocking():
     # Given
+    config = TransceiverConfiguration(100)
     handler = H1()
     serial = FakeSerial()
-    uart = Transceiver([handler], serial, lambda: FakeTimestamp(123))
+    uart = Transceiver(config, [handler], serial, lambda: FakeTimestamp(123))
     received_bytes = bytes.fromhex("A501000068010000CA2F")
     serial.fake_receive(received_bytes)
 
@@ -304,9 +310,10 @@ def test__timestamping__nonblocking():
 
 def test__process_in__partial_receive_nonblocking():
     # Given
+    config = TransceiverConfiguration(100)
     handler = H1()
     serial = FakeSerial()
-    uart = Transceiver([handler], serial, lambda: FakeTimestamp(123))
+    uart = Transceiver(config, [handler], serial, lambda: FakeTimestamp(123))
 
     # When
     received_bytes = bytes.fromhex("A501000068010000CA2F")
@@ -328,9 +335,10 @@ def test__process_in__partial_receive_nonblocking():
 
 def test__process_in__mismatched_crc8_thrown_out_blocking():
     # Given
+    config = TransceiverConfiguration(100)
     handler = H1()
     serial = FakeSerialBlocking()
-    uart = Transceiver([handler], serial, lambda: FakeTimestamp(123))
+    uart = Transceiver(config, [handler], serial, lambda: FakeTimestamp(123))
     received_bytes = bytes.fromhex("A5010000FF010000CA2F")
     serial.fake_receive(received_bytes)
 
@@ -344,9 +352,10 @@ def test__process_in__mismatched_crc8_thrown_out_blocking():
 
 def test__process_in__mismatched_crc8_thrown_out_nonblocking():
     # Given
+    config = TransceiverConfiguration(100)
     handler = H1()
     serial = FakeSerial()
-    uart = Transceiver([handler], serial, lambda: FakeTimestamp(123))
+    uart = Transceiver(config, [handler], serial, lambda: FakeTimestamp(123))
     received_bytes = bytes.fromhex("A5010000FF010000CA2F")
     serial.fake_receive(received_bytes)
 
@@ -359,9 +368,10 @@ def test__process_in__mismatched_crc8_thrown_out_nonblocking():
 
 def test__process_in__mismatched_crc16_thrown_out_blocking():
     # Given
+    config = TransceiverConfiguration(100)
     handler = H1()
     serial = FakeSerialBlocking()
-    uart = Transceiver([handler], serial, lambda: FakeTimestamp(123))
+    uart = Transceiver(config, [handler], serial, lambda: FakeTimestamp(123))
     received_bytes = bytes.fromhex("A501000068010000FFFF")
     serial.fake_receive(received_bytes)
 
@@ -375,9 +385,10 @@ def test__process_in__mismatched_crc16_thrown_out_blocking():
 
 def test__process_in__mismatched_crc16_thrown_out_nonblocking():
     # Given
+    config = TransceiverConfiguration(100)
     handler = H1()
     serial = FakeSerial()
-    uart = Transceiver([handler], serial, lambda: FakeTimestamp(123))
+    uart = Transceiver(config, [handler], serial, lambda: FakeTimestamp(123))
     received_bytes = bytes.fromhex("A501000068010000FFFF")
     serial.fake_receive(received_bytes)
 
@@ -409,9 +420,10 @@ def test__process_in__garbage_bytes_before_message_are_ignored_blocking(
     message_data: str, expected_payloads: List[bytes]
 ):
     # Given
+    config = TransceiverConfiguration(100)
     handler = H1()
     serial = FakeSerialBlocking()
-    uart = Transceiver([handler], serial, lambda: FakeTimestamp(123))
+    uart = Transceiver(config, [handler], serial, lambda: FakeTimestamp(123))
     received_bytes = bytes.fromhex(message_data)
     serial.fake_receive(received_bytes)
 
@@ -437,9 +449,10 @@ def test__process_in__garbage_bytes_before_message_are_ignored_nonblocking(
     message_data: str, expected_payloads: List[bytes]
 ):
     # Given
+    config = TransceiverConfiguration(100)
     handler = H1()
     serial = FakeSerial()
-    uart = Transceiver([handler], serial, lambda: FakeTimestamp(123))
+    uart = Transceiver(config, [handler], serial, lambda: FakeTimestamp(123))
     received_bytes = bytes.fromhex(message_data)
     serial.fake_receive(received_bytes)
 
@@ -465,10 +478,11 @@ def test__process_in__multiple_handlers():
             return FakeTimestamp(self._time)
 
     # Given
+    config = TransceiverConfiguration(100)
     handler1, handler2 = H1(), H2()
     handlers = [handler1, handler2]
     serial = FakeSerial()
-    uart = Transceiver(handlers, serial, IncrementingCounter().return_incrementing_counter)
+    uart = Transceiver(config, handlers, serial, IncrementingCounter().return_incrementing_counter)
     msg1_bytes = bytes.fromhex("A501000068010000CA2F")
     msg2_bytes = bytes.fromhex("A5010000680200FFD6CF")
     serial.fake_receive(msg1_bytes)
@@ -491,8 +505,9 @@ def test__process_in__multiple_handlers():
 
 def test__process_in__warns_if_cannot_find_matching_handler():
     # Given
+    config = TransceiverConfiguration(100)
     serial = FakeSerial()
-    uart = Transceiver([], serial, lambda: FakeTimestamp(123))
+    uart = Transceiver(config, [], serial, lambda: FakeTimestamp(123))
     msg_bytes = bytes.fromhex("A501000068010000CA2F")
     serial.fake_receive(msg_bytes)
 
@@ -511,10 +526,10 @@ def test__process_in__raises_error_and_wraps_it_correctly():
     """
 
     # Given handler that crashes and fake serial and uart
+    config = TransceiverConfiguration(100)
     handler1 = CrashingH1()
-
     serial = FakeSerial()
-    uart = Transceiver([handler1], serial, lambda: FakeTimestamp(123))
+    uart = Transceiver(config, [handler1], serial, lambda: FakeTimestamp(123))
     msg_bytes = bytes.fromhex("A501000068010000CA2F")
     serial.fake_receive(msg_bytes)
 
@@ -528,12 +543,13 @@ def test__process_in__raises_error_and_wraps_it_correctly():
 
 def test__init__raises_error_on_handler_type_collision():
     # Given
+    config = TransceiverConfiguration(100)
     handler1, handler2 = H1(), H1()
     serial = FakeSerial()
 
     # When
     with raises(ValueError) as exc_info:
-        _ = Transceiver([handler1, handler2], serial, lambda: FakeTimestamp(123))
+        _ = Transceiver(config, [handler1, handler2], serial, lambda: FakeTimestamp(123))
 
     # Then
     assert str(exc_info.value) == "Given handlers H1 and H1 share a msg type 1."

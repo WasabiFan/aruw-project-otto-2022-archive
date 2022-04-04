@@ -156,7 +156,10 @@ class MainApplication:
         logging.info("Opening MCB UART port...")
         self._mcb_comms_serial = Serial.from_config(self._config.mcb_comms)
         self._mcb_comms = Transceiver(
-            self._build_message_handlers(), self._mcb_comms_serial, JetsonTimestamp.get_current_time
+            self._config.mcb_comms,
+            self._build_message_handlers(),
+            self._mcb_comms_serial,
+            JetsonTimestamp.get_current_time,
         )
 
         logging.info("Initializing RealSense...")
