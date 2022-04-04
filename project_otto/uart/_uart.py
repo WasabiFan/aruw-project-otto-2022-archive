@@ -12,6 +12,7 @@ from ._message import SerializableMessage
 from ._message_receiver import HostMessageReceiver
 from ._message_transmitter import HostMessageTransmitter
 from ._serial import AbstractSerial
+from ._transceiver_config import TransceiverConfiguration
 
 # Consts
 HEADER_START = b"\xA5"
@@ -52,6 +53,7 @@ class Transceiver(Generic[TimestampType], HostMessageReceiver, HostMessageTransm
     Protocol: https://rm-static.djicdn.com/documents/19806/dadf3c8edffa31557376595027431039.pdf
 
     Args:
+        config: a TransceiverConfig specifying threshold of throwaway bytes
         msg_handlers: List of handler objects that the UART can call using their type attribute.
             Returns error if given list contains handlers which share a message type.
             CAUTION: Pyright type checking is essentially disabled for this parameter. Lists should
@@ -61,15 +63,24 @@ class Transceiver(Generic[TimestampType], HostMessageReceiver, HostMessageTransm
             _serial.Serial instance in implementation; _serial.AbstractSerial is for unit-testing.
     """
 
+    _config: TransceiverConfiguration
+
     last_header_receipt_timestamp: TimestampType
     get_current_time: Callable[[], TimestampType]
 
+    # Counts the number of bytes thrown away before finding next header
+    _bytes_thrown_away_since_last_message: int = 0
+    _bytes_thrown_away_since_last_log: int = 0
+
     def __init__(
         self,
+        config: TransceiverConfiguration,
         msg_handlers: Sequence[RxHandler[Any, TimestampType]],
         serial: AbstractSerial,
         get_current_time: Callable[[], TimestampType],
     ):
+
+        self._config = config
 
         # Register handlers into dictionary for easy lookup, make sure they don't collide
         self._handler_dict: Dict[int, RxHandler[Any, TimestampType]] = dict()
@@ -144,6 +155,30 @@ class Transceiver(Generic[TimestampType], HostMessageReceiver, HostMessageTransm
                 if self.serial.read() == HEADER_START:
                     self._state = States.READING_HEADER
                     self.last_header_receipt_timestamp = self._get_current_time()
+
+                    # Print out warning if bytes have been thrown away
+                    # when header is found
+                    if self._bytes_thrown_away_since_last_message > 0:
+                        discarded_bytes = self._bytes_thrown_away_since_last_message
+                        logging.warning(
+                            f"Incoming UART header found after scanning {discarded_bytes} bytes."
+                        )
+                        self._bytes_thrown_away_since_last_message = 0
+                else:
+                    self._bytes_thrown_away_since_last_message += 1
+                    self._bytes_thrown_away_since_last_log += 1
+
+                # Over some threshold of bytes have been thrown out
+                if (
+                    self._bytes_thrown_away_since_last_log
+                    > self._config.discarded_bytes_warning_threshold
+                ):
+                    discarded_bytes = self._bytes_thrown_away_since_last_log
+                    logging.warning(
+                        f"Threw out {discarded_bytes} bytes waiting for next UART header"
+                    )
+
+                    self._bytes_thrown_away_since_last_log = 0
 
             # Block-process frame header
             if self._state == States.READING_HEADER:

@@ -4,7 +4,7 @@ from project_otto.data_logging import LogDirectorySelectorConfig, VideoDumperCon
 from project_otto.target_detector import DetectorConfiguration, TargetPruneConfiguration
 from project_otto.target_tracker import TargetConfiguration, TrackerConfiguration
 from project_otto.time import TimestampedHistoryBufferConfiguration
-from project_otto.uart import SerialConfiguration
+from project_otto.uart import SerialConfiguration, TransceiverConfiguration
 from project_otto.webserver import ServerConfiguration
 
 
@@ -19,25 +19,42 @@ class CoreConfiguration:
 
 
 @dataclass
+class McbCommsConfiguration(TransceiverConfiguration, SerialConfiguration):
+    """
+    Options for MCB comms, covering the serial link and transceiver.
+
+    Merges both parent classes into one option.
+    """
+
+    pass
+
+
+@dataclass
 class ApplicationConfiguration:
     """
     Top-level configuration for the system. Contains other configs as children.
 
     Args:
+        logging: Global log output settings
+        video_dumper: Options to control the saving of video footage to disk
         mcb_comms: Configuration for a UART serial link communicating with the host processor (MCB)
+        core: miscellaneous options for the main app loop
+        server: Options for the networked debug server
         odometry_buffer:
             Configuration for the :class:`TimestampedHistoryBuffer` used to store odometry.
 
             Entries must exist in the buffer long enough for any frame captured by the RealSense
             around that point in time to have made it to the Jetson and begun processing.
-        tracker: configuration for the target tracker
         detector: configuration for the target detector
+        plate_filtering: Rules for eagerly eliminating low-quality detections
+        tracker: configuration for the target tracker
+        target_estimation: configuration for target motion estimation
     """
 
     # Meta
     logging: LogDirectorySelectorConfig
     video_dumper: VideoDumperConfiguration
-    mcb_comms: SerialConfiguration
+    mcb_comms: McbCommsConfiguration
     core: CoreConfiguration
     server: ServerConfiguration
 
