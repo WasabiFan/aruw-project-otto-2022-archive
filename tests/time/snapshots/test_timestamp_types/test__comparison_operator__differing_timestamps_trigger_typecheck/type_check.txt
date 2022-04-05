@@ -1,3 +1,3 @@
 snippet.py
-  snippet.py:13:8 - error: Operator ">" not supported for types "A" and "B"
+  snippet.py:19:8 - error: Operator ">" not supported for types "A" and "B"
     Operator ">" not supported for types "A" and "B" (reportGeneralTypeIssues)

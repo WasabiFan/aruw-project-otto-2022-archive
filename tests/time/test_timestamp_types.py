@@ -7,9 +7,12 @@ def test__assignment__matching_timestamps_are_type_compatible(
 ):
     typecheck_snapshot.assert_passing_typecheck(
         """
-        from project_otto.time import Timestamp
+        from project_otto.time import Timestamp, TimeDomain
 
-        class T(Timestamp["T"]):
+        class TD(TimeDomain):
+            pass
+
+        class T(Timestamp[TD]):
             pass
 
         def func(time: T) -> T:
@@ -24,12 +27,18 @@ def test__assignment__differing_timestamps_class_types_are_incompatible(
 ):
     typecheck_snapshot.assert_failing_typecheck(
         """
-        from project_otto.time import Timestamp
+        from project_otto.time import Timestamp, TimeDomain
 
-        class A(Timestamp["A"]):
+        class TDA(TimeDomain):
             pass
 
-        class B(Timestamp["B"]):
+        class TDB(TimeDomain):
+            pass
+
+        class A(Timestamp[TDA]):
+            pass
+
+        class B(Timestamp[TDB]):
             pass
 
         def func(time: A) -> B:
@@ -57,12 +66,18 @@ def test__arithmetic_operator__differing_timestamps_trigger_typecheck(
 ):
     typecheck_snapshot.assert_failing_typecheck(
         """
-        from project_otto.time import Duration, Timestamp
+        from project_otto.time import Duration, Timestamp, TimeDomain
 
-        class A(Timestamp["A"]):
+        class TDA(TimeDomain):
             pass
 
-        class B(Timestamp["B"]):
+        class TDB(TimeDomain):
+            pass
+
+        class A(Timestamp[TDA]):
+            pass
+
+        class B(Timestamp[TDB]):
             pass
 
         def func() -> Duration:
@@ -79,12 +94,18 @@ def test__comparison_operator__differing_timestamps_trigger_typecheck(
 ):
     typecheck_snapshot.assert_failing_typecheck(
         """
-        from project_otto.time import Timestamp
+        from project_otto.time import Timestamp, TimeDomain
 
-        class A(Timestamp["A"]):
+        class TDA(TimeDomain):
             pass
 
-        class B(Timestamp["B"]):
+        class TDB(TimeDomain):
+            pass
+
+        class A(Timestamp[TDA]):
+            pass
+
+        class B(Timestamp[TDB]):
             pass
 
         def func() -> bool:
@@ -93,5 +114,31 @@ def test__comparison_operator__differing_timestamps_trigger_typecheck(
             if a > b:
                 return True
             return False
+        """
+    )
+
+
+@ui_test
+def test__timestamp_plus_duration__returns_timestamp(
+    typecheck_snapshot: TypecheckSnapshotFixture,
+):
+    typecheck_snapshot.assert_passing_typecheck(
+        """
+        from project_otto.time import Timestamp, TimeDomain
+
+        class TDA(TimeDomain):
+            pass
+
+        class A(Timestamp[TDA]):
+            pass
+
+
+        def func() -> Timestamp[TDA]:
+            a = A(5)
+            b = A(4)
+            c = A(10)
+            d = a + (c-b)
+            reveal_type(d)
+            return d
         """
     )

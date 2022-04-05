@@ -15,14 +15,19 @@ def test__framesets_do_not_accept_invalid_timestamps(
         from project_otto.geometry import Point
         from project_otto.image import Frameset
         from project_otto.spatial import Position
-        from project_otto.time import Timestamp
+        from project_otto.time import Timestamp, TimeDomain
 
 
-        class T1(Timestamp["T1"]):
+        class TDA(TimeDomain):
             pass
 
+        class TDB(TimeDomain):
+            pass
 
-        class T2(Timestamp["T2"]):
+        class T1(Timestamp[TDA]):
+            pass
+
+        class T2(Timestamp[TDB]):
             pass
 
 

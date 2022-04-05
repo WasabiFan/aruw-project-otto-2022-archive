@@ -3,7 +3,7 @@ from typing import List
 import pytest
 from pytest import raises, warns
 
-from project_otto.time import Timestamp
+from project_otto.time import TimeDomain, Timestamp
 from project_otto.uart import (
     AbstractSerial,
     MessageParseUnhandledError,
@@ -78,7 +78,11 @@ class FakeSerialBlocking(AbstractSerial):
         self.buffer_in.extend(data)
 
 
-class FakeTimestamp(Timestamp["FakeTimestamp"]):
+class FakeTD(TimeDomain):
+    pass
+
+
+class FakeTimestamp(Timestamp[FakeTD]):
     pass
 
 

@@ -10,10 +10,11 @@ Example::
 
 import time
 
-from project_otto.time._timestamp import Timestamp
+from project_otto.time import Timestamp
+from project_otto.time_domains import JetsonTimeDomain, OdometryTimeDomain
 
 
-class JetsonTimestamp(Timestamp["JetsonTimestamp"]):
+class JetsonTimestamp(Timestamp[JetsonTimeDomain]):
     """
     A timestamp representing the Jetson's clock.
 
@@ -33,7 +34,7 @@ class JetsonTimestamp(Timestamp["JetsonTimestamp"]):
         return cls(int(microseconds_from_epoch))
 
 
-class OdometryTimestamp(Timestamp["OdometryTimestamp"]):
+class OdometryTimestamp(Timestamp[OdometryTimeDomain]):
     """
     A timestamp representing the MCB clock.
 

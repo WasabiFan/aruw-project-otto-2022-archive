@@ -1,3 +1,3 @@
 snippet.py
-  snippet.py:30:31 - error: Argument of type "T2" cannot be assigned to parameter "time" of type "T1" in function "__init__"
+  snippet.py:35:31 - error: Argument of type "T2" cannot be assigned to parameter "time" of type "T1" in function "__init__"
     "T2" is incompatible with "T1" (reportGeneralTypeIssues)

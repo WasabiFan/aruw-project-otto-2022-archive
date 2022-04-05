@@ -3,13 +3,18 @@ import os
 from pytest import approx, raises
 
 from project_otto.data_logging.statistics import PersistentStatisticsStore
+from project_otto.time import TimeDomain
 from project_otto.timestamps import Timestamp
 from tests._test_utils.sqlite import get_last_entries, get_last_entry
 
 TEST_DB_FILE_NAME = "test_db.db"
 
 
-class DummyTimestamp(Timestamp["DummyTimestamp"]):
+class DummyTD(TimeDomain):
+    pass
+
+
+class DummyTimestamp(Timestamp[DummyTD]):
     pass
 
 
