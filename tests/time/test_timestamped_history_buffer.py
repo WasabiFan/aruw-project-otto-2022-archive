@@ -2,11 +2,20 @@ from typing import Any
 
 import pytest
 
-from project_otto.time import BufferEntryTooOldError, Timestamp, TimestampedHistoryBuffer
+from project_otto.time import (
+    BufferEntryTooOldError,
+    TimeDomain,
+    Timestamp,
+    TimestampedHistoryBuffer,
+)
 
 
 # Classes for testing
-class T(Timestamp["T"]):
+class TD(TimeDomain):
+    pass
+
+
+class T(Timestamp[TD]):
     pass
 
 

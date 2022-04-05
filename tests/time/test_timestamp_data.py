@@ -1,12 +1,21 @@
-from project_otto.time import Duration, Timestamp
+from project_otto.time import Duration, TimeDomain, Timestamp
 
 
-# Timestamp types for testing
-class T1(Timestamp["T1"]):
+# Time Domains for testing
+class TestDomain1(TimeDomain):
     pass
 
 
-class T2(Timestamp["T2"]):
+class TestDomain2(TimeDomain):
+    pass
+
+
+# Timestamps for testing
+class T1(Timestamp[TestDomain1]):
+    pass
+
+
+class T2(Timestamp[TestDomain2]):
     pass
 
 

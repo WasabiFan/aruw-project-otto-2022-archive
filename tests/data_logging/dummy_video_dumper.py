@@ -8,7 +8,7 @@ from project_otto.data_logging import VideoDumper
 from project_otto.geometry import Point
 from project_otto.image import Frameset
 from project_otto.spatial import Frame, Position
-from project_otto.time import Timestamp
+from project_otto.time import TimeDomain, Timestamp
 
 
 # Frame types for testing
@@ -21,7 +21,11 @@ class DummyFrame(Frame):
 
 
 # Timestamp types for testing
-class DummyTimestamp(Timestamp["DummyTimestamp"]):
+class DummyTD(TimeDomain):
+    pass
+
+
+class DummyTimestamp(Timestamp[DummyTD]):
     """
     Dummy timestamp for dummy video dumper.
     """
@@ -30,7 +34,7 @@ class DummyTimestamp(Timestamp["DummyTimestamp"]):
 
 
 # Frameset implementations for testing
-class DummyFrameset(Frameset[DummyFrame, Timestamp[DummyTimestamp]], metaclass=abc.ABCMeta):
+class DummyFrameset(Frameset[DummyFrame, DummyTimestamp], metaclass=abc.ABCMeta):
     """
     Dummy frameset for dummy video dumper.
     """

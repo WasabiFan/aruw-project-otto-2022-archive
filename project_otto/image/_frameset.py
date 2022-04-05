@@ -7,10 +7,10 @@ import numpy.typing as npt
 
 from project_otto.geometry import Point, Rectangle
 from project_otto.spatial import Frame, Position
-from project_otto.time import Timestamp
+from project_otto.time import TimeDomain, Timestamp
 
 InFrame = TypeVar("InFrame", bound="Frame", covariant=True)
-TimeType = TypeVar("TimeType", bound="Timestamp[Any]")
+TimeType = TypeVar("TimeType", bound="Timestamp[TimeDomain]", covariant=True)
 
 NumpyDataType = TypeVar("NumpyDataType", np.uint8, np.uint16)
 

@@ -19,7 +19,7 @@ from project_otto.target_detector import (
     DetectorConfiguration,
     LightningTargetDetector,
 )
-from project_otto.time import Timestamp
+from project_otto.time import TimeDomain, Timestamp
 
 lightning_model_test = pytest.mark.lightning_model_test
 
@@ -32,7 +32,11 @@ class F2(Frame):
     pass
 
 
-class T(Timestamp["T"]):
+class TD(TimeDomain):
+    pass
+
+
+class T(Timestamp[TD]):
     pass
 
 

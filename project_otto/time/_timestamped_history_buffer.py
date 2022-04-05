@@ -4,9 +4,10 @@ from threading import Lock
 from typing import Any, Callable, Collection, Generic, Optional, OrderedDict, TypeVar
 
 from ._duration import Duration
+from ._time_domain import TimeDomain
 from ._timestamp import Timestamp
 
-Key = TypeVar("Key", bound="Timestamp[Any]")
+Key = TypeVar("Key", bound="Timestamp[TimeDomain]")
 Value = TypeVar("Value")
 
 

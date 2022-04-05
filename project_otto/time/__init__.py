@@ -14,6 +14,7 @@ Timestamps specific to Project Otto should *not* be included in this module; see
 """
 
 from ._duration import Duration
+from ._time_domain import TimeDomain
 from ._timestamp import Timestamp
 from ._timestamped_history_buffer import (
     BufferEntryTooOldError,
@@ -27,4 +28,5 @@ __all__ = [
     "TimestampedHistoryBuffer",
     "TimestampedHistoryBufferConfiguration",
     "BufferEntryTooOldError",
+    "TimeDomain",
 ]

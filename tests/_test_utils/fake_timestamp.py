@@ -1,9 +1,13 @@
-from project_otto.time import Duration
+from project_otto.time import Duration, TimeDomain
 from project_otto.timestamps import Timestamp
 from tests._test_utils.interval_timestamp_generator import IntervalTimestampGenerator
 
 
-class FakeTimestamp(Timestamp["FakeTimestamp"]):
+class FakeTD(TimeDomain):
+    pass
+
+
+class FakeTimestamp(Timestamp[FakeTD]):
     pass
 
 

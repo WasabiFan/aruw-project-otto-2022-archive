@@ -8,7 +8,7 @@ import pytest
 from project_otto.geometry import Point, Rectangle
 from project_otto.image import Frameset
 from project_otto.spatial import Frame, Position
-from project_otto.time import Timestamp
+from project_otto.time import TimeDomain, Timestamp
 
 
 # Frame types for testing
@@ -21,7 +21,11 @@ class F2(Frame):
 
 
 # Timestamp types for testing
-class T(Timestamp["T"]):
+class TD(TimeDomain):
+    pass
+
+
+class T(Timestamp[TD]):
     pass
 
 

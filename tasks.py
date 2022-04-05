@@ -44,7 +44,7 @@ def lightning_model_test():
 
 
 def update_snapshots():
-    _command(["pytest", "--snapshot-update"])
+    _command(["pytest", "-m", "not lightning_model_test", "--snapshot-update"])
 
 
 def lint():
