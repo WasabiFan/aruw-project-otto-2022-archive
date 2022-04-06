@@ -153,6 +153,9 @@ class MainApplication:
             logging.error("Failed to create logging dir, video dumper will not be enabled")
             self._video_dumper = None
 
+        logging.info("Initializing RealSense...")
+        self._frameset_source = RealsenseFramesetSource(self._realsense_config)
+
         logging.info("Opening MCB UART port...")
         self._mcb_comms_serial = Serial.from_config(self._config.mcb_comms)
         self._mcb_comms = Transceiver(
@@ -162,15 +165,12 @@ class MainApplication:
             JetsonTimestamp.get_current_time,
         )
 
-        logging.info("Initializing RealSense...")
-        self._frameset_source = RealsenseFramesetSource(self._realsense_config)
-
-        logging.info("Loading detector model...")
-        self._detector = LightningTargetDetector.from_weights_checkpoint(self._config.detector)
-
         logging.info("Starting comms thread...")
         self._uart_thread = Thread(name="mcb_uart_thread", target=self._mcb_comms.process_in)
         self._uart_thread.start()
+
+        logging.info("Loading detector model...")
+        self._detector = LightningTargetDetector.from_weights_checkpoint(self._config.detector)
 
         logging.info(f"Starting webserver on localhost:{self._config.server.port}...")
         self._streaming_handler = StreamingHandler(
