@@ -6,6 +6,8 @@ from typing import Any, List, Optional
 import pytest
 
 from project_otto.configuration.deserialization import (
+    PrimitiveConfigType,
+    TypedYAMLLoadCustomParseFailedError,
     TypedYAMLLoadInvalidTypeError,
     TypedYAMLLoadMissingError,
     load_yaml_from_file,
@@ -365,3 +367,111 @@ def test__load__union_with_generic_with_valid_config_succeeds(
     assert load_yaml_from_file(config_path, UnionGenericTestConfig) == UnionGenericTestConfig(
         [1, 5, 4]
     )
+
+
+class ClassWithDifferentPrivateName:
+    private_property_name: int
+
+    def __init__(self, public_property_name: int):
+        self.private_property_name = public_property_name
+
+
+def test__load__uses_constructor_param_names(
+    make_temporary_config_file: TemporaryConfigFile,
+):
+    config_path = make_temporary_config_file(
+        """
+        public_property_name: 7
+        """
+    )
+
+    assert (
+        load_yaml_from_file(config_path, ClassWithDifferentPrivateName).private_property_name == 7
+    )
+
+
+@dataclass
+class ClassWithCustomParser:
+    was_created_by_parser: bool
+    parsed_value: Any
+
+    @classmethod
+    def parse_from_config_primitive(cls, value: PrimitiveConfigType) -> "ClassWithCustomParser":
+        return ClassWithCustomParser(True, {"value": value})
+
+
+@dataclass
+class CustomParseGenericTestConfig:
+    with_an_int: ClassWithCustomParser
+    with_a_list: ClassWithCustomParser
+    with_a_float: ClassWithCustomParser
+    with_a_dict: ClassWithCustomParser
+
+
+def test__load__custom_parse_implementation_used(
+    make_temporary_config_file: TemporaryConfigFile,
+):
+    config_path = make_temporary_config_file(
+        """
+        with_an_int: 5
+        with_a_list: [ 1, 'foo', 5.5 ]
+        with_a_float: 6.66
+        with_a_dict:
+            foo: 1
+            bar: 88
+            baz: -44
+        """
+    )
+
+    assert load_yaml_from_file(
+        config_path, CustomParseGenericTestConfig
+    ) == CustomParseGenericTestConfig(
+        with_an_int=ClassWithCustomParser(True, {"value": 5}),
+        with_a_list=ClassWithCustomParser(True, {"value": [1, "foo", 5.5]}),
+        with_a_float=ClassWithCustomParser(True, {"value": 6.66}),
+        with_a_dict=ClassWithCustomParser(
+            True,
+            {
+                "value": {
+                    "foo": 1,
+                    "bar": 88,
+                    "baz": -44,
+                }
+            },
+        ),
+    )
+
+
+@dataclass
+class ClassWithCustomParserRaisingError:
+    @classmethod
+    def parse_from_config_primitive(
+        cls, value: PrimitiveConfigType
+    ) -> "ClassWithCustomParserRaisingError":
+        raise ValueError("foo")
+
+
+@dataclass
+class SinglePropertyRaisingErrorConfig:
+    foo: ClassWithCustomParserRaisingError
+
+
+def test__load__custom_parse_error_raises_wrapped_exception(
+    make_temporary_config_file: TemporaryConfigFile,
+):
+    config_path = make_temporary_config_file(
+        """
+        foo: 5
+        """
+    )
+
+    with pytest.raises(
+        TypedYAMLLoadCustomParseFailedError,
+        match=(
+            "Custom parser '<class 'test_loader.ClassWithCustomParserRaisingError'> invoked for key"
+            + " 'foo' failed"
+        ),
+    ) as exception:
+        _ = load_yaml_from_file(config_path, SinglePropertyRaisingErrorConfig)
+
+    assert isinstance(exception.value.__cause__, ValueError)

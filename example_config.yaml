@@ -6,6 +6,16 @@ video_dumper:
   num_frames_per_video_chunk: 1800
   frame_rate: 60
 
+identity:
+  # Mk 3 Standard firing system
+  odom_reference_to_camera_transform:
+    translation: [ 0.1209, 0.0325, 0.0473 ]
+    rotation: [ 0., 0., 0. ]
+
+  odom_reference_to_turret_origin_transform:
+    translation: [ 0., 0., 0.]
+    rotation: [ 0., 0., 0. ]
+
 # Serial/UART link between this host and the Jetson
 mcb_comms:
   # Port name or path corresponding to the serial port to use
