@@ -56,9 +56,13 @@ def status_service():
     exec(f"sudo systemctl status {SERVICE_NAME}")
 
 
+def print_usage():
+    print(f"Usage: {sys.argv[0]} [enable|disable|start|stop|status]")
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        print(f"Usage: {sys.argv[0]} [enable|disable|start|stop|status]")
+        print_usage()
         sys.exit(1)
 
     _, action = sys.argv
@@ -75,3 +79,6 @@ if __name__ == "__main__":
         stop_service()
     elif action == "status":
         status_service()
+    else:
+        print_usage()
+        sys.exit(1)
