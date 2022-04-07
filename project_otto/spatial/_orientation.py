@@ -5,6 +5,9 @@ import transforms3d  # type: ignore
 from numpy import isnan, sum
 from numpy.typing import NDArray
 
+from project_otto.configuration.deserialization import PrimitiveConfigType
+from project_otto.configuration.deserialization.utilities import assert_is_list
+
 from ._frame import Frame
 
 # Ideally, we'd more strongly type NumPy arrays. However, there isn't a clear way to do this
@@ -193,3 +196,21 @@ class Orientation(Generic[InFrame]):
                 + "undefined orientation"
             )
         return Orientation(quat_array[0], quat_array[1], quat_array[2], quat_array[3])
+
+    @classmethod
+    def parse_from_config_primitive(cls, value: PrimitiveConfigType) -> "Orientation[InFrame]":
+        """
+        Returns an Orientation interpretation of the given human-readable value.
+
+        Expects a three-length list of euler angles, in radians.
+
+        Raises:
+            ValueError: if the value is illegal
+        """
+        values_list = assert_is_list(value, float)
+
+        if len(values_list) != 3:
+            raise ValueError(f"Orientation must be a three-element list, got {values_list}")
+
+        roll, pitch, yaw = values_list
+        return Orientation.from_euler_angles(roll, pitch, yaw)

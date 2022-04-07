@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 
 from project_otto.data_logging import LogDirectorySelectorConfig, VideoDumperConfiguration
+from project_otto.frames import ColorCameraFrame, OdometryReferencePointFrame, TurretFrame
+from project_otto.spatial import Transform
 from project_otto.target_detector import DetectorConfiguration, TargetPruneConfiguration
 from project_otto.target_tracker import TargetConfiguration, TrackerConfiguration
 from project_otto.time import TimestampedHistoryBufferConfiguration
@@ -29,6 +31,15 @@ class McbCommsConfiguration(TransceiverConfiguration, SerialConfiguration):
     pass
 
 
+class RobotIdentityConfiguration:
+    """
+    Options specifying which robot we are and how it is mechanically structured.
+    """
+
+    odom_reference_to_camera_transform: Transform[OdometryReferencePointFrame, ColorCameraFrame]
+    odom_reference_to_turret_origin_transform: Transform[OdometryReferencePointFrame, TurretFrame]
+
+
 @dataclass
 class ApplicationConfiguration:
     """
@@ -55,6 +66,7 @@ class ApplicationConfiguration:
     logging: LogDirectorySelectorConfig
     video_dumper: VideoDumperConfiguration
     mcb_comms: McbCommsConfiguration
+    identity: RobotIdentityConfiguration
     core: CoreConfiguration
     server: ServerConfiguration
 

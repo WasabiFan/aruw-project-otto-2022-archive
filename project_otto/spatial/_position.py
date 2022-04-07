@@ -2,6 +2,9 @@ import math
 from dataclasses import InitVar, dataclass
 from typing import Any, Collection, Generic, Tuple, Type, TypeVar
 
+from project_otto.configuration.deserialization import PrimitiveConfigType
+from project_otto.configuration.deserialization.utilities import assert_is_list
+
 from ._frame import Frame
 from ._vector import Vector
 
@@ -134,3 +137,16 @@ class Position(Generic[InFrame]):
 
         """
         return Position(self.x - vector.x, self.y - vector.y, self.z - vector.z)
+
+    @classmethod
+    def parse_from_config_primitive(cls, value: PrimitiveConfigType) -> "Position[InFrame]":
+        """
+        Returns a Position interpretation of the given human-readable value.
+
+        Expects a three-length list of coordinates.
+
+        Raises:
+            ValueError: if the value is illegal
+        """
+        values_list = assert_is_list(value, float)
+        return Position.from_values(values_list)

@@ -2,19 +2,14 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Type, TypeVar, Union
 from typing import _GenericAlias as TypingGeneric  # type: ignore
 from typing import _SpecialForm as TypingSpecial  # type: ignore
-from typing import get_args, get_origin, get_type_hints
+from typing import cast, get_args, get_origin, get_type_hints
 
 import numpy as np
 import numpy.typing as npt
 import yaml
 
-_PRIMITIVE_TYPES = (int, float, bool, str)
-_SPECIAL_TYPES = (npt.NDArray[np.float64],)
-
-
-def _is_primitive_type(type_class: Any):
-    return type_class in _PRIMITIVE_TYPES
-
+from ._custom_parse import CustomParseFromConfigPrimitive
+from ._type_categories import is_primitive_type, is_special_type
 
 Construct = TypeVar("Construct")
 
@@ -47,6 +42,7 @@ def load_yaml_from_str(yaml_str: str, construct: Type[Construct]) -> Construct:
     Raises:
         TypedYAMLLoadMissingError if a key expected in the config is missing in the file
         TypedYAMLLoadInvalidTypeError if a value in the file does not match the expected type
+        TypedYAMLLoadCustomParseFailedError if a custom deserializer fails
         ValueError if the file is not valid YAML
     """
     yaml_parsed = yaml.full_load(yaml_str)
@@ -74,6 +70,7 @@ def load_yaml_from_file(file_path: str, construct: Type[Construct]) -> Construct
     Raises:
         TypedYAMLLoadMissingError if a key expected in the config is missing in the file
         TypedYAMLLoadInvalidTypeError if a value in the file does not match the expected type
+        TypedYAMLLoadCustomParseFailedError if a custom deserializer fails
         ValueError if the file is not valid YAML
     """
     with open(file_path, "r") as the_file:
@@ -82,6 +79,19 @@ def load_yaml_from_file(file_path: str, construct: Type[Construct]) -> Construct
             raise ValueError("Parsing YAML failed")
         result = load_from_dict(the_file, construct)
     return result
+
+
+def _get_parameters(type: Type[Any]) -> Dict[str, Any]:
+    signature = get_type_hints(type.__init__)
+    _ = signature.pop("return", None)
+
+    return signature
+
+
+def _strip_generics(type: Type[Any]) -> Type[Any]:
+    if isinstance(type, TypingGeneric):
+        return cast(Type[Any], get_origin(type))
+    return type
 
 
 def load_from_dict(values: Dict[str, Any], construct: Type[Construct]) -> Construct:
@@ -107,15 +117,17 @@ def load_from_dict(values: Dict[str, Any], construct: Type[Construct]) -> Constr
     Raises:
         TypedYAMLLoadMissingError if a key expected in the config is missing in the file
         TypedYAMLLoadInvalidTypeError if a value in the file does not match the expected type
+        TypedYAMLLoadCustomParseFailedError if a custom deserializer fails
         NotImplementedError if attempts to build a structure that is not supported
     """
     result_params: Dict[str, Any] = {}
-    types = get_type_hints(construct)
+    base_constructor = _strip_generics(construct)
+    types: Dict[str, type] = _get_parameters(base_constructor)
     for key, type_val in types.items():
         if key not in values or values[key] is None:
             is_basic_type = (
-                _is_primitive_type(type_val)
-                or type_val in _SPECIAL_TYPES
+                is_primitive_type(type_val)
+                or is_special_type(type_val)
                 or isinstance(type_val, (TypingGeneric, TypingSpecial))
             )
             is_allowed_to_be_missing = (  # is a Union[T, None] or Optional[T]
@@ -123,15 +135,15 @@ def load_from_dict(values: Dict[str, Any], construct: Type[Construct]) -> Constr
                 and get_origin(type_val) is Union
                 and type(None) in get_args(type_val)
             )
-            if hasattr(construct, key):
-                result_params[key] = getattr(construct, key)
+            if hasattr(base_constructor, key):
+                result_params[key] = getattr(base_constructor, key)
             elif is_allowed_to_be_missing:
                 result_params[key] = None
             elif not is_basic_type:
                 result_params[key] = load_from_dict({}, construct=type_val)
             else:
                 raise TypedYAMLLoadMissingError(key)
-        elif _is_primitive_type(type_val):
+        elif is_primitive_type(type_val):
             value = values[key]
             if isinstance(value, type_val):
                 result_params[key] = value
@@ -143,18 +155,29 @@ def load_from_dict(values: Dict[str, Any], construct: Type[Construct]) -> Constr
                 result_params[key] = value.astype("float64")
             else:
                 raise TypedYAMLLoadInvalidTypeError(key, type_val, type(value))
-        elif isinstance(type_val, TypingGeneric):
-            value = values[key]
-            result_params[key] = _unpack_generic(type_val, key, value)
-        elif isinstance(type_val, TypingSpecial):
-            if type_val is Any:
-                result_params[key] = values[key]
-            else:
-                raise NotImplementedError(f"Handling type {type_val} is currently undefined")
+        elif type_val.__module__ == "typing":
+            if isinstance(type_val, TypingGeneric):
+                value = values[key]
+                result_params[key] = _unpack_generic(type_val, key, value)
+                continue
+            elif isinstance(type_val, TypingSpecial):
+                if type_val is Any:
+                    result_params[key] = values[key]
+                    continue
+            raise NotImplementedError(f"Handling type {type_val} is currently undefined")
         else:
-            value = values[key]
-            result_params[key] = load_from_dict(value, construct=type_val)
-    return construct(**result_params)
+            type_val_base = _strip_generics(type_val)
+            if issubclass(type_val_base, CustomParseFromConfigPrimitive):
+                value = values[key]
+                try:
+                    result_params[key] = type_val_base.parse_from_config_primitive(value)
+                except Exception as e:
+                    raise TypedYAMLLoadCustomParseFailedError(key, type_val_base) from e
+            else:
+                value = values[key]
+                result_params[key] = load_from_dict(value, construct=type_val)
+
+    return base_constructor(**result_params)
 
 
 def _unpack_generic(type_val: TypingGeneric, key: str, value: Any) -> Any:
@@ -192,7 +215,7 @@ def _typecheck_list(
 ) -> List[Construct]:
     checked_list: List[Any] = []
     for item in the_list:
-        if _is_primitive_type(expected_type):
+        if is_primitive_type(expected_type):
             if not isinstance(item, expected_type):
                 raise TypedYAMLLoadInvalidTypeError(key, expected_type, type(item))
         else:
@@ -215,3 +238,10 @@ class TypedYAMLLoadInvalidTypeError(Exception):
         super().__init__(
             f"Key '{key}' was supposed to be a {expected_type}, but instead was {actual_type}"
         )
+
+
+class TypedYAMLLoadCustomParseFailedError(Exception):
+    """Exception raised when a custom parser raises an arbitrary exception."""
+
+    def __init__(self, key: str, parser_type: type):
+        super().__init__(f"Custom parser '{parser_type} invoked for key '{key}' failed")

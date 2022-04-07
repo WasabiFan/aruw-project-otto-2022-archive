@@ -18,12 +18,7 @@ from project_otto.beyblade_identification import BeybladeIdentifier, BeybladeIde
 from project_otto.configuration import ApplicationConfiguration
 from project_otto.configuration.deserialization import load_yaml_from_file
 from project_otto.data_logging import DiskVideoDumper, LogDirectorySelector, configure_global_logger
-from project_otto.frames import (
-    ColorCameraFrame,
-    OdometryReferencePointFrame,
-    TurretFrame,
-    WorldFrame,
-)
+from project_otto.frames import OdometryReferencePointFrame, WorldFrame
 from project_otto.framesources import RealsenseConfig, RealsenseFramesetSource
 from project_otto.graphics import DebugRenderer
 from project_otto.handlers import (
@@ -38,7 +33,7 @@ from project_otto.messages import AutoAimTargetUpdateMessage
 from project_otto.odometry import OdometryState
 from project_otto.robomaster import TeamColor
 from project_otto.robot_tracking import RobotTracker, RobotTrackerConfig
-from project_otto.spatial import Orientation, Position, Transform, Vector
+from project_otto.spatial import Position, Transform, Vector
 from project_otto.target_detector import (
     CameraRelativeDetectedTargetSet,
     DetectedTargetPosition,
@@ -276,15 +271,8 @@ class MainApplication:
         world_to_odom_transform = Transform[WorldFrame, OdometryReferencePointFrame](
             odometry.position, odometry.orientation
         )
-        odom_to_camera_transform = Transform[OdometryReferencePointFrame, ColorCameraFrame](
-            Position(0.1209, 0.0325, 0.0473), Orientation(1, 0, 0, 0)
-        )
-        odom_to_turret_transform = Transform[OdometryReferencePointFrame, TurretFrame](
-            Position(0, 0, 0), Orientation(1, 0, 0, 0)
-        )
-
-        # TODO: parameterize constants from config file
-        # https://gitlab.com/aruw/vision/project-otto/-/issues/176
+        odom_to_camera_transform = self._config.identity.odom_reference_to_camera_transform
+        odom_to_turret_transform = self._config.identity.odom_reference_to_turret_origin_transform
 
         return ApplicationTransformProvider(
             world_frame_to_odometry_reference_point_frame_transform=world_to_odom_transform,
