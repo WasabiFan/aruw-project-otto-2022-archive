@@ -2,7 +2,7 @@ from typing import Any, List, Set
 
 import numpy as np
 
-from project_otto.configuration.deserialization import load_yaml_from_file
+from project_otto.config_deserialization import load_yaml_from_file
 from project_otto.frames import WorldFrame
 from project_otto.robomaster import TeamColor
 from project_otto.spatial import Position

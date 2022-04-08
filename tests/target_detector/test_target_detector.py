@@ -9,7 +9,7 @@ import torch
 from PIL import Image
 from pytest import raises
 
-from project_otto.configuration.deserialization import load_yaml_from_file
+from project_otto.config_deserialization import load_yaml_from_file
 from project_otto.geometry import Point, Rectangle
 from project_otto.image import Frameset
 from project_otto.robomaster import TeamColor

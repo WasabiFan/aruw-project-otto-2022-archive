@@ -1,7 +1,7 @@
-project_otto.configuration
-==========================
+project_otto.config_deserialization
+============================
 
-.. automodule:: project_otto.configuration
+.. automodule:: project_otto.config_deserialization
 
 Deserializing YAML
 ------------------
@@ -30,10 +30,8 @@ For example:
     #   name: foo
     # z: bar
 
-    from project_otto.configuration.deserialization import load_yaml_from_file
+    from project_otto.config_deserialization import load_yaml_from_file
 
     config: ApplicationConfig = load_yaml_from_file("config.yml", ApplicationConfig)
     assert config.x == 5
     assert config.y.name == "foo"
-
-.. automodule:: project_otto.configuration.deserialization

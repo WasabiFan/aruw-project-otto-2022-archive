@@ -1,6 +1,6 @@
 import pytest
 
-from project_otto.configuration.deserialization.utilities import assert_is_list
+from project_otto.config_deserialization.utilities import assert_is_list
 
 
 def test__assert_is_list__empty_list_passes_check():

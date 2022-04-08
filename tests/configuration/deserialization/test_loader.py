@@ -5,7 +5,7 @@ from typing import Any, List, Optional
 
 import pytest
 
-from project_otto.configuration.deserialization import (
+from project_otto.config_deserialization import (
     PrimitiveConfigType,
     TypedYAMLLoadCustomParseFailedError,
     TypedYAMLLoadInvalidTypeError,

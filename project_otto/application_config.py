@@ -1,3 +1,6 @@
+"""
+Configurations used in Project Otto.
+"""
 from dataclasses import dataclass
 
 from project_otto.data_logging import LogDirectorySelectorConfig, VideoDumperConfiguration
@@ -31,6 +34,7 @@ class McbCommsConfiguration(TransceiverConfiguration, SerialConfiguration):
     pass
 
 
+@dataclass
 class RobotIdentityConfiguration:
     """
     Options specifying which robot we are and how it is mechanically structured.

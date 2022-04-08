@@ -5,8 +5,8 @@ import transforms3d  # type: ignore
 from numpy import isnan, sum
 from numpy.typing import NDArray
 
-from project_otto.configuration.deserialization import PrimitiveConfigType
-from project_otto.configuration.deserialization.utilities import assert_is_list
+from project_otto.config_deserialization import PrimitiveConfigType
+from project_otto.config_deserialization.utilities import assert_is_list
 
 from ._frame import Frame
 
