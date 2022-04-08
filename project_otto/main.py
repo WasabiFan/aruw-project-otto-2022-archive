@@ -14,9 +14,9 @@ from typing import Any, Callable, Optional, Sequence, Set, Type
 
 import torch
 
+from project_otto.application_config import ApplicationConfiguration
 from project_otto.beyblade_identification import BeybladeIdentifier, BeybladeIdentifierConfig
-from project_otto.configuration import ApplicationConfiguration
-from project_otto.configuration.deserialization import load_yaml_from_file
+from project_otto.config_deserialization import load_yaml_from_file
 from project_otto.data_logging import DiskVideoDumper, LogDirectorySelector, configure_global_logger
 from project_otto.frames import OdometryReferencePointFrame, WorldFrame
 from project_otto.framesources import RealsenseConfig, RealsenseFramesetSource

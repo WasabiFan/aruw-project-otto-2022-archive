@@ -2,8 +2,8 @@ import math
 from dataclasses import InitVar, dataclass
 from typing import Any, Collection, Generic, Tuple, Type, TypeVar
 
-from project_otto.configuration.deserialization import PrimitiveConfigType
-from project_otto.configuration.deserialization.utilities import assert_is_list
+from project_otto.config_deserialization import PrimitiveConfigType
+from project_otto.config_deserialization.utilities import assert_is_list
 
 from ._frame import Frame
 from ._vector import Vector

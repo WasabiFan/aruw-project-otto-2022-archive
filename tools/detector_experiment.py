@@ -7,8 +7,8 @@ import time
 import cv2  # type: ignore
 import torch
 
-from project_otto.configuration import ApplicationConfiguration
-from project_otto.configuration.deserialization import load_yaml_from_file
+from project_otto.application_config import ApplicationConfiguration
+from project_otto.config_deserialization import load_yaml_from_file
 from project_otto.framesources import RealsenseConfig, RealsenseFramesetSource
 from project_otto.robomaster import TeamColor
 from project_otto.target_detector import LightningTargetDetector

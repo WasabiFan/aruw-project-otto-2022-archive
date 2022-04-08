@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from project_otto.configuration.deserialization import load_from_dict
+from project_otto.config_deserialization import load_from_dict
 from project_otto.spatial import Frame, Orientation, Position, Transform
 
 

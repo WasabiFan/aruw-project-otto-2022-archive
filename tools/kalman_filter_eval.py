@@ -6,8 +6,8 @@ import math
 
 import torch
 
-from project_otto.configuration import ApplicationConfiguration
-from project_otto.configuration.deserialization import load_yaml_from_file
+from project_otto.application_config import ApplicationConfiguration
+from project_otto.config_deserialization import load_yaml_from_file
 from project_otto.frames import (
     ColorCameraFrame,
     OdometryReferencePointFrame,

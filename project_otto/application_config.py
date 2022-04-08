@@ -1,3 +1,6 @@
+"""
+Configurations used in Project Otto.
+"""
 from dataclasses import dataclass
 
 from project_otto.data_logging import LogDirectorySelectorConfig, VideoDumperConfiguration
