@@ -34,6 +34,7 @@ class McbCommsConfiguration(TransceiverConfiguration, SerialConfiguration):
     pass
 
 
+@dataclass
 class RobotIdentityConfiguration:
     """
     Options specifying which robot we are and how it is mechanically structured.
