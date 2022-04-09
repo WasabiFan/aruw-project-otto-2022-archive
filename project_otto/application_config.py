@@ -8,7 +8,7 @@ from project_otto.frames import ColorCameraFrame, OdometryReferencePointFrame, T
 from project_otto.spatial import Transform
 from project_otto.target_detector import DetectorConfiguration, TargetPruneConfiguration
 from project_otto.target_tracker import TargetConfiguration, TrackerConfiguration
-from project_otto.time import TimestampedHistoryBufferConfiguration
+from project_otto.time import Duration, TimestampedHistoryBufferConfiguration
 from project_otto.uart import (
     PerseveringReceiverConfiguration,
     SerialConfiguration,
@@ -35,7 +35,7 @@ class CoreConfiguration:
     Configuration for the overall system and main loop, not specific to any one subsystem.
     """
 
-    fps_log_interval_secs: float = 20
+    fps_log_interval: Duration = Duration.from_seconds(20)
     fps_log_low_fps_threshold: float = 30
 
 

@@ -31,8 +31,8 @@ persevering_receiver:
 odometry_buffer:
   # Maximum number of entries total before the oldest are dropped
   max_entries: 1000
-  # Age in microseconds beyond which odometry should be thrown out
-  maximum_entry_age_micros: 1_000_000
+  # Age beyond which odometry should be thrown out
+  maximum_entry_age: 1s
 
 detector:
   # Model architecture name
@@ -73,7 +73,7 @@ tracker:
   # Maximum distance that a single target could move between updates
   max_distance: 0.2
   # Age in seconds beyond which known targets are forgotten
-  max_staleness_seconds: 0.05
+  max_staleness: 0.05s
 
 target_estimation:
   # Number of orthogonal variables
@@ -114,4 +114,4 @@ server:
   port: 8000
   stream_fps: 30
   jpeg_quality: 20
-  timeout: 0.33
+  timeout: 0.33s

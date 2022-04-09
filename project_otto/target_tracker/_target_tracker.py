@@ -78,7 +78,7 @@ class TargetTracker(Generic[InTrackedTarget]):
 
             elif (
                 measured_targets.jetson_timestamp - target.latest_observed_timestamp
-            ).duration_seconds <= self._config.max_staleness_seconds:
+            ) <= self._config.max_staleness:
                 target.update_from_extrapolation(measured_targets.jetson_timestamp)
                 new_targets.append(target)
 
