@@ -2,16 +2,22 @@
 
 ## Odometry Message (message ID 1)
 
-Odometry messages will contain information on the chassis position, the turret pitch, and the turret yaw, at a certain point in time as specified by the timestamp.
+Odometry messages will contain information on the chassis position and pitch/yaw/roll and the pitch/yaw of each turret at a certain point in time as specified by the timestamp.
 
+- Time:
+  Will be stored as a `MCB Timestamp` representing the time in microseconds at which this odometry information was recorded.
 - Chassis position:
   Will be stored as a `Position` class with a x, y, and z coordinate.
+- Chassis pitch/yaw/roll:
+  Stored as floats representing the orientation of the chassis (independently from the turrets)
+- Number of turrets:
+  Indicates the number of turret pitch/yaw pairs that are in the message.
+
+There can be an arbitrary number of pitch/yaw pairs:
 - Turret Pitch:
   Will be stored as a `float` representing the angle from the plane parallel to the ground.
 - Turret Yaw:
   Will be stored as a `float` between 0 and 360 representing the clockwise rotation angle from a pre-established origin.
-- Time:
-  Will be stored as a `MCB Timestamp` representing the time in microseconds at which this odometry information was recorded.
 
 ### Encoding
 
@@ -19,12 +25,22 @@ Odometry messages can be stored in byte format where offset is from the left and
 
 | Offset | Data                       | Size    | Datatype |
 | ------ | -------------------------- | ------- | -------- |
-| 0      | Position (x)               | 4 bytes | float    |
-| 4      | Position (y)               | 4 bytes | float    |
-| 8      | Position (z)               | 4 bytes | float    |
-| 12     | Turret Pitch               | 4 bytes | float    |
-| 16     | Turret Yaw                 | 4 bytes | float    |
-| 20     | Timestamp (time_microsecs) | 4 bytes | int      |
+| 0      | Timestamp (time_microsecs) | 4 bytes | int      |
+| 4      | Position (x)               | 4 bytes | float    |
+| 8      | Position (y)               | 4 bytes | float    |
+| 12     | Position (z)               | 4 bytes | float    |
+| 16     | Chassis Pitch              | 4 bytes | float    |
+| 20     | Chassis Yaw                | 4 bytes | float    |
+| 24     | Chassis Roll               | 4 bytes | float    |
+| 28     | Number of turrets          | 1 bytes | int      |
+| 29     | Turret 1 Time              | 4 bytes | int      |
+| 33     | Turret 1 Pitch             | 4 bytes | float    |
+| 37     | Turret 1 Yaw               | 4 bytes | float    |
+| 41     | Turret 2 Time              | 4 bytes | int      |
+| 45     | Turret 2 Pitch             | 4 bytes | float    |
+| 49     | Turret 2 Yaw               | 4 bytes | float    |
+| ...    | (continued turret pitch/yaw pairs) | | float    |
+
 
 ## Referee realtime data message (message ID 3)
 
@@ -70,7 +86,7 @@ MCB receives this data at 10Hz from referee, but MCB only sends a message to Jet
 | ------ | ---------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0      | Current robot ID | 1 byte | int<br>- 1 = Red Team hero robot<br>- 2 = Red Team engineer robot<br>- 3/4/5 = Red Team standard robot<br>- 6 = Red Team aerial robot<br>- 7 = Red Team sentry robot<br>- 8 = Red Team dart robot<br>- 9 = Red Team radar station<br>- 101 = Blue Team hero robot<br>- 102 = Blue Team engineer robot<br>- 103/104/105 = Blue Team standard robot<br>- 106 = Blue Team aerial robot<br>- 107 = Blue Team sentry robot<br>- 108 = Blue Team dart robot<br>- 109 = Blue Team radar station |
 
-# Select New Target Message (message ID 7)
+## Select New Target Message (message ID 7)
 
 Select new target messages represents a request from the MCB for a new target selection to be done. This message will come with a request id.
 
@@ -80,10 +96,10 @@ Select new target messages represents a request from the MCB for a new target se
 
 4-byte unsigned integer.
 
-# Reboot Message (message ID 8)
+## Reboot Message (message ID 8)
 
 Sent when the robot needs to be shutdown.
 
-# Shutdown Message (message ID 9)
+## Shutdown Message (message ID 9)
 
 Sent when the robot needs to reboot.

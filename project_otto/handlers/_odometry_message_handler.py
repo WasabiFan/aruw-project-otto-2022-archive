@@ -40,15 +40,18 @@ class OdometryMessageHandler(RxHandler[OdometryMessage, JetsonTimestamp]):
             timestamp: an :class:`JetsonTimestamp` that represents the time
             that this message was received.
         """
-        position = Position[WorldFrame](msg.x_pos, msg.y_pos, msg.z_pos)
-        orientation = Orientation[WorldFrame].from_euler_angles(
-            0, math.radians(msg.turret_pitch), math.radians(msg.turret_yaw)
-        )
-        odometry_timestamp = OdometryTimestamp(msg.time - ODOMETRY_MANUAL_TIME_OFFSET_USECS)
+        chassis_position = Position[WorldFrame](msg.x_pos, msg.y_pos, msg.z_pos)
 
-        odometry_state = OdometryState(position, orientation, odometry_timestamp)
+        turret = msg.turrets[0]
+        turret_orientation = Orientation[WorldFrame].from_euler_angles(
+            0, math.radians(turret[1]), math.radians(turret[2])
+        )
+        turret_timestamp = OdometryTimestamp(turret[0] - ODOMETRY_MANUAL_TIME_OFFSET_USECS)
+        turret_odometry_state = OdometryState(
+            chassis_position, turret_orientation, turret_timestamp
+        )
 
         try:
-            self._odometry_buffer.add(timestamp, odometry_state)
+            self._odometry_buffer.add(timestamp, turret_odometry_state)
         except BufferEntryTooOldError[JetsonTimestamp] as e:
             logging.warn(f"Failed to register new odometry data: {e}")
