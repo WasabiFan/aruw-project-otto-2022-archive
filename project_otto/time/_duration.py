@@ -1,7 +1,20 @@
 import math
+import re
 from dataclasses import dataclass
 
-MICROSECONDS_PER_SECOND = 1e6
+from project_otto.config_deserialization import PrimitiveConfigType
+
+MICROSECONDS_PER_MICROSECOND = 1
+MICROSECONDS_PER_MILLISECOND = 1_000
+MICROSECONDS_PER_SECOND = 1_000_000
+MICROSECONDS_PER_MINUTE = 60_000_000
+
+SUFFIX_TO_MICROSECOND_SCALE_FACTOR = {
+    "us": MICROSECONDS_PER_MICROSECOND,
+    "ms": MICROSECONDS_PER_MILLISECOND,
+    "s": MICROSECONDS_PER_SECOND,
+    "m": MICROSECONDS_PER_MINUTE,
+}
 
 
 @dataclass(frozen=True, eq=True)
@@ -43,6 +56,51 @@ class Duration:
         Returns a new Duration indicating this many seconds have elapsed.
         """
         return Duration(int(round(seconds * MICROSECONDS_PER_SECOND)))
+
+    @classmethod
+    def parse_from_config_primitive(cls, value: PrimitiveConfigType) -> "Duration":
+        """
+        Parses a Duration from the given string.
+
+        Durations should be formated as an integer or floating-point number followed by a unit
+        suffix. Valid suffixes are "us", "ms", "s", and "m".
+
+        Microsecond values cannot be fractional. Fractional components for all other units are
+        rounded down to the next microsecond.
+        """
+        if not isinstance(value, str):
+            raise ValueError(f"Duration requires string time spec with units. Got: {repr(value)}")
+
+        def _malformed():
+            return ValueError(
+                f'Malformed duration, must be number followed by unit suffix. Got: "{value}"'
+            )
+
+        structure_match = re.match(r"^([0-9_\.]*)\s*([a-zA-Z]+)$", value)
+        if structure_match is None:
+            raise _malformed()
+
+        number_string, suffix = structure_match.groups()
+
+        if suffix not in SUFFIX_TO_MICROSECOND_SCALE_FACTOR:
+            all_suffixes = list(SUFFIX_TO_MICROSECOND_SCALE_FACTOR.keys())
+            raise ValueError(f'Unknown duration suffix "{suffix}". Valid suffixes: {all_suffixes}')
+
+        suffix_scale_factor = SUFFIX_TO_MICROSECOND_SCALE_FACTOR[suffix]
+
+        try:
+            number = int(number_string)
+        except ValueError:
+            if suffix_scale_factor == MICROSECONDS_PER_MICROSECOND:
+                raise ValueError(f'Microsecond time specs must be whole integers. Got: "{value}"')
+
+            try:
+                number = float(number_string)
+            except ValueError:
+                raise _malformed()
+
+        total_microseconds = int(number * suffix_scale_factor)
+        return Duration(total_microseconds)
 
     def __add__(self, other: "Duration") -> "Duration":
         """
