@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import List, Optional, Tuple
 
 from numpy.testing import assert_array_almost_equal
 
@@ -16,14 +16,30 @@ ODOMETRY_MANUAL_TIME_OFFSET_USECS = 9_000
 
 def test__create_state_and_load_into_buffer():
     # Given
+    t1_time: int = 67345
+    t1_pitch: float = 90  # t1 pitch and yaw are important for the expected orientation assertion
+    t1_yaw: float = 90
+    t2_time: int = 67344
+    t2_pitch: float = 987.6
+    t2_yaw: float = 543.2
+
+    time: int = 67346
     pos_x: float = 234.329
     pos_y: float = 13214.345
     pos_z: float = 538.2134
-    t_pitch: float = 90  # degrees
-    t_yaw: float = 90  # degrees
-    time: int = 67345
-    time_minus_fudge_factor = time - ODOMETRY_MANUAL_TIME_OFFSET_USECS
-    odometry_message: OdometryMessage = OdometryMessage(pos_x, pos_y, pos_z, t_pitch, t_yaw, time)
+    pitch: float = 69.42
+    yaw: float = 69.42
+    roll: float = 69.42
+    turrets_list: List[Tuple[int, float, float]] = [
+        (t1_time, t1_pitch, t1_yaw),
+        (t2_time, t2_pitch, t2_yaw),
+    ]
+
+    odometry_message: OdometryMessage = OdometryMessage(
+        time, pos_x, pos_y, pos_z, pitch, yaw, roll, turrets_list
+    )
+
+    t1_time_minus_fudge_factor = t1_time - ODOMETRY_MANUAL_TIME_OFFSET_USECS
 
     timestamp_value: int = 99999
     timestamp: JetsonTimestamp = JetsonTimestamp(timestamp_value)
@@ -46,4 +62,4 @@ def test__create_state_and_load_into_buffer():
 
     assert_array_almost_equal(result.orientation.as_tuple(), expected_orientation)
     assert result.position == Position(pos_x, pos_y, pos_z, WorldFrame)
-    assert result.timestamp == OdometryTimestamp(time_minus_fudge_factor)
+    assert result.timestamp == OdometryTimestamp(t1_time_minus_fudge_factor)
