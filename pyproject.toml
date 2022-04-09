@@ -176,6 +176,7 @@ markers = [
     "lightning_model_test: tests checking code whose functionality depends on running a PyTorch model",
 ]
 norecursedirs = "aruw-lightning-models"
+testpaths = "tests"
 
 [build-system]
 requires = ["poetry-core>=1.0.0"]
