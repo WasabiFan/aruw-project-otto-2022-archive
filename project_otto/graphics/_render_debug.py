@@ -7,7 +7,7 @@ import numpy.typing as npt
 from project_otto.frames import ColorCameraFrame, WorldFrame
 from project_otto.image import Frameset
 from project_otto.robomaster import TeamColor
-from project_otto.spatial import Transform, Vector
+from project_otto.spatial import Transform
 from project_otto.target_detector import DetectedTargetRegion
 from project_otto.target_tracker import OpenCVKalmanTrackedTarget, TrackedTarget
 
@@ -174,23 +174,20 @@ class DebugRenderer:
         """
         for estimate in estimations:
             vector = estimate.latest_estimated_velocity
-            new_x = estimate.latest_estimated_position + Vector[WorldFrame](vector.x, 0, 0)
-            new_y = estimate.latest_estimated_position + Vector[WorldFrame](0, vector.y, 0)
-            new_z = estimate.latest_estimated_position + Vector[WorldFrame](0, 0, vector.z)
-            for pos in (new_x, new_y, new_z):
-                draw_line(
-                    self._debug_frame,
-                    self.frame.position_to_point(
-                        self.world_to_camera_transform.apply_to_position(
-                            estimate.latest_estimated_position
-                        )
-                    ),
-                    self.frame.position_to_point(
-                        self.world_to_camera_transform.apply_to_position(pos)
-                    ),
-                    COLORS.GREEN,
-                    arrowhead=True,
-                )
+            new_position = estimate.latest_estimated_position + vector
+            draw_line(
+                self._debug_frame,
+                self.frame.position_to_point(
+                    self.world_to_camera_transform.apply_to_position(
+                        estimate.latest_estimated_position
+                    )
+                ),
+                self.frame.position_to_point(
+                    self.world_to_camera_transform.apply_to_position(new_position)
+                ),
+                COLORS.GREEN,
+                arrowhead=True,
+            )
 
     def render_plate_selector_scores(self, scores: List[Tuple[AnyTrackedTarget, Optional[float]]]):
         """
