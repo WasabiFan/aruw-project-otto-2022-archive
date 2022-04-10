@@ -2,12 +2,15 @@
 FrameSource definitions specific to Project Otto.
 """
 import abc
+import logging
+import time
 from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
 import numpy.typing as npt
 import pyrealsense2 as rs  # type: ignore
+import usb  # type: ignore
 
 from project_otto.frames import ColorCameraFrame
 from project_otto.framesets import RealsenseFrameset
@@ -50,6 +53,32 @@ class RealsenseConfig:
     depth_width: int = 640
     depth_height: int = 360
     depth_fps: int = 60
+
+
+def reset_usb_connection(vendor_id: int, product_id: int):
+    """
+    Resets the usb connection with the associated IDs.
+
+    """
+    devices = usb.core.find(idVendor=vendor_id, idProduct=product_id, find_all=True)  # type: ignore
+    try:
+        for dev in devices:  # type: ignore
+            dev.reset()
+        time.sleep(1)
+    except BaseException as e:
+        logging.error("Failed to reset RealSense USB connection.", exc_info=e)
+
+
+def hardware_reset():
+    """
+    Hardware resets all connected RealSense devices.
+
+    """
+    ctx: Any = rs.context()
+    devices: Any = ctx.query_devices()
+    for dev in devices:
+        dev.hardware_reset()
+    time.sleep(1)  # superstition
 
 
 @dataclass

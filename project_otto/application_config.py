@@ -14,6 +14,18 @@ from project_otto.webserver import ServerConfiguration
 
 
 @dataclass
+class RealSenseResetConfiguration:
+    """
+    Options specifying what devices to remove, and what approaches to apply.
+    """
+
+    reset_usb: bool = True
+    reset_hardware: bool = True
+    vendor_id: int = 0x8086
+    product_id: int = 0x0B07
+
+
+@dataclass
 class CoreConfiguration:
     """
     Configuration for the overall system and main loop, not specific to any one subsystem.
@@ -75,6 +87,7 @@ class ApplicationConfiguration:
     server: ServerConfiguration
 
     # "frontend"
+    realsense_reset: RealSenseResetConfiguration
     odometry_buffer: TimestampedHistoryBufferConfiguration
     detector: DetectorConfiguration
     plate_filtering: TargetPruneConfiguration
