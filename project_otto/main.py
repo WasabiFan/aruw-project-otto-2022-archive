@@ -19,7 +19,12 @@ from project_otto.beyblade_identification import BeybladeIdentifier, BeybladeIde
 from project_otto.config_deserialization import load_yaml_from_file
 from project_otto.data_logging import DiskVideoDumper, LogDirectorySelector, configure_global_logger
 from project_otto.frames import OdometryReferencePointFrame, WorldFrame
-from project_otto.framesources import RealsenseConfig, RealsenseFramesetSource
+from project_otto.framesources import (
+    RealsenseConfig,
+    RealsenseFramesetSource,
+    hardware_reset,
+    reset_usb_connection,
+)
 from project_otto.graphics import DebugRenderer
 from project_otto.handlers import (
     OdometryMessageHandler,
@@ -149,6 +154,12 @@ class MainApplication:
             self._video_dumper = None
 
         logging.info("Initializing RealSense...")
+        if self._config.realsense_reset.reset_usb:
+            reset_usb_connection(
+                self._config.realsense_reset.vendor_id, self._config.realsense_reset.product_id
+            )
+        if self._config.realsense_reset.reset_hardware:
+            hardware_reset()
         self._frameset_source = RealsenseFramesetSource(self._realsense_config)
 
         logging.info("Opening MCB UART port...")
