@@ -4,6 +4,14 @@ from dataclasses import dataclass
 import serial  # type: ignore
 
 
+@dataclass
+class SerialConfiguration:
+    """Configuration for the uart module."""
+
+    port_name: str
+    baud_rate: int
+
+
 class SerialPortOpenException(RuntimeError):
     """
     Exception thrown when the user opens a serial port which returns an error upon connection.
@@ -52,14 +60,6 @@ class AbstractSerial(ABC):
         Closes port.
         """
         pass
-
-
-@dataclass
-class SerialConfiguration:
-    """Configuration for a :class:`Serial`."""
-
-    port_name: str
-    baud_rate: int
 
 
 class Serial(AbstractSerial):

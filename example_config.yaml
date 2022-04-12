@@ -23,6 +23,10 @@ mcb_comms:
   # Baud rate (bits per second) to communicate at
   baud_rate: 1_000_000
 
+persevering_receiver:
+  # Maximum number of times a parse error can occur before the transceiver crashes
+  max_num_parse_errors: 5
+
 # Queue which stores odometry for a short period while waiting for associated frames
 odometry_buffer:
   # Maximum number of entries total before the oldest are dropped

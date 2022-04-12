@@ -159,6 +159,8 @@ class H2(RxHandler[M2R, FakeTimestamp]):
 
 
 class CrashingM1R(ReadableMessage):
+    """Message class whose parse method crashes."""
+
     @staticmethod
     def get_type_id():
         return 0x0001
@@ -169,10 +171,38 @@ class CrashingM1R(ReadableMessage):
 
 
 class CrashingH1(RxHandler[CrashingM1R, FakeTimestamp]):
+    """Handler that goes along with the message class whose parse method crashes."""
+
     _msg_cls = CrashingM1R
 
     def handle(self, msg: CrashingM1R, timestamp: FakeTimestamp):
         raise Exception("Can never get here.")
+
+
+class ErrorM1R(ReadableMessage):
+    """Message class that does along with a handler whose handle method crashes."""
+
+    @staticmethod
+    def get_type_id():
+        return 0x0001
+
+    data = b""
+
+    @classmethod
+    def parse(cls, data: bytes) -> "ErrorM1R":
+
+        new_cls = cls()
+        new_cls.data = data
+        return new_cls
+
+
+class ErrorH1(RxHandler[ErrorM1R, FakeTimestamp]):
+    """Handler whose handle method crashes."""
+
+    _msg_cls = ErrorM1R
+
+    def handle(self, msg: ErrorM1R, timestamp: FakeTimestamp):
+        raise Exception("Is not a MessageParseUnhandledError.")
 
 
 ###########################
@@ -523,13 +553,13 @@ def test__process_in__warns_if_cannot_find_matching_handler():
     assert str(warn_info[0].message) == "No handler for message of type 1, data b'\\x00'."
 
 
-def test__process_in__raises_error_and_wraps_it_correctly():
+def test__process_in__raises_parse_error_and_wraps_it():
     """
     Tests if process_in raises a MessageParseUnhandledError given that the parse
-    method of a ReadableMessage throws an exception
+    method of a ReadableMessage throws an exception.
     """
 
-    # Given handler that crashes and fake serial and uart
+    # Given handler where parse() crashes and fake serial and uart
     config = TransceiverConfiguration(100)
     handler1 = CrashingH1()
     serial = FakeSerial()
@@ -537,12 +567,36 @@ def test__process_in__raises_error_and_wraps_it_correctly():
     msg_bytes = bytes.fromhex("A501000068010000CA2F")
     serial.fake_receive(msg_bytes)
 
-    # When process_in throws a MessageParseUnhandledError
+    # When process_in wraps the error and throws a MessageParseUnhandledError
     with pytest.raises(MessageParseUnhandledError) as error_info:
         uart.process_in(max_packets=1)
 
-    # Assure that the error message is
+    # Assure that the error message is the one attributed to a MessageParseUnhandledError
     assert str(error_info.value) == "Unable to parse message."
+
+
+def test__process_in__raises_non_parse_error_and_does_not_wrap_it():
+    """
+    Tests if process_in does not raise a MessageParseUnhandledError given that the handle
+    method of a ReadableMessage throws an exception.
+    """
+
+    # Given handler where handle() crashes and fake serial and uart
+    config = TransceiverConfiguration(100)
+    handler1 = ErrorH1()
+    serial = FakeSerial()
+    uart = Transceiver(config, [handler1], serial, lambda: FakeTimestamp(123))
+
+    msg_bytes = bytes.fromhex("A501000068010000CA2F")
+    serial.fake_receive(msg_bytes)
+
+    # When process_in throws an Exception that is not related to parse() failing
+    with pytest.raises(Exception) as error_info:
+        uart.process_in(max_packets=1)
+
+    # Assure that the error message is NOT the one attributed to a MessageParseUnhandledError
+    # That is, error_info.value != "Unable to parse message"
+    assert str(error_info.value) == "Is not a MessageParseUnhandledError."
 
 
 def test__init__raises_error_on_handler_type_collision():
