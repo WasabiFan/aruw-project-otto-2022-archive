@@ -1,6 +1,7 @@
 [Unit]
 Description=ARUW Project Otto
 After=local-fs.target
+After=nvpmodel.service
 
 [Service]
 User=root

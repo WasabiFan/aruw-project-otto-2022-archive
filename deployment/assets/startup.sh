@@ -11,16 +11,14 @@ echo "PROJECT OTTO ROOT STARTUP SCRIPT BEGINNING =========="
 trap 'kill $(jobs -p)' EXIT
 
 set_max_perf() {
-    # Small sleep to ensure that setting power modes takes effect. Doing so immediately on boot sometimes doesn't "stick".
-    sleep 5
-
     nvpmodel -m 0
     jetson_clocks --fan
 
     echo "nvpmodel and jetson_clocks complete"
 }
 
-set_max_perf &
+set_max_perf
+sleep 1
 
 runuser -l aruw -c '
     set -e
