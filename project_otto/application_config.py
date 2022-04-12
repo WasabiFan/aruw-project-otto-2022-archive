@@ -9,7 +9,11 @@ from project_otto.spatial import Transform
 from project_otto.target_detector import DetectorConfiguration, TargetPruneConfiguration
 from project_otto.target_tracker import TargetConfiguration, TrackerConfiguration
 from project_otto.time import TimestampedHistoryBufferConfiguration
-from project_otto.uart import SerialConfiguration, TransceiverConfiguration
+from project_otto.uart import (
+    PerseveringReceiverConfiguration,
+    SerialConfiguration,
+    TransceiverConfiguration,
+)
 from project_otto.webserver import ServerConfiguration
 
 
@@ -83,6 +87,7 @@ class ApplicationConfiguration:
     video_dumper: VideoDumperConfiguration
     mcb_comms: McbCommsConfiguration
     identity: RobotIdentityConfiguration
+    persevering_receiver: PerseveringReceiverConfiguration
     core: CoreConfiguration
     server: ServerConfiguration
 

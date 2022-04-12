@@ -59,7 +59,7 @@ from project_otto.target_tracker import OpenCVKalmanTrackedTarget, TargetTracker
 from project_otto.time import Duration, TimestampedHistoryBuffer
 from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
 from project_otto.transform_providers import ApplicationTransformProvider
-from project_otto.uart import RxHandler, Serial, Transceiver
+from project_otto.uart import PerseveringReceiver, RxHandler, Serial, Transceiver
 from project_otto.update_rate_monitor import UpdateRateMonitor
 from project_otto.webserver import StreamingHandler
 
@@ -170,9 +170,14 @@ class MainApplication:
             self._mcb_comms_serial,
             JetsonTimestamp.get_current_time,
         )
+        self.mcb_comms_persevering_receiver = PerseveringReceiver(
+            self._mcb_comms, self._config.persevering_receiver.max_num_parse_errors
+        )
 
         logging.info("Starting comms thread...")
-        self._uart_thread = Thread(name="mcb_uart_thread", target=self._mcb_comms.process_in)
+        self._uart_thread = Thread(
+            name="mcb_uart_thread", target=self.mcb_comms_persevering_receiver.process_in
+        )
         self._uart_thread.start()
 
         logging.info("Loading detector model...")
