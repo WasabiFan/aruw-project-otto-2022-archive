@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from project_otto.config_deserialization import load_from_dict
+from project_otto.config_deserialization import load_from_config_object
 from project_otto.spatial import Frame, Orientation, Position, Transform
 
 
@@ -33,7 +33,7 @@ def test__config_deserialize_succeeds():
     }
 
     # When
-    result = load_from_dict(value, Transform[F, F])
+    result = load_from_config_object(value, Transform[F, F])
 
     # Then
     assert isinstance(result, Transform)
