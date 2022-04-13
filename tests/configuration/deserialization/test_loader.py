@@ -1,17 +1,20 @@
 import os
-import re
 from dataclasses import dataclass
-from typing import Any, List, Optional
+from typing import Any, List, Optional, Union
 
 import pytest
 
 from project_otto.config_deserialization import (
     PrimitiveConfigType,
     TypedYAMLLoadCustomParseFailedError,
+    TypedYAMLLoadDictionaryKeyParseError,
     TypedYAMLLoadInvalidTypeError,
     TypedYAMLLoadMissingError,
+    TypedYAMLLoadSyntaxError,
+    load_from_config_object,
     load_yaml_from_file,
 )
+from tests._test_utils.exception_chains import assert_cause_chain_equals
 
 
 class TemporaryConfigFile:
@@ -64,10 +67,22 @@ def test__load__basic_valid_config_succeeds(make_temporary_config_file: Temporar
     expected_configuration = BasicTestApplicationConfiguration(
         BasicTestConfiguration(42, 1.54, True, "whatever")
     )
-    assert (
-        load_yaml_from_file(config_path, BasicTestApplicationConfiguration)
-        == expected_configuration
+    f = load_yaml_from_file(config_path, BasicTestApplicationConfiguration)
+    assert type(f) == BasicTestApplicationConfiguration
+    assert f == expected_configuration
+
+
+def test__load__basic_syntax_error_raises_exception(
+    make_temporary_config_file: TemporaryConfigFile,
+):
+    config_path = make_temporary_config_file(
+        """
+        foo: "missing quote
+        """
     )
+
+    with pytest.raises(TypedYAMLLoadSyntaxError):
+        _ = load_yaml_from_file(config_path, BasicTestApplicationConfiguration)
 
 
 def test__load__basic_invalid_type_errors(make_temporary_config_file: TemporaryConfigFile):
@@ -80,11 +95,28 @@ def test__load__basic_invalid_type_errors(make_temporary_config_file: TemporaryC
             whatever: whatever
         """
     )
-    with pytest.raises(
-        TypedYAMLLoadInvalidTypeError,
-        match="Key 'bar' was supposed to be a <class 'float'>, but instead was <class 'str'>",
-    ):
+    with pytest.raises(Exception) as exception:
         _ = load_yaml_from_file(config_path, BasicTestApplicationConfiguration)
+
+    assert_cause_chain_equals(
+        exception.value,
+        [
+            (
+                TypedYAMLLoadDictionaryKeyParseError,
+                "Parsing key 'test' on type <class 'test_loader.BasicTestApplicationConfiguration'>"
+                + " failed",
+            ),
+            (
+                TypedYAMLLoadDictionaryKeyParseError,
+                "Parsing key 'bar' on type <class 'test_loader.BasicTestConfiguration'> failed",
+            ),
+            (
+                TypedYAMLLoadInvalidTypeError,
+                "Value was supposed to be a <class 'float'>, but instead was '1..54' "
+                + "(<class 'str'>)",
+            ),
+        ],
+    )
 
 
 def test__load__basic_coercing_types_errors(make_temporary_config_file: TemporaryConfigFile):
@@ -97,11 +129,27 @@ def test__load__basic_coercing_types_errors(make_temporary_config_file: Temporar
             whatever: whatever
         """
     )
-    with pytest.raises(
-        TypedYAMLLoadInvalidTypeError,
-        match="Key 'bar' was supposed to be a <class 'float'>, but instead was <class 'int'>",
-    ):
+    with pytest.raises(Exception) as exception:
         _ = load_yaml_from_file(config_path, BasicTestApplicationConfiguration)
+
+    assert_cause_chain_equals(
+        exception.value,
+        [
+            (
+                TypedYAMLLoadDictionaryKeyParseError,
+                "Parsing key 'test' on type <class 'test_loader.BasicTestApplicationConfiguration'>"
+                + " failed",
+            ),
+            (
+                TypedYAMLLoadDictionaryKeyParseError,
+                "Parsing key 'bar' on type <class 'test_loader.BasicTestConfiguration'> failed",
+            ),
+            (
+                TypedYAMLLoadInvalidTypeError,
+                "Value was supposed to be a <class 'float'>, but instead was 1 (<class 'int'>)",
+            ),
+        ],
+    )
 
 
 def test__load__basic_float_with_dot_succeeds(make_temporary_config_file: TemporaryConfigFile):
@@ -131,17 +179,24 @@ def test__load__basic_invalid_config_missing(make_temporary_config_file: Tempora
         """
     )
 
-    with pytest.raises(
-        TypedYAMLLoadMissingError,
-        match="Key 'baz' expected to be in the config, but was missing",
-    ):
+    with pytest.raises(Exception) as exception:
         _ = load_yaml_from_file(config_path, BasicTestApplicationConfiguration)
 
-
-def test__load__empty_config(make_temporary_config_file: TemporaryConfigFile):
-    config_path = make_temporary_config_file("")
-    with pytest.raises(ValueError):
-        _ = load_yaml_from_file(config_path, BasicTestApplicationConfiguration)
+    assert_cause_chain_equals(
+        exception.value,
+        [
+            (
+                TypedYAMLLoadDictionaryKeyParseError,
+                "Parsing key 'test' on type <class 'test_loader.BasicTestApplicationConfiguration'>"
+                + " failed",
+            ),
+            (
+                TypedYAMLLoadMissingError,
+                "Key 'baz' expected on type <class 'test_loader.BasicTestConfiguration'> but was "
+                + "missing on {'foo': 42, 'bar': 1.54, 'whatever': 'whatever'}",  # noqa
+            ),
+        ],
+    )
 
 
 @dataclass
@@ -173,11 +228,32 @@ def test__load__list_invalid_list_item(make_temporary_config_file: TemporaryConf
             a_list: [1, a, 4]
         """
     )
-    with pytest.raises(
-        TypedYAMLLoadInvalidTypeError,
-        match="Key 'a_list' was supposed to be a <class 'int'>, but instead was <class 'str'>",
-    ):
+    with pytest.raises(Exception) as exception:
         _ = load_yaml_from_file(config_path, ListTestApplicationConfiguration)
+
+    assert_cause_chain_equals(
+        exception.value,
+        [
+            (
+                TypedYAMLLoadDictionaryKeyParseError,
+                "Parsing key 'test' on type <class 'test_loader.ListTestApplicationConfiguration'> "
+                + "failed",
+            ),
+            (
+                TypedYAMLLoadDictionaryKeyParseError,
+                "Parsing key 'a_list' on type <class 'test_loader.ListTestConfiguration'> failed",
+            ),
+            (
+                TypedYAMLLoadInvalidTypeError,
+                "Value was supposed to be a typing.List[int], but instead was [1, 'a', 4] "
+                + "(<class 'list'>)",
+            ),
+            (
+                TypedYAMLLoadInvalidTypeError,
+                "Value was supposed to be a <class 'int'>, but instead was 'a' (<class 'str'>)",
+            ),
+        ],
+    )
 
 
 def test__load__list_valid_empty(make_temporary_config_file: TemporaryConfigFile):
@@ -200,13 +276,27 @@ def test__load__list_invalid_config_type(make_temporary_config_file: TemporaryCo
         """
     )
 
-    with pytest.raises(
-        TypedYAMLLoadInvalidTypeError,
-        match=re.escape(
-            "Key 'a_list' was supposed to be a typing.List[int], but instead was <class 'int'>"
-        ),
-    ):
+    with pytest.raises(Exception) as exception:
         _ = load_yaml_from_file(config_path, ListTestApplicationConfiguration)
+
+    assert_cause_chain_equals(
+        exception.value,
+        [
+            (
+                TypedYAMLLoadDictionaryKeyParseError,
+                "Parsing key 'test' on type <class 'test_loader.ListTestApplicationConfiguration'> "
+                + "failed",
+            ),
+            (
+                TypedYAMLLoadDictionaryKeyParseError,
+                "Parsing key 'a_list' on type <class 'test_loader.ListTestConfiguration'> failed",
+            ),
+            (
+                TypedYAMLLoadInvalidTypeError,
+                "Value was supposed to be a typing.List[int], but instead was 154 (<class 'int'>)",
+            ),
+        ],
+    )
 
 
 def test__load__list_invalid_config_missing(make_temporary_config_file: TemporaryConfigFile):
@@ -217,11 +307,24 @@ def test__load__list_invalid_config_missing(make_temporary_config_file: Temporar
         """
     )
 
-    with pytest.raises(
-        TypedYAMLLoadMissingError,
-        match="Key 'a_list' expected to be in the config, but was missing",
-    ):
+    with pytest.raises(Exception) as exception:
         _ = load_yaml_from_file(config_path, ListTestApplicationConfiguration)
+
+    assert_cause_chain_equals(
+        exception.value,
+        [
+            (
+                TypedYAMLLoadDictionaryKeyParseError,
+                "Parsing key 'test' on type <class 'test_loader.ListTestApplicationConfiguration'> "
+                + "failed",
+            ),
+            (
+                TypedYAMLLoadMissingError,
+                "Key 'a_list' expected on type <class 'test_loader.ListTestConfiguration'> but was "
+                + "missing on {'bar': 1}",  # noqa
+            ),
+        ],
+    )
 
 
 @dataclass
@@ -267,17 +370,51 @@ def test__load__optional_with_defined_value_succeeds(
 
 
 def test__load__optional_without_value_succeeds(make_temporary_config_file: TemporaryConfigFile):
-    config_path = make_temporary_config_file("~~~")
+    config_path = make_temporary_config_file("")
     assert load_yaml_from_file(config_path, OptionalTestConfig) == OptionalTestConfig(None)
+
+
+def test__load__optional_without_value_succeeds_given_none(
+    make_temporary_config_file: TemporaryConfigFile,
+):
+    assert load_from_config_object(None, OptionalTestConfig) == OptionalTestConfig(None)
 
 
 def test__load__optional_incorrect_type_errors(make_temporary_config_file: TemporaryConfigFile):
     config_path = make_temporary_config_file("test: 'a'")
-    with pytest.raises(
-        TypedYAMLLoadInvalidTypeError,
-        match="Key 'test' was supposed to be a .+, but instead was <class " + "'str'>",
-    ):
+    with pytest.raises(Exception) as exception:
         _ = load_yaml_from_file(config_path, OptionalTestConfig)
+
+    assert_cause_chain_equals(
+        exception.value,
+        [
+            (
+                TypedYAMLLoadDictionaryKeyParseError,
+                "Parsing key 'test' on type <class 'test_loader.OptionalTestConfig'> failed",
+            ),
+            (
+                TypedYAMLLoadInvalidTypeError,
+                f"Value was supposed to be a {repr(Optional[int])}, but instead was 'a' "
+                + "(<class 'str'>)",
+            ),
+        ],
+    )
+
+
+def test__load__list_of_unions_typechecks_successfully(
+    make_temporary_config_file: TemporaryConfigFile,
+):
+    config_path = make_temporary_config_file(
+        """
+        [ 5, True, "foobar", 12.3 ]
+        """
+    )
+    assert load_yaml_from_file(config_path, List[Union[int, bool, str, float]]) == [
+        5,
+        True,
+        "foobar",
+        12.3,
+    ]
 
 
 @dataclass
@@ -328,11 +465,23 @@ def test__load__default_complex_with_missing_required_key_errors(
     make_temporary_config_file: TemporaryConfigFile,
 ):
     config_path = make_temporary_config_file("~~~")
-    with pytest.raises(
-        TypedYAMLLoadMissingError,
-        match="Key 'y' expected to be in the config, but was missing",
-    ):
+    with pytest.raises(Exception) as exception:
         _ = load_yaml_from_file(config_path, DefaultComplexTestConfig)
+
+    assert_cause_chain_equals(
+        exception.value,
+        [
+            (
+                TypedYAMLLoadDictionaryKeyParseError,
+                "Parsing key 'some' on type <class 'test_loader.DefaultComplexTestConfig'> failed",
+            ),
+            (
+                TypedYAMLLoadMissingError,
+                "Key 'y' expected on type <class 'test_loader.OnlySomeDefault'> but was missing on "
+                + "{}",
+            ),
+        ],
+    )
 
 
 def test__load__default_complex_with_valid_config_succeeds(
@@ -390,6 +539,18 @@ def test__load__uses_constructor_param_names(
     )
 
 
+def test__load__accepts_bare_primitive_type(
+    make_temporary_config_file: TemporaryConfigFile,
+):
+    config_path = make_temporary_config_file(
+        """
+        7
+        """
+    )
+
+    assert load_yaml_from_file(config_path, int) == 7
+
+
 @dataclass
 class ClassWithCustomParser:
     was_created_by_parser: bool
@@ -442,6 +603,44 @@ def test__load__custom_parse_implementation_used(
     )
 
 
+def test__load__accepts_bare_custom_parse_type(
+    make_temporary_config_file: TemporaryConfigFile,
+):
+    config_path = make_temporary_config_file(
+        """
+        "foobar"
+        """
+    )
+
+    assert load_yaml_from_file(config_path, ClassWithCustomParser) == ClassWithCustomParser(
+        True, {"value": "foobar"}
+    )
+
+
+def test__load__accepts_bare_optional_custom_parse_type_when_present(
+    make_temporary_config_file: TemporaryConfigFile,
+):
+    config_path = make_temporary_config_file(
+        """
+        "foobar"
+        """
+    )
+
+    assert load_yaml_from_file(
+        config_path, Optional[ClassWithCustomParser]
+    ) == ClassWithCustomParser(True, {"value": "foobar"})
+
+
+def test__load__accepts_bare_optional_custom_parse_type_when_missing(
+    make_temporary_config_file: TemporaryConfigFile,
+):
+    config_path = make_temporary_config_file("")
+
+    assert load_yaml_from_file(
+        config_path, Optional[ClassWithCustomParser]
+    ) == ClassWithCustomParser(True, {"value": None})
+
+
 @dataclass
 class ClassWithCustomParserRaisingError:
     @classmethod
@@ -465,13 +664,22 @@ def test__load__custom_parse_error_raises_wrapped_exception(
         """
     )
 
-    with pytest.raises(
-        TypedYAMLLoadCustomParseFailedError,
-        match=(
-            "Custom parser '<class 'test_loader.ClassWithCustomParserRaisingError'> invoked for key"
-            + " 'foo' failed"
-        ),
-    ) as exception:
+    with pytest.raises(Exception) as exception:
         _ = load_yaml_from_file(config_path, SinglePropertyRaisingErrorConfig)
 
-    assert isinstance(exception.value.__cause__, ValueError)
+    assert_cause_chain_equals(
+        exception.value,
+        [
+            (
+                TypedYAMLLoadDictionaryKeyParseError,
+                "Parsing key 'foo' on type <class 'test_loader.SinglePropertyRaisingErrorConfig'> "
+                + "failed",
+            ),
+            (
+                TypedYAMLLoadCustomParseFailedError,
+                "Custom parser <class 'test_loader.ClassWithCustomParserRaisingError'> invoked on "
+                + "value 5 failed",
+            ),
+            (ValueError, "foo"),
+        ],
+    )

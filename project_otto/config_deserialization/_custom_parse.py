@@ -1,4 +1,4 @@
-from typing import Any, Dict, Protocol, Sequence, TypeVar, Union, runtime_checkable
+from typing import Any, Dict, Protocol, Sequence, Type, TypeVar, Union, runtime_checkable
 
 from ._type_categories import PrimitiveType
 
@@ -6,7 +6,7 @@ PrimitiveConfigType = Union[
     PrimitiveType, Sequence["PrimitiveConfigType"], Dict[Any, "PrimitiveConfigType"]
 ]
 
-T = TypeVar("T", covariant=True)
+T = TypeVar("T")
 
 
 @runtime_checkable
@@ -16,7 +16,7 @@ class CustomParseFromConfigPrimitive(Protocol[T]):
     """
 
     @classmethod
-    def parse_from_config_primitive(cls, value: PrimitiveConfigType) -> T:
+    def parse_from_config_primitive(cls: Type[T], value: PrimitiveConfigType) -> T:
         """
         Construct an instance of this class from the given primitive value.
 

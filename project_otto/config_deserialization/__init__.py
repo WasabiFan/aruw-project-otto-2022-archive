@@ -3,9 +3,11 @@
 from ._custom_parse import CustomParseFromConfigPrimitive, PrimitiveConfigType
 from ._loader import (
     TypedYAMLLoadCustomParseFailedError,
+    TypedYAMLLoadDictionaryKeyParseError,
     TypedYAMLLoadInvalidTypeError,
     TypedYAMLLoadMissingError,
-    load_from_dict,
+    TypedYAMLLoadSyntaxError,
+    load_from_config_object,
     load_yaml_from_file,
     load_yaml_from_str,
 )
@@ -15,9 +17,11 @@ __all__ = [
     "TypedYAMLLoadInvalidTypeError",
     "TypedYAMLLoadMissingError",
     "TypedYAMLLoadCustomParseFailedError",
+    "TypedYAMLLoadDictionaryKeyParseError",
+    "TypedYAMLLoadSyntaxError",
     "load_yaml_from_file",
     "load_yaml_from_str",
-    "load_from_dict",
+    "load_from_config_object",
     "CustomParseFromConfigPrimitive",
     "PrimitiveConfigType",
     "PrimitiveType",
