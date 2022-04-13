@@ -3,7 +3,7 @@ logging:
   prefix: session
 
 video_dumper:
-  num_frames_per_video_chunk: 1800
+  num_frames_per_video_chunk: 600
   frame_rate: 60
 
 identity:
@@ -56,7 +56,7 @@ detector:
   channel_count: 3
 
   # Threshold for detector positive
-  confidence_threshold: 0.5
+  confidence_threshold: 0.35
 
   # Threshold for maximum permitted iou between any two detected target regions
   duplicate_target_iou_threshold: 0.5
@@ -64,9 +64,9 @@ detector:
 # Target filtering for invalid plates
 plate_filtering:
   # Minimum pixel width for a valid plate
-  minimum_width: 20
+  minimum_width: 10
   # Minimum pixel height for a valid plate
-  minimum_height: 20
+  minimum_height: 10
 
 # Target correlation and object permanence
 tracker:
