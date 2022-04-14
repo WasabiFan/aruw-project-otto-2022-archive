@@ -50,6 +50,7 @@ class DiskVideoDumper(VideoDumper[FramesetType]):
             target=DiskVideoDumper._save_chunk,
             args=(depth_video_path, color_video_path, color_frames, depth_frames, dims, frame_rate),
             name=f"video_dumper_{self._job_number}",
+            daemon=True,
         )
         p.start()
         self._job_number += 1

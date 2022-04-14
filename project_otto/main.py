@@ -176,7 +176,9 @@ class MainApplication:
 
         logging.info("Starting comms thread...")
         self._uart_thread = Thread(
-            name="mcb_uart_thread", target=self.mcb_comms_persevering_receiver.process_in
+            name="mcb_uart_thread",
+            target=self.mcb_comms_persevering_receiver.process_in,
+            daemon=True,
         )
         self._uart_thread.start()
 
@@ -193,7 +195,7 @@ class MainApplication:
         )
         self._webserver.timeout = self._config.server.timeout
         self._webserver_thread = Thread(
-            name="webserver_thread", target=self._webserver.serve_forever
+            name="webserver_thread", target=self._webserver.serve_forever, daemon=True
         )
         self._webserver_thread.start()
 
@@ -501,7 +503,6 @@ def main():
             app.run_forever()
     except Exception:
         logging.critical("Unhandled exception in main", exc_info=True)
-        sys.exit(1)
 
 
 if __name__ == "__main__":
