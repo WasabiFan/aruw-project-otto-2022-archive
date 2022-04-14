@@ -51,6 +51,13 @@ class Duration:
         return MICROSECONDS_PER_SECOND / self.duration_microsecs
 
     @staticmethod
+    def from_microseconds(microseconds: int) -> "Duration":
+        """
+        Returns a new Duration indicating this many microseconds have elapsed.
+        """
+        return Duration(microseconds)
+
+    @staticmethod
     def from_seconds(seconds: float) -> "Duration":
         """
         Returns a new Duration indicating this many seconds have elapsed.

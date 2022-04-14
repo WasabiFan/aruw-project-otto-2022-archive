@@ -48,7 +48,7 @@ def test__create_state_and_load_into_buffer():
 
     odometry_buffer: TimestampedHistoryBuffer[
         JetsonTimestamp, OdometryState
-    ] = TimestampedHistoryBuffer(1, Duration(100000))
+    ] = TimestampedHistoryBuffer(1, Duration.from_microseconds(100000))
 
     handler: OdometryMessageHandler = OdometryMessageHandler(odometry_buffer)
 
