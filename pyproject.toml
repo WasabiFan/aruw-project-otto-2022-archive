@@ -15,7 +15,8 @@ pyserial = "^3.5"
 bitstruct = "^8.12.1"
 PyYAML = "^6.0"
 # headless due to: https://gitlab.com/aruw/vision/project-otto/-/issues/76
-opencv-python-headless = "^4.5.3"
+# contrib for ArUco markers used in spatial calibration
+opencv-contrib-python-headless = "^4.5.3"
 # Workaround for the below. Remove once fixed in PyTorch.
 # https://github.com/pytorch/pytorch/pull/69904
 setuptools = "59.5.0"
