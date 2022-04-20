@@ -18,7 +18,7 @@ class TimestampedHistoryBufferConfiguration:
     """
 
     max_entries: int
-    maximum_entry_age_micros: int
+    maximum_entry_age: Duration
 
 
 class BufferEntryTooOldError(Exception, Generic[Key]):
@@ -52,17 +52,14 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
             new timestamp-entry pair is added. Must be greater than 0.
     """
 
-    def __init__(self, max_entries: int, maximum_entry_age_micros: int):
+    def __init__(self, max_entries: int, maximum_entry_age: Duration):
         if max_entries <= 0:
             raise ValueError(f"max_entries must be greater than 0, got {str(max_entries)}")
-        if maximum_entry_age_micros <= 0:
-            raise ValueError(
-                "maximum_entry_age_micros must be greater than 0, got "
-                + str(maximum_entry_age_micros)
-            )
+        if maximum_entry_age.duration_microsecs <= 0:
+            raise ValueError(f"maximum_entry_age must be greater than 0, got {maximum_entry_age}")
 
         self._max_entries = max_entries
-        self._maximum_entry_age = maximum_entry_age_micros
+        self._maximum_entry_age = maximum_entry_age
 
         self._data: OrderedDict[Key, Value] = OrderedDict()
         self._lock = Lock()
@@ -72,9 +69,7 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
         """
         Creates a TimestampedHistoryBuffer from the provided config parameters.
         """
-        return cls(
-            max_entries=config.max_entries, maximum_entry_age_micros=config.maximum_entry_age_micros
-        )
+        return cls(max_entries=config.max_entries, maximum_entry_age=config.maximum_entry_age)
 
     def add(self, timestamp: Key, value: Value):
         """
@@ -182,20 +177,20 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
     def _remove_expired_items(self, latest_timestamp: Key):
         while len(self._data) > self._max_entries or (
             (oldest_timestamp := self.oldest_timestamp)
-            and abs(latest_timestamp - oldest_timestamp) > Duration(self._maximum_entry_age)
+            and abs(latest_timestamp - oldest_timestamp) > self._maximum_entry_age
         ):
             _, _ = self._data.popitem(last=False)
 
     @property
     def max_entries(self) -> int:
         """
-        Property decorator.
+        Maximum number of total entries in the buffer, before elements are dropped.
         """
         return self._max_entries
 
     @property
-    def max_time(self) -> int:
+    def maximum_entry_age(self) -> Duration:
         """
-        Property decorator.
+        Age beyond which elements are dropped.
         """
         return self._maximum_entry_age

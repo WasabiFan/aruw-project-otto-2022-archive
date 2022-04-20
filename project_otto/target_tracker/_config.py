@@ -4,6 +4,8 @@ from typing import Tuple
 import numpy as np
 import numpy.typing as npt
 
+from project_otto.time import Duration
+
 Tensor = npt.NDArray[np.float64]
 
 
@@ -75,9 +77,9 @@ class TrackerConfiguration:
     Args:
         max_distance: An assumed bound for velocity a target can go, used to determine max distance
             when correlating old and new targets.
-        max_staleness_seconds: Duration of time a target will remain tracked without being
-            correlated with a measured target, in seconds.
+        max_staleness: Duration of time a target will remain tracked without being correlated with a
+            measured target.
     """
 
     max_distance: float
-    max_staleness_seconds: float
+    max_staleness: Duration

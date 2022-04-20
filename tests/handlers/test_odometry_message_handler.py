@@ -7,7 +7,7 @@ from project_otto.handlers import OdometryMessageHandler
 from project_otto.messages import OdometryMessage
 from project_otto.odometry import OdometryState
 from project_otto.spatial import Position
-from project_otto.time import TimestampedHistoryBuffer
+from project_otto.time import Duration, TimestampedHistoryBuffer
 from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
 
 # TODO: https://gitlab.com/aruw/vision/project-otto/-/issues/205
@@ -48,7 +48,7 @@ def test__create_state_and_load_into_buffer():
 
     odometry_buffer: TimestampedHistoryBuffer[
         JetsonTimestamp, OdometryState
-    ] = TimestampedHistoryBuffer(1, 100000)
+    ] = TimestampedHistoryBuffer(1, Duration.from_microseconds(100000))
 
     handler: OdometryMessageHandler = OdometryMessageHandler(odometry_buffer)
 

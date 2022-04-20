@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from project_otto.time import Duration
+
 
 @dataclass
 class ServerConfiguration:
@@ -8,4 +10,4 @@ class ServerConfiguration:
     port: int
     stream_fps: int
     jpeg_quality: int
-    timeout: float
+    timeout: Duration

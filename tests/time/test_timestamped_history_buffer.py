@@ -4,6 +4,7 @@ import pytest
 
 from project_otto.time import (
     BufferEntryTooOldError,
+    Duration,
     TimeDomain,
     Timestamp,
     TimestampedHistoryBuffer,
@@ -32,22 +33,22 @@ class D:
 
 def test__init__correct_values_init_properly():
     # Given
-    b = TimestampedHistoryBuffer[T, D](10, 100)
+    b = TimestampedHistoryBuffer[T, D](10, Duration(100))
     # When
     x = b.max_entries
-    y = b.max_time
+    y = b.maximum_entry_age
     # Then
-    assert x == 10 and y == 100
+    assert x == 10 and y == Duration(100)
 
 
 def test__init__negative_or_zero_capacity_raises_valueerror():
     # When
     with pytest.raises(ValueError) as exception1:
-        _ = TimestampedHistoryBuffer[T, D](-10, 100)
+        _ = TimestampedHistoryBuffer[T, D](-10, Duration(100))
     with pytest.raises(ValueError) as exception2:
-        _ = TimestampedHistoryBuffer[T, D](0, 100)
+        _ = TimestampedHistoryBuffer[T, D](0, Duration(100))
     with pytest.raises(ValueError) as exception3:
-        _ = TimestampedHistoryBuffer[T, D](0, 0)
+        _ = TimestampedHistoryBuffer[T, D](0, Duration(0))
     # Then
     assert str(exception1.value) == "max_entries must be greater than 0, got -10"
     assert str(exception2.value) == "max_entries must be greater than 0, got 0"
@@ -57,17 +58,17 @@ def test__init__negative_or_zero_capacity_raises_valueerror():
 def test__init__negative_or_zero_max_time_raises_valueerror():
     # When
     with pytest.raises(ValueError) as exception1:
-        _ = TimestampedHistoryBuffer[T, D](10, -100)
+        _ = TimestampedHistoryBuffer[T, D](10, Duration(-100))
     with pytest.raises(ValueError) as exception2:
-        _ = TimestampedHistoryBuffer[T, D](10, 0)
+        _ = TimestampedHistoryBuffer[T, D](10, Duration(0))
     # Then
-    assert str(exception1.value) == "maximum_entry_age_micros must be greater than 0, got -100"
-    assert str(exception2.value) == "maximum_entry_age_micros must be greater than 0, got 0"
+    assert str(exception1.value) == "maximum_entry_age must be greater than 0, got -100 us"
+    assert str(exception2.value) == "maximum_entry_age must be greater than 0, got 0 us"
 
 
 def test__add__correct_values_no_overfill():
     # Given
-    b = TimestampedHistoryBuffer[T, D](10, 100)
+    b = TimestampedHistoryBuffer[T, D](10, Duration(100))
     t = []
     for i in range(5):
         b.add(T(i), D(i, str(i)))
@@ -81,7 +82,7 @@ def test__add__correct_values_no_overfill():
 
 def test__add__correct_values_too_many_entries():
     # Given
-    b = TimestampedHistoryBuffer[T, D](10, 100)
+    b = TimestampedHistoryBuffer[T, D](10, Duration(100))
     t = []
     for i in range(15):
         b.add(T(i), D(i, str(i)))
@@ -95,7 +96,7 @@ def test__add__correct_values_too_many_entries():
 
 def test__add__correct_values_too_old():
     # Given
-    b = TimestampedHistoryBuffer[T, D](100, 10)
+    b = TimestampedHistoryBuffer[T, D](100, Duration(10))
     t = []
     for i in range(15):
         b.add(T(i), D(i, str(i)))
@@ -109,7 +110,7 @@ def test__add__correct_values_too_old():
 
 def test__add__too_old_values():
     # Given
-    b = create_simple_buffer(10, 5, 1, 100)
+    b = create_simple_buffer(10, 5, 1, Duration(100))
     # When
     with pytest.raises(
         BufferEntryTooOldError
@@ -124,8 +125,8 @@ def test__add__too_old_values():
 
 def test__search__correctly_finds_existing_value():
     # Given
-    b = create_simple_buffer(10, 0, 3, 40)
-    b2 = create_simple_buffer(15, 5, 1, 20)
+    b = create_simple_buffer(10, 0, 3, Duration(40))
+    b2 = create_simple_buffer(15, 5, 1, Duration(20))
     # When
     d0 = b.search(T(12))
     d1 = b.search(T(15))
@@ -148,8 +149,8 @@ def test__search__correctly_finds_existing_value():
 
 def test__search__correctly_finds_approximate_value():
     # Given
-    b = create_simple_buffer(10, 0, 4, 100)
-    b2 = create_simple_buffer(5, 0, 4, 100)
+    b = create_simple_buffer(10, 0, 4, Duration(100))
+    b2 = create_simple_buffer(5, 0, 4, Duration(100))
     # When
     d0 = b.search(T(9))
     d1 = b.search(T(11))
@@ -174,7 +175,7 @@ def test__search__correctly_finds_approximate_value():
 
 def test__search__empty_list_returns_none():
     # Given
-    b = TimestampedHistoryBuffer[T, D](10, 10)
+    b = TimestampedHistoryBuffer[T, D](10, Duration(10))
     # When
     d0 = b.search(T(5))
     # Then
@@ -183,7 +184,7 @@ def test__search__empty_list_returns_none():
 
 def test__search__too_old_or_young_returns_none():
     # Given
-    b = create_simple_buffer(10, 9, 3, 40)
+    b = create_simple_buffer(10, 9, 3, Duration(40))
     # When
     d0 = b.search(T(5))
     d1 = b.search(T(45))
@@ -193,7 +194,7 @@ def test__search__too_old_or_young_returns_none():
 
 def test__search__first_last():
     # Given
-    b = create_simple_buffer(5, 0, 3, 40)
+    b = create_simple_buffer(5, 0, 3, Duration(40))
     # When
     d0 = b.search(T(0))
     d1 = b.search(T(12))
@@ -206,7 +207,7 @@ def test__search__first_last():
 
 # Creates a buffer of values to run tests on
 def create_simple_buffer(
-    num_entries: int, starting_value: int, step: int, max_time: int
+    num_entries: int, starting_value: int, step: int, max_time: Duration
 ) -> TimestampedHistoryBuffer[T, D]:
     b = TimestampedHistoryBuffer[T, D](num_entries, max_time)
     for i in range(starting_value, starting_value + num_entries * step, step):

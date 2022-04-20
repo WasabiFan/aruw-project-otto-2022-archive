@@ -1,5 +1,6 @@
 import math
 
+import pytest
 from pytest import approx
 
 from project_otto.time import Duration
@@ -110,3 +111,99 @@ def test__from_seconds__seconds_converted_to_microseconds_correctly():
 
     # Then
     assert duration == Duration(500_000)
+
+
+def test__parse_from_config_primitive__raises_exception_when_given_incorrect_type():
+    # Given
+    value = 55
+
+    # When
+    with pytest.raises(ValueError) as e:
+        _ = Duration.parse_from_config_primitive(value)
+
+    # Then
+    assert str(e.value) == "Duration requires string time spec with units. Got: 55"
+
+
+@pytest.mark.parametrize(
+    ("input_str", "expected_error_message"),
+    [
+        ("", 'Malformed duration, must be number followed by unit suffix. Got: ""'),
+        ("15 foo", "Unknown duration suffix \"foo\". Valid suffixes: ['us', 'ms', 's', 'm']"),
+        ("ms", 'Malformed duration, must be number followed by unit suffix. Got: "ms"'),
+        ("-1 ms", 'Malformed duration, must be number followed by unit suffix. Got: "-1 ms"'),
+        ("_ ms", 'Malformed duration, must be number followed by unit suffix. Got: "_ ms"'),
+        ("_12 ms", 'Malformed duration, must be number followed by unit suffix. Got: "_12 ms"'),
+        ("12_ ms", 'Malformed duration, must be number followed by unit suffix. Got: "12_ ms"'),
+        ("1.5 us", 'Microsecond time specs must be whole integers. Got: "1.5 us"'),
+    ],
+)
+def test__parse_from_config_primitive__raises_exception_when_given_malformed_inputs(
+    input_str: str, expected_error_message: int
+):
+    # When
+    with pytest.raises(ValueError) as e:
+        _ = Duration.parse_from_config_primitive(input_str)
+
+    # Then
+    assert str(e.value) == expected_error_message
+
+
+@pytest.mark.parametrize(
+    ("input_str", "expected_duration_us"),
+    [
+        ("0 us", 0),
+        ("0 ms", 0),
+        ("0 s", 0),
+        ("0 m", 0),
+        ("12345 us", 12345),
+        ("12345us", 12345),
+        ("12345 ms", 12_345_000),
+        ("12345ms", 12_345_000),
+        ("123 s", 123_000_000),
+        ("123s", 123_000_000),
+        ("1 m", 60_000_000),
+        ("1m", 60_000_000),
+    ],
+)
+def test__parse_from_config_primitive__basic_integers(input_str: str, expected_duration_us: int):
+    # When
+    result = Duration.parse_from_config_primitive(input_str)
+
+    # Then
+    assert result.duration_microsecs == expected_duration_us
+
+
+@pytest.mark.parametrize(
+    ("input_str", "expected_duration_us"),
+    [
+        ("1_234 us", 1234),
+        ("1_2_3_4 us", 1234),
+        ("1234   us", 1234),
+        ("1_000.234 ms", 1_000_234),
+    ],
+)
+def test__parse_from_config_primitive__special_formats(input_str: str, expected_duration_us: int):
+    # When
+    result = Duration.parse_from_config_primitive(input_str)
+
+    # Then
+    assert result.duration_microsecs == expected_duration_us
+
+
+@pytest.mark.parametrize(
+    ("input_str", "expected_duration_us"),
+    [
+        ("12345.6 ms", 12_345_600),
+        ("1.2345 s", 1_234_500),
+        ("0.5 m", 30_000_000),
+        ("0.0001 ms", 0),
+        ("0.001 ms", 1),
+    ],
+)
+def test__parse_from_config_primitive__valid_decimals(input_str: str, expected_duration_us: int):
+    # When
+    result = Duration.parse_from_config_primitive(input_str)
+
+    # Then
+    assert result.duration_microsecs == expected_duration_us

@@ -193,7 +193,7 @@ class MainApplication:
             ("0.0.0.0", self._config.server.port),
             self._streaming_handler,  # type: ignore
         )
-        self._webserver.timeout = self._config.server.timeout
+        self._webserver.timeout = self._config.server.timeout.duration_seconds
         self._webserver_thread = Thread(
             name="webserver_thread", target=self._webserver.serve_forever, daemon=True
         )
@@ -312,7 +312,7 @@ class MainApplication:
 
     def _update_fps_logging(self):
         time_since_fps_log = self._update_rate_monitor.duration_since_reset
-        if time_since_fps_log > Duration.from_seconds(self._config.core.fps_log_interval_secs):
+        if time_since_fps_log > self._config.core.fps_log_interval:
             average_update_period = self._update_rate_monitor.average_update_period
             if average_update_period is None:
                 average_fps = 0

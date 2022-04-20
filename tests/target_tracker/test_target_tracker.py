@@ -13,6 +13,7 @@ from project_otto.target_tracker import (
     TrackedTarget,
     TrackerConfiguration,
 )
+from project_otto.time import Duration
 from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
 
 
@@ -52,7 +53,7 @@ class DummyTrackedTarget(TrackedTarget):
         return False
 
 
-test_tracker_config = TrackerConfiguration(max_distance=8.0, max_staleness_seconds=0.000_032)
+test_tracker_config = TrackerConfiguration(max_distance=8.0, max_staleness=Duration(32))
 test_target_config = TargetConfiguration(
     num_independent_vars=3,
     num_derivatives=2,
@@ -209,7 +210,7 @@ def test__update__drops_stale_target():
     detected_target_set: Set[DetectedTargetPosition[WorldFrame]] = set()
     measured_targets = WorldDetectedTargetSet(
         detected_target_set,
-        JetsonTimestamp(int(test_tracker_config.max_staleness_seconds * 1000_000) + 1),
+        JetsonTimestamp(test_tracker_config.max_staleness.duration_microsecs + 1),
         OdometryTimestamp(1),
     )
 
