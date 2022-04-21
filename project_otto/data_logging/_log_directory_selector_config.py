@@ -9,7 +9,11 @@ class LogDirectorySelectorConfig:
     Args:
         root_dir: Root directory for saving logs
         prefix: Prefix for naming each log session directory.
+        minimum_index_digits: Minimum index digits for naming each
+            log session directory. For indices with less digits than this
+            minimum, pad with 0s.
     """
 
     root_dir: str
     prefix: str
+    minimum_index_digits: int
