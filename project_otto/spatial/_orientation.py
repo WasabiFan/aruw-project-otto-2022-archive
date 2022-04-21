@@ -214,3 +214,76 @@ class Orientation(Generic[InFrame]):
 
         roll, pitch, yaw = values_list
         return Orientation.from_euler_angles(roll, pitch, yaw)
+
+    def as_euler_angles(self) -> "EulerOrientation[InFrame]":
+        """
+        Converts this Orientation into an equivalent EulerOrientation.
+
+        Returns:
+            An EulerOrientation representing the euler orientation equivalent of this
+            Orientation.
+        """
+        return EulerOrientation.from_orientation(self)
+
+
+@dataclass
+class EulerOrientation(Generic[InFrame]):
+    """
+    Represents an orientation as an euler angle with roll, pitch, yaw angle components.
+
+    Equivalently, represents a rotation relative to the parent frame.
+
+    Euler angles  are defined as a ``(roll, pitch, yaw)`` tuple.
+
+    Args:
+        roll: roll component of the EulerOrientation.
+        pitch: pitch component of the EulerOrientation.
+        yaw: yaw component of the EulerOrientation.
+    """
+
+    roll: float
+    pitch: float
+    yaw: float
+
+    in_frame: InitVar[Type[InFrame]] = Any
+
+    def __repr__(self):
+        """
+        Returns an "instantiation" of the EulerOrientation object in question.
+        """
+        return f"""EulerOrientation({self.roll}, {self.pitch}, {self.yaw})"""
+
+    def __str__(self):
+        """
+        Returns roll, pitch, and yaw values rounded to the second decimal in a readable format.
+        """
+        return f"""roll = {self.roll:.2f}; pitch = {self.pitch:.2f}; yaw = {self.yaw:.2f}"""
+
+    def as_tuple(self) -> Tuple[float, float, float]:
+        """
+        Extract the raw values associated with the EulerOrientation.
+
+        This function should be avoided when possible, as it loses frame-correctness guarantees. If
+        possible, perform operations via a Transform such that they retain the associated reference
+        frame of involved values.
+
+        Returns:
+            The represented euler angle as a tuple of the form ``(roll, pitch, yaw)``.
+        """
+        return (self.roll, self.pitch, self.yaw)
+
+    @staticmethod
+    def from_orientation(orientation: Orientation[InFrame]) -> "EulerOrientation[InFrame]":
+        """
+        Converts an Orientation to an EulerOrientation (in radians).
+
+        Args:
+            orientation: The Orientation we want to convert.
+
+        Returns: An EulerOrientation representing the requested rotation.
+        """
+        orientation_tuple = orientation.as_tuple()
+
+        euler: tuple[float] = transforms3d.euler.quat2euler(orientation_tuple, axes="rzyx")
+
+        return EulerOrientation(euler[2], euler[1], euler[0])
