@@ -4,8 +4,8 @@ FrameSource definitions specific to Project Otto.
 import abc
 import logging
 import time
-from dataclasses import dataclass
-from typing import Any
+from dataclasses import asdict, dataclass
+from typing import Any, Dict, List
 
 import numpy as np
 import numpy.typing as npt
@@ -16,6 +16,16 @@ from project_otto.frames import ColorCameraFrame
 from project_otto.framesets import RealsenseFrameset
 from project_otto.image import FrameSource
 from project_otto.timestamps import JetsonTimestamp
+
+# https://github.com/IntelRealSense/librealsense/blob/c94410a420b74e5fb6a414bd12215c05ddd82b69/include/librealsense2/h/rs_types.h#L44
+REALSENSE_LENS_MODEL_IDS: Dict[int, Any] = {
+    0: rs.distortion.none,
+    1: rs.distortion.modified_brown_conrady,
+    2: rs.distortion.inverse_brown_conrady,
+    3: rs.distortion.ftheta,
+    4: rs.distortion.brown_conrady,
+    5: rs.distortion.kannala_brandt4,
+}
 
 
 @dataclass
@@ -82,6 +92,67 @@ def hardware_reset():
 
 
 @dataclass
+class RealsenseIntrinsics:
+    """
+    Color camera lens intrinsics for the Realsense.
+    """
+
+    width: int
+    height: int
+    ppx: float
+    ppy: float
+    fx: float
+    fy: float
+    model: int
+    coeffs: List[float]
+
+    @classmethod
+    def from_rs_intrinsics(cls, rs_intrinsics: Any) -> "RealsenseIntrinsics":
+        """
+        Creates a new RealsenseIntrinsics object from a realsense intrinsics object.
+        """
+        return RealsenseIntrinsics(
+            rs_intrinsics.width,
+            rs_intrinsics.height,
+            rs_intrinsics.ppx,
+            rs_intrinsics.ppy,
+            rs_intrinsics.fx,
+            rs_intrinsics.fy,
+            rs_intrinsics.model.value,
+            rs_intrinsics.coeffs,
+        )
+
+    def as_rs_intrinsics(self) -> Any:
+        """
+        Returns the corresponding realsense intrinsics object.
+        """
+        intrinsics: Any = rs.intrinsics()
+        intrinsics.width = self.width
+        intrinsics.height = self.height
+        intrinsics.ppx = self.ppx
+        intrinsics.ppy = self.ppy
+        intrinsics.fx = self.fx
+        intrinsics.fy = self.fy
+        intrinsics.model = REALSENSE_LENS_MODEL_IDS[self.model]
+        intrinsics.coeffs = self.coeffs
+
+        return intrinsics
+
+    def as_dict(self) -> Dict[str, Any]:
+        """
+        Returns a dict storing all of the properties of a realsense intrinsics object.
+        """
+        return asdict(self)
+
+    @staticmethod
+    def from_dict(intrinsics_dump: Dict[str, Any]) -> "RealsenseIntrinsics":
+        """
+        Returns a realsense intrinsics object from a dumped dict.
+        """
+        return RealsenseIntrinsics(**intrinsics_dump)
+
+
+@dataclass
 class RealsenseFramesetSource(
     FrameSource[ColorCameraFrame, JetsonTimestamp], metaclass=abc.ABCMeta
 ):
@@ -126,7 +197,6 @@ class RealsenseFramesetSource(
         color_sensor.set_option(rs.option.saturation, self.config.color_saturation)
         self.align: Any = rs.align(rs.stream.color)
 
-        # set frameTransformer state vars
         profile: Any = self.pipeline.get_active_profile()
         color_profile: Any = rs.video_stream_profile(profile.get_stream(rs.stream.color))
         self.color_intrinsics: Any = color_profile.get_intrinsics()
