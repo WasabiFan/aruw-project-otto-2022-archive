@@ -47,7 +47,7 @@ def test__init__infers_selected_frame(typecheck_snapshot: TypecheckSnapshotFixtu
         class F(Frame):
             pass
 
-        _ = reveal_type(Position(1, 2, 3, F))
+        _ = reveal_type(Position[F](1, 2, 3))
         """
     )
 

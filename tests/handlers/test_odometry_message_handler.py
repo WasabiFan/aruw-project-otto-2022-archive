@@ -61,5 +61,5 @@ def test__create_state_and_load_into_buffer():
     assert isinstance(result, OdometryState)
 
     assert_array_almost_equal(result.orientation.as_tuple(), expected_orientation)
-    assert result.position == Position(pos_x, pos_y, pos_z, WorldFrame)
+    assert result.position == Position[WorldFrame](pos_x, pos_y, pos_z)
     assert result.timestamp == OdometryTimestamp(t1_time_minus_fudge_factor)

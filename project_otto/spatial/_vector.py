@@ -1,5 +1,5 @@
 import math
-from dataclasses import InitVar, dataclass
+from dataclasses import dataclass
 from typing import Any, Collection, Generic, Tuple, Type, TypeVar
 
 from ._frame import Frame
@@ -26,19 +26,11 @@ class Vector(Generic[InFrame]):
         x: X-coordinate of this Vector
         y: Y-coordinate of this Vector
         z: Z-coordinate of this Vector
-        in_frame: Optional reference frame (class type) in which this Position is specified.
-            Constrains the frame type inferred by the type checker. Works only for concrete frame
-            types (not generics). If you have a generic parameter for the frame, specify the frame
-            using bracket notation on the field's type.
     """
 
     x: float
     y: float
     z: float
-
-    # "init-only variable" used as an easy way to supply a type hint in the constructor
-    # https://docs.python.org/3/library/dataclasses.html#init-only-variables
-    in_frame: InitVar[Type[InFrame]] = Any
 
     def as_tuple(self) -> Tuple[float, float, float]:
         """

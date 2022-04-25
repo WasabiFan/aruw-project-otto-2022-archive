@@ -15,10 +15,10 @@ def test__serialize():
     timestamp_int = 4294967295
 
     # Initialize objects using values from constants
-    position = Position(position_list[0], position_list[1], position_list[2], WorldFrame)
-    velocity = Vector(velocity_list[0], velocity_list[1], velocity_list[2], WorldFrame)
-    acceleration = Vector(
-        acceleration_list[0], acceleration_list[1], acceleration_list[2], WorldFrame
+    position = Position[WorldFrame](position_list[0], position_list[1], position_list[2])
+    velocity = Vector[WorldFrame](velocity_list[0], velocity_list[1], velocity_list[2])
+    acceleration = Vector[WorldFrame](
+        acceleration_list[0], acceleration_list[1], acceleration_list[2]
     )
     has_target = True
     mcb_timestamp = OdometryTimestamp(timestamp_int)
@@ -66,9 +66,9 @@ def test__without_target__initializes_empty_message_with_no_target():
 
     # Then
     assert message == AutoAimTargetUpdateMessage(
-        Position(0, 0, 0, WorldFrame),
-        Vector(0, 0, 0, WorldFrame),
-        Vector(0, 0, 0, WorldFrame),
+        Position[WorldFrame](0, 0, 0),
+        Vector[WorldFrame](0, 0, 0),
+        Vector[WorldFrame](0, 0, 0),
         False,
         timestamp,
     )
@@ -77,9 +77,9 @@ def test__without_target__initializes_empty_message_with_no_target():
 def test__with_target__initializes_populated_message_with_given_data():
     # Given
     timestamp = OdometryTimestamp(5)
-    position = Position(1, 2, 3, WorldFrame)
-    velocity = Vector(4, 5, 6, WorldFrame)
-    acceleration = Vector(7, 8, 9, WorldFrame)
+    position = Position[WorldFrame](1, 2, 3)
+    velocity = Vector[WorldFrame](4, 5, 6)
+    acceleration = Vector[WorldFrame](7, 8, 9)
 
     # When
     message = AutoAimTargetUpdateMessage.with_target(position, velocity, acceleration, timestamp)

@@ -1,5 +1,5 @@
 import math
-from dataclasses import InitVar, dataclass
+from dataclasses import dataclass
 from typing import Any, Collection, Generic, Tuple, Type, TypeVar
 
 from project_otto.config_deserialization import PrimitiveConfigType
@@ -25,19 +25,11 @@ class Position(Generic[InFrame]):
         x: X-coordinate of this Position (Forward/Backward)
         y: Y-coordinate of this Position (Left/Right)
         z: Z-coordinate of this Position (Up/Down)
-        in_frame: Optional reference frame (class type) in which this Position is specified.
-            Constrains the frame type inferred by the type checker. Works only for concrete frame
-            types (not generics). If you have a generic parameter for the frame, specify the frame
-            using bracket notation on the field's type.
     """
 
     x: float
     y: float
     z: float
-
-    # "init-only variable" used as an easy way to supply a type hint in the constructor
-    # https://docs.python.org/3/library/dataclasses.html#init-only-variables
-    in_frame: InitVar[Type[InFrame]] = Any
 
     def as_tuple(self) -> Tuple[float, float, float]:
         """

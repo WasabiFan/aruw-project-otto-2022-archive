@@ -305,7 +305,7 @@ class MainApplication:
             aim_message = AutoAimTargetUpdateMessage.with_target(
                 self._target_selector.target.latest_estimated_position,
                 self._target_selector.target.latest_estimated_velocity,
-                Vector(0, 0, 0, WorldFrame),
+                Vector[WorldFrame](0, 0, 0),
                 mcb_timestamp,
             )
             self._mcb_comms.send(aim_message)

@@ -1,2 +1,2 @@
 snippet.py
-  snippet.py:7:17 - information: Type of "Orientation(1, 2, 3, 4, F)" is "Orientation[F]"
+  snippet.py:7:17 - information: Type of "Orientation[F](1, 2, 3, 4)" is "Orientation[F]"

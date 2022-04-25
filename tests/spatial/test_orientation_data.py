@@ -19,8 +19,8 @@ class F(Frame):
 
 def test__orientation_init__produces_correct_components_for_already_normed_quaternions():
     # Given
-    orientation_0 = Orientation(1, 0, 0, 0, F)
-    orientation_1 = Orientation(0.8944272, 0, 0.4472136, 0, F)
+    orientation_0 = Orientation[F](1, 0, 0, 0)
+    orientation_1 = Orientation[F](0.8944272, 0, 0.4472136, 0)
 
     # Then
     assert (
@@ -39,7 +39,7 @@ def test__orientation_init__produces_correct_components_for_already_normed_quate
 
 def test__orientation_init__normalizes_non_normed_quaternion():
     # Given
-    orientation = Orientation(2, 0, 1, 0, F)
+    orientation = Orientation[F](2, 0, 1, 0)
 
     # When
     normed = orientation.as_tuple()
@@ -50,7 +50,7 @@ def test__orientation_init__normalizes_non_normed_quaternion():
 
 def test__orientation_init__retains_normed_quaternion():
     # Given
-    orientation = Orientation(0.8944272, 0, 0.4472136, 0, F)
+    orientation = Orientation[F](0.8944272, 0, 0.4472136, 0)
 
     # When
     normed = orientation.as_tuple()
@@ -61,9 +61,9 @@ def test__orientation_init__retains_normed_quaternion():
 
 def test__orientation_eq__equivalent_orientations_are_equal():
     # Given
-    orientation_0 = Orientation(4.0, 3.0, 2.0, 1.0, F)
-    orientation_1 = Orientation(4, 3, 2, 1, F)
-    orientation_2 = Orientation(1, 2, 3, 4, F)
+    orientation_0 = Orientation[F](4.0, 3.0, 2.0, 1.0)
+    orientation_1 = Orientation[F](4, 3, 2, 1)
+    orientation_2 = Orientation[F](1, 2, 3, 4)
 
     # Then
     assert orientation_0 == orientation_0
@@ -75,9 +75,9 @@ def test__orientation_eq__equivalent_orientations_are_equal():
 
 def test__orientation_eq__distinct_orientations_are_not_equal():
     # Given
-    orientation_0 = Orientation(4.0, 3.0, 2.0, 1.0, F)
-    orientation_1 = Orientation(4, 3, 2, 1, F)
-    orientation_2 = Orientation(1, 2, 3, 4, F)
+    orientation_0 = Orientation[F](4.0, 3.0, 2.0, 1.0)
+    orientation_1 = Orientation[F](4, 3, 2, 1)
+    orientation_2 = Orientation[F](1, 2, 3, 4)
 
     # Then
     assert orientation_0 != orientation_2
@@ -88,7 +88,7 @@ def test__orientation_eq__distinct_orientations_are_not_equal():
 
 def test__orientation_repr__orientation_describes_four_named_components():
     # Given
-    orientation = Orientation(1, 0, 0, 0, F)
+    orientation = Orientation[F](1, 0, 0, 0)
 
     # Then
     assert repr(orientation) == "Orientation(w=1.0, x=0.0, y=0.0, z=0.0)"
@@ -96,7 +96,7 @@ def test__orientation_repr__orientation_describes_four_named_components():
 
 def test__orientation_str__orientation_describes_four_named_components():
     # Given
-    orientation = Orientation(1, 0, 0, 0, F)
+    orientation = Orientation[F](1, 0, 0, 0)
 
     # Then
     assert str(orientation) == "Orientation(w=1.0, x=0.0, y=0.0, z=0.0)"
@@ -104,7 +104,7 @@ def test__orientation_str__orientation_describes_four_named_components():
 
 def test__orientation_as_tuple__returns_xyz_tuple():
     # Given
-    orientation = Orientation(4.0, 3.0, 2.0, 1.0, F)
+    orientation = Orientation[F](4.0, 3.0, 2.0, 1.0)
 
     # Then
     assert orientation.as_tuple() == (orientation.w, orientation.x, orientation.y, orientation.z)
@@ -115,7 +115,7 @@ def test__orientation_from_values__constructs_equivalent_orientation_from_list()
     values = [4.0, 3.0, 2.0, 1.0]
 
     # When
-    orientation = Orientation.from_values(values, F)
+    orientation = Orientation.from_values(values)
 
     # Then
     assert orientation == Orientation(4.0, 3.0, 2.0, 1.0)
@@ -126,7 +126,7 @@ def test__orientation_from_values__constructs_equivalent_orientation_from_np_arr
     values: np.ndarray[Any, Any] = np.array([4.0, 3.0, 2.0, 1.0])
 
     # When
-    orientation = Orientation.from_values(values, F)
+    orientation = Orientation.from_values(values)
 
     # Then
     assert orientation == Orientation(4.0, 3.0, 2.0, 1.0)
@@ -138,7 +138,7 @@ def test__orientation_from_values__raises_error_on_improper_length():
 
     # When
     with pytest.raises(ValueError) as exception:
-        _ = Orientation.from_values(values, F)
+        _ = Orientation.from_values(values)
 
     # Then
     assert (
@@ -150,7 +150,7 @@ def test__orientation_from_values__raises_error_on_improper_length():
 def test__orientation_conjugate__returns_reverse_rotation():
     # Given
     # Rotation positive 90 degrees about the X axis
-    orientation = Orientation(0.525322, 0.8509035, 0, 0, F)
+    orientation = Orientation[F](0.525322, 0.8509035, 0, 0)
 
     #  When
     conjugate = orientation.conjugate(Any)
@@ -236,7 +236,7 @@ def test__orientation_axangle_to_quat__fails_on_zero_axis():
 
 def test__euler_orientation_repr__returns_correct_string():
     # Given
-    euler_orientation = EulerOrientation(1.2345, 0, 0, F)
+    euler_orientation = EulerOrientation[F](1.2345, 0, 0)
 
     # Then
     assert repr(euler_orientation) == "EulerOrientation(1.2345, 0, 0)"
@@ -244,7 +244,7 @@ def test__euler_orientation_repr__returns_correct_string():
 
 def test__euler_orientation_str__returns_correct_string():
     # Given
-    euler_orientation = EulerOrientation(1.2345, 0, 0, F)
+    euler_orientation = EulerOrientation[F](1.2345, 0, 0)
 
     # Then
     assert str(euler_orientation) == "roll = 1.23; pitch = 0.00; yaw = 0.00"

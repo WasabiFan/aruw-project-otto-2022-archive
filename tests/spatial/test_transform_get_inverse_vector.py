@@ -22,7 +22,7 @@ def assert_approx_equal(a: Vector[InFrame], b: Vector[InFrame]):
 
 def test__transform_get_inverse__unit_transform_does_nothing():
     # Given
-    input_vec = Vector(5, 6, 7, TestParentFrame)
+    input_vec = Vector[TestParentFrame](5, 6, 7)
     transform = Transform[TestParentFrame, TestChildFrame](
         Position(0, 0, 0), Orientation(1, 0, 0, 0)
     )
@@ -38,7 +38,7 @@ def test__transform_get_inverse__unit_transform_does_nothing():
 
 def test__transform_get_inverse__90_degrees_x_axis_with_non_normed_quaternion_inverses_correctly():
     # Given
-    input_vec = Vector(1, 2, 3, TestParentFrame)
+    input_vec = Vector[TestParentFrame](1, 2, 3)
     # positive 90 deg about the X axis
     transform = Transform[TestParentFrame, TestChildFrame](
         Position(0, 0, 0), Orientation(0.7071068, 0.7071068, 0, 0)
@@ -55,7 +55,7 @@ def test__transform_get_inverse__90_degrees_x_axis_with_non_normed_quaternion_in
 
 def test__transform_get_inverse__90_degrees_y_axis_with_non_normed_quaternion_inverses_correctly():
     # Given
-    input_vec = Vector(5, 6, 7, TestParentFrame)
+    input_vec = Vector[TestParentFrame](5, 6, 7)
     # positive 90 deg about the Y axis
     transform = Transform[TestParentFrame, TestChildFrame](
         Position(0, 0, 0), Orientation(0.7071068, 0, 0.7071068, 0)
@@ -72,7 +72,7 @@ def test__transform_get_inverse__90_degrees_y_axis_with_non_normed_quaternion_in
 
 def test__transform_get_inverse__90_degrees_z_axis_with_non_normed_quaternion_inverses_correctly():
     # Given
-    input_vec = Vector(5, 6, 7, TestParentFrame)
+    input_vec = Vector[TestParentFrame](5, 6, 7)
     # positive 90 deg about the Z axis
     transform = Transform[TestParentFrame, TestChildFrame](
         Position(0, 0, 0), Orientation(0.7071068, 0, 0, 0.7071068)
@@ -89,7 +89,7 @@ def test__transform_get_inverse__90_degrees_z_axis_with_non_normed_quaternion_in
 
 def test__transform_get_inverse__rotation_more_than_90_negative_inverses_correctly():
     # Given
-    input_vec = Vector(1, 1, 1, TestParentFrame)
+    input_vec = Vector[TestParentFrame](1, 1, 1)
     # negative 135 deg about the Y axis
     transform = Transform[TestParentFrame, TestChildFrame](
         Position(0, 0, 0), Orientation(0.3826834, 0, -0.9238795, 0)
@@ -106,7 +106,7 @@ def test__transform_get_inverse__rotation_more_than_90_negative_inverses_correct
 
 def test__transform_get_inverse__90_degrees_x_axis_negative_initial_vector_inverses_correctly():
     # Given
-    input_vec = Vector(-4, 2, -10, TestParentFrame)
+    input_vec = Vector[TestParentFrame](-4, 2, -10)
     # positive 90 deg about the X axis
     transform = Transform[TestParentFrame, TestChildFrame](
         Position(0, 0, 0), Orientation(0.7071068, 0.7071068, 0, 0)
@@ -123,7 +123,7 @@ def test__transform_get_inverse__90_degrees_x_axis_negative_initial_vector_inver
 
 def test__transform_get_inverse__rotation_and_translation_inverse_works():
     # Given
-    input_vec = Vector(11, 9, 6, TestParentFrame)
+    input_vec = Vector[TestParentFrame](11, 9, 6)
 
     # random transform with arbitrarily chosen rotation and translation
     transform = Transform[TestParentFrame, TestChildFrame](
