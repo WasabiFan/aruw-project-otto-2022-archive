@@ -14,8 +14,8 @@ class F(Frame):
 
 def test__transform_constructor__constructs_from_objects():
     # Given
-    trans = Position(1, 2, 3, F)
-    rot = Orientation(1, 0, 0, 0, F)
+    trans = Position[F](1, 2, 3)
+    rot = Orientation[F](1, 0, 0, 0)
 
     # When
     transform = Transform[F, F](trans, rot)

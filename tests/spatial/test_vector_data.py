@@ -14,8 +14,8 @@ class F(Frame):
 
 def test__init__produces_correct_components():
     # Given
-    vector_0 = Vector(8, 6, 11, F)
-    vector_1 = Vector(3.0, 4.0, 5.0, F)
+    vector_0 = Vector[F](8, 6, 11)
+    vector_1 = Vector[F](3.0, 4.0, 5.0)
 
     # Then
     assert vector_0.x == 8 and vector_0.y == 6 and vector_0.z == 11
@@ -24,9 +24,9 @@ def test__init__produces_correct_components():
 
 def test__eq__equivalent_vectors_are_equal():
     # Given
-    vector_0 = Vector(4.0, 3.0, 2.0, F)
-    vector_1 = Vector(4, 3, 2, F)
-    vector_2 = Vector(1, 2, 3, F)
+    vector_0 = Vector[F](4.0, 3.0, 2.0)
+    vector_1 = Vector[F](4, 3, 2)
+    vector_2 = Vector[F](1, 2, 3)
 
     # Then
     assert vector_0 == vector_0
@@ -42,9 +42,9 @@ def test__eq__equivalent_vectors_are_equal():
 
 def test__eq__distinct_vectors_are_not_equal():
     # Given
-    vector_0 = Vector(4.0, 3.0, 2.0, F)
-    vector_1 = Vector(4, 3, 2, F)
-    vector_2 = Vector(1, 2, 3, F)
+    vector_0 = Vector[F](4.0, 3.0, 2.0)
+    vector_1 = Vector[F](4, 3, 2)
+    vector_2 = Vector[F](1, 2, 3)
 
     # Then
     assert vector_0 != vector_2
@@ -55,7 +55,7 @@ def test__eq__distinct_vectors_are_not_equal():
 
 def test__repr__vector_describes_three_named_components():
     # Given
-    vector = Vector(8, 6, 11, F)
+    vector = Vector[F](8, 6, 11)
 
     # Then
     assert vector.__repr__() == "Vector(x=8, y=6, z=11)"
@@ -63,7 +63,7 @@ def test__repr__vector_describes_three_named_components():
 
 def test__str__vector_describes_three_named_components():
     # Given
-    vector = Vector(3, 4, 5, F)
+    vector = Vector[F](3, 4, 5)
 
     # Then
     assert vector.__str__() == "Vector(x=3, y=4, z=5)"
@@ -71,7 +71,7 @@ def test__str__vector_describes_three_named_components():
 
 def test__as_tuple__returns_xyz_tuple():
     # Given
-    vector = Vector(4.0, 3.0, 2.0, F)
+    vector = Vector[F](4.0, 3.0, 2.0)
 
     # Then
     assert vector.as_tuple() == (4.0, 3.0, 2.0)

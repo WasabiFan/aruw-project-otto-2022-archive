@@ -1,4 +1,4 @@
-from dataclasses import InitVar, dataclass
+from dataclasses import dataclass
 from typing import Any, Collection, Generic, Tuple, Type, TypeVar
 
 import transforms3d  # type: ignore
@@ -35,10 +35,6 @@ class Orientation(Generic[InFrame]):
         x: *x* component of the quaternion representation of this Orientation.
         y: *y* component of the quaternion representation of this Orientation.
         z: *z* component of the quaternion representation of this Orientation.
-        in_frame: Optional reference frame (class type) in which this Orientation is specified.
-            Constrains the frame type inferred by the type checker. Works only for concrete frame
-            types (not generics). If you have a generic parameter for the frame, specify the frame
-            using bracket notation on the field's type.
     """
 
     w: float
@@ -46,11 +42,7 @@ class Orientation(Generic[InFrame]):
     y: float
     z: float
 
-    # "init-only variable" used as an easy way to supply a type hint in the constructor
-    # https://docs.python.org/3/library/dataclasses.html#init-only-variables
-    in_frame: InitVar[Type[InFrame]] = Any
-
-    def __post_init__(self, in_frame: Type[InFrame]):
+    def __post_init__(self):
         """post-init hook for the @dataclass's generated __init__ function."""
         self._normalize_in_place()
 
@@ -244,8 +236,6 @@ class EulerOrientation(Generic[InFrame]):
     roll: float
     pitch: float
     yaw: float
-
-    in_frame: InitVar[Type[InFrame]] = Any
 
     def __repr__(self):
         """

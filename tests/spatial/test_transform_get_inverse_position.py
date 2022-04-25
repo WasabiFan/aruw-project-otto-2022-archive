@@ -23,7 +23,7 @@ def assert_approx_equal(a: Position[InFrame], b: Position[InFrame]):
 
 def test__transform_provider_get_inverse__translation():
     # Given
-    input_pos = Position(4, 8, 5, TestParentFrame)
+    input_pos = Position[TestParentFrame](4, 8, 5)
     # no rotation with only translation
     transform = Transform[TestParentFrame, TestChildFrame](
         Position(1, 2, 3), Orientation(1, 0, 0, 0)
@@ -40,7 +40,7 @@ def test__transform_provider_get_inverse__translation():
 
 def test__transform_get_inverse_rotation():
     # Given
-    input_pos = Position(4, 8, 5, TestParentFrame)
+    input_pos = Position[TestParentFrame](4, 8, 5)
     # no rotation with random rotation
     transform = Transform[TestParentFrame, TestChildFrame](
         Position(0, 0, 0),
@@ -58,7 +58,7 @@ def test__transform_get_inverse_rotation():
 
 def test__transform_get_inverse__rotation_90_degrees_x_axis_inversed_correctly():
     # Given
-    input_pos = Position(4, 8, 5, TestParentFrame)
+    input_pos = Position[TestParentFrame](4, 8, 5)
     # rotated 90 degrees about X axis
     transform = Transform[TestParentFrame, TestChildFrame](
         Position(1, 2, 3), Orientation(0.7071068, 0.7071068, 0, 0)
@@ -75,7 +75,7 @@ def test__transform_get_inverse__rotation_90_degrees_x_axis_inversed_correctly()
 
 def test__transform_get_inverse__rotation_more_than_90_negative_inverses_correctly():
     # Given
-    input_pos = Position(4, 8, 5, TestParentFrame)
+    input_pos = Position[TestParentFrame](4, 8, 5)
     # negative 135 deg about the Y axis
     transform = Transform[TestParentFrame, TestChildFrame](
         Position(1, 2, 3), Orientation(0.3826834, 0, -0.9238795, 0)
@@ -92,7 +92,7 @@ def test__transform_get_inverse__rotation_more_than_90_negative_inverses_correct
 
 def test__transform_get_inverse__inverse_point_at_child_frame_origin():
     # Given
-    input_pos = Position(3, 4, 5, TestParentFrame)
+    input_pos = Position[TestParentFrame](3, 4, 5)
     transform = Transform[TestParentFrame, TestChildFrame](
         Position(3, 4, 5),
         Orientation(0.3481553, 0.522233, 0.6963106, 0.3481553),
@@ -109,7 +109,7 @@ def test__transform_get_inverse__inverse_point_at_child_frame_origin():
 
 def test__transform_get_inverse__rotation_and_translation_inverse_works():
     # Given
-    input_pos = Position(11, 9, 6, TestParentFrame)
+    input_pos = Position[TestParentFrame](11, 9, 6)
 
     # random transform with arbitrarily chosen rotation and translation
     transform = Transform[TestParentFrame, TestChildFrame](
@@ -130,7 +130,7 @@ def test__transform_get_inverse__degenerate_cases():
     # Confirms that output is some particular value to catch degenerate cases
 
     # Given
-    input_pos = Position(2, 3, 4, TestParentFrame)
+    input_pos = Position[TestParentFrame](2, 3, 4)
     # negative 135 deg about the Y axis
     transform = Transform[TestParentFrame, TestChildFrame](
         Position(1, 2, 3), Orientation(0.3826834, 0, -0.9238795, 0)

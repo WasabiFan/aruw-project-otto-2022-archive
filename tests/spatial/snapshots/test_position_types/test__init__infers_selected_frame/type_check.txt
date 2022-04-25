@@ -1,2 +1,2 @@
 snippet.py
-  snippet.py:7:17 - information: Type of "Position(1, 2, 3, F)" is "Position[F]"
+  snippet.py:7:17 - information: Type of "Position[F](1, 2, 3)" is "Position[F]"

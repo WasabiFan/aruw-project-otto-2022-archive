@@ -36,9 +36,9 @@ class AutoAimTargetUpdateMessage(SerializableMessage):
             mcb_timestamp: the timestamp of the odometry used to compute this result
         """
         return cls(
-            Position(0, 0, 0, WorldFrame),
-            Vector(0, 0, 0, WorldFrame),
-            Vector(0, 0, 0, WorldFrame),
+            Position[WorldFrame](0, 0, 0),
+            Vector[WorldFrame](0, 0, 0),
+            Vector[WorldFrame](0, 0, 0),
             False,
             mcb_timestamp,
         )

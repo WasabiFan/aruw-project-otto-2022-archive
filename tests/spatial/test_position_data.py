@@ -15,8 +15,8 @@ class F(Frame):
 
 def test__init__produces_correct_coordinates():
     # Given
-    position_0 = Position(8, 6, 11, F)
-    position_1 = Position(3.0, 4.0, 5.0, F)
+    position_0 = Position[F](8, 6, 11)
+    position_1 = Position[F](3.0, 4.0, 5.0)
 
     # Then
     assert position_0.x == 8 and position_0.y == 6 and position_0.z == 11
@@ -25,9 +25,9 @@ def test__init__produces_correct_coordinates():
 
 def test__eq__equivalent_points_are_equal():
     # Given
-    position_0 = Position(4.0, 3.0, 2.0, F)
-    position_1 = Position(4, 3, 2, F)
-    position_2 = Position(1, 2, 3, F)
+    position_0 = Position[F](4.0, 3.0, 2.0)
+    position_1 = Position[F](4, 3, 2)
+    position_2 = Position[F](1, 2, 3)
 
     # Then
     assert position_0 == position_0
@@ -39,9 +39,9 @@ def test__eq__equivalent_points_are_equal():
 
 def test__eq__distinct_points_are_not_equal():
     # Given
-    position_0 = Position(4.0, 3.0, 2.0, F)
-    position_1 = Position(4, 3, 2, F)
-    position_2 = Position(1, 2, 3, F)
+    position_0 = Position[F](4.0, 3.0, 2.0)
+    position_1 = Position[F](4, 3, 2)
+    position_2 = Position[F](1, 2, 3)
 
     # Then
     assert position_0 != position_2
@@ -52,7 +52,7 @@ def test__eq__distinct_points_are_not_equal():
 
 def test__repr__position_describes_three_named_coordinates():
     # Given
-    position = Position(8, 6, 11, F)
+    position = Position[F](8, 6, 11)
 
     # Then
     assert position.__repr__() == "Position(x=8, y=6, z=11)"
@@ -60,7 +60,7 @@ def test__repr__position_describes_three_named_coordinates():
 
 def test__str__position_describes_three_named_coordinates():
     # Given
-    position = Position(3, 4, 5, F)
+    position = Position[F](3, 4, 5)
 
     # Then
     assert position.__str__() == "Position(x=3, y=4, z=5)"
@@ -68,7 +68,7 @@ def test__str__position_describes_three_named_coordinates():
 
 def test__as_tuple__returns_xyz_tuple():
     # Given
-    position = Position(4.0, 3.0, 2.0, F)
+    position = Position[F](4.0, 3.0, 2.0)
 
     # Then
     assert position.as_tuple() == (4.0, 3.0, 2.0)
@@ -79,7 +79,7 @@ def test__from_values__constructs_equivalent_position_from_list():
     values = [4.0, 3.0, 2.0]
 
     # When
-    position = Position.from_values(values, F)
+    position = Position.from_values(values)
 
     # Then
     assert position == Position(4.0, 3.0, 2.0)
@@ -90,7 +90,7 @@ def test__from_values__constructs_equivalent_position_from_np_array():
     values: np.ndarray[Any, Any] = np.array([4.0, 3.0, 2.0])
 
     # When
-    position = Position.from_values(values, F)
+    position = Position.from_values(values)
 
     # Then
     assert position == Position(4.0, 3.0, 2.0)
@@ -102,7 +102,7 @@ def test__from_values__raises_error_on_improper_length():
 
     # When
     with pytest.raises(ValueError) as exception:
-        _ = Position.from_values(values, F)
+        _ = Position.from_values(values)
 
     # Then
     assert (
@@ -115,8 +115,8 @@ def test__add__returns_correct_coordinates():
     # Given
     position_values = [1.0, 2.0, 3.0]
     vector_values = [-1.0, 0.0, 1.0]
-    position = Position.from_values(position_values, F)
-    vector = Vector.from_values(vector_values, F)
+    position = Position.from_values(position_values)
+    vector = Vector.from_values(vector_values)
 
     # When
     result = position + vector
@@ -129,8 +129,8 @@ def test__add__commutative():
     # Given
     position_values = [1.0, 2.0, 3.0]
     vector_values = [-1.0, 0.0, 1.0]
-    position = Position.from_values(position_values, F)
-    vector = Vector.from_values(vector_values, F)
+    position = Position.from_values(position_values)
+    vector = Vector.from_values(vector_values)
 
     # When
     result1 = position + vector
@@ -144,8 +144,8 @@ def test__subtract__returns_correct_coordinates():
     # Given
     position_values = [1.0, 2.0, 3.0]
     vector_values = [-1.0, 0.0, 1.0]
-    position = Position.from_values(position_values, F)
-    vector = Vector.from_values(vector_values, F)
+    position = Position.from_values(position_values)
+    vector = Vector.from_values(vector_values)
 
     # When
     result = position - vector

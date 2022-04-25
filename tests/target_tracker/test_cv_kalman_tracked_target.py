@@ -46,7 +46,7 @@ def test__deserialization__successful_deserialization():
 
 def test__init__approximately_accepts_init_position():
     # Given
-    init_pos = Position(1, 1, 1, WorldFrame)
+    init_pos = Position[WorldFrame](1, 1, 1)
     init_time = JetsonTimestamp(1000000)
 
     # When
@@ -60,7 +60,7 @@ def test__init__approximately_accepts_init_position():
 
 def test__extrapolate_position__first_extrapolation_yields_no_movement():
     # Given
-    init_pos = Position(0, 0, 0, WorldFrame)
+    init_pos = Position[WorldFrame](0, 0, 0)
     init_time = JetsonTimestamp(0)
     tracked_target = OpenCVKalmanTrackedTarget(test_config, init_pos, init_time, 1)
     final_time = JetsonTimestamp(1000000)
@@ -69,12 +69,12 @@ def test__extrapolate_position__first_extrapolation_yields_no_movement():
     extrapolated_pos = tracked_target.extrapolate_position(final_time)
 
     # Then
-    assert extrapolated_pos == Position(0, 0, 0, WorldFrame)
+    assert extrapolated_pos == Position[WorldFrame](0, 0, 0)
 
 
 def test__extrapolate_position__preserves_internal_state():
     # Given
-    init_pos = Position(0, 0, 0, WorldFrame)
+    init_pos = Position[WorldFrame](0, 0, 0)
     init_time = JetsonTimestamp(0)
     tracked_target = OpenCVKalmanTrackedTarget(test_config, init_pos, init_time, 1)
     init_attributes = tracked_target.__dict__
@@ -89,10 +89,10 @@ def test__extrapolate_position__preserves_internal_state():
 
 def test__update_from_new_position_measurement__first_update_deduces_and_accepts_velocity():
     # Given
-    init_pos = Position(0, 0, 0, WorldFrame)
+    init_pos = Position[WorldFrame](0, 0, 0)
     init_time = JetsonTimestamp(0)
     tracked_target = OpenCVKalmanTrackedTarget(test_config, init_pos, init_time, 1)
-    new_pos = Position(1, 0, 0, WorldFrame)
+    new_pos = Position[WorldFrame](1, 0, 0)
     new_time = JetsonTimestamp(1000000)
 
     # When
@@ -100,16 +100,16 @@ def test__update_from_new_position_measurement__first_update_deduces_and_accepts
 
     # Then
     assert_positions_approx_equal(
-        tracked_target.latest_estimated_position, Position(1, 0, 0, WorldFrame)
+        tracked_target.latest_estimated_position, Position[WorldFrame](1, 0, 0)
     )
     assert_vectors_approx_equal(
-        tracked_target.latest_estimated_velocity, Vector(1, 0, 0, WorldFrame)
+        tracked_target.latest_estimated_velocity, Vector[WorldFrame](1, 0, 0)
     )
 
 
 def test__update_from_extrapolation__updated_position_equals_extrapolation():
     # Given
-    init_pos = Position(0, 0, 0, WorldFrame)
+    init_pos = Position[WorldFrame](0, 0, 0)
     init_time = JetsonTimestamp(0)
     tracked_target = OpenCVKalmanTrackedTarget(test_config, init_pos, init_time, 1)
     final_time = JetsonTimestamp(1000000)

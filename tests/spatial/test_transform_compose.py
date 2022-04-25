@@ -35,7 +35,7 @@ def test__transform_compose__rotation_only_works():
         Position[TestIntermediateFrame](0, 0, 0),
         Orientation[TestIntermediateFrame].from_euler_angles(73, -12, -230),
     )
-    input_pos = Position(11, 9, 6, TestParentFrame)
+    input_pos = Position[TestParentFrame](11, 9, 6)
 
     # When
     composed_transform = transform_a.compose(transform_b)
@@ -58,7 +58,7 @@ def test__transform_compose__rotation_and_translation_works():
         Position[TestIntermediateFrame](-3.5, 5, 2),
         Orientation[TestIntermediateFrame].from_euler_angles(73, -12, -230),
     )
-    input_pos = Position(11, 9, 6, TestParentFrame)
+    input_pos = Position[TestParentFrame](11, 9, 6)
 
     # When
     composed_transform = transform_a.compose(transform_b)
