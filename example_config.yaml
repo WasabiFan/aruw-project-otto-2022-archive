@@ -76,6 +76,23 @@ tracker:
   # Age in seconds beyond which known targets are forgotten
   max_staleness: 0.05s
 
+target_selector:
+  # maximum_score_threshold: None
+  max_radius: 0.4
+
+robot_clusterer:
+  min_radius: 0.0
+  max_radius: 0.5
+  age_limit: 150ms
+  interpolation_coefficient: 0.95
+
+beyblade_identifier:
+  max_radius: 0.5
+  relative_velocity_magnitude_threshold: 0.7
+  enter_interpolation_coefficient: 0.75
+  exit_interpolation_coefficient: 0.95
+  indicator_threshold: 0.5
+
 target_estimation:
   # Number of orthogonal variables
   num_independent_vars: 3

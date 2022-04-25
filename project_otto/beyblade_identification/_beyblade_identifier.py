@@ -4,8 +4,8 @@ from project_otto.spatial import Position
 from project_otto.target_tracker import TrackedTarget
 from project_otto.timestamps import JetsonTimestamp
 
-from ._beyblade_identifier_config import BeybladeIdentifierConfig
 from ._beyblade_indicator import BeybladeIndicator
+from ._config import BeybladeIdentifierConfiguration
 
 InTrackedTarget = TypeVar("InTrackedTarget", bound="TrackedTarget")
 
@@ -18,16 +18,16 @@ class BeybladeIdentifier(Generic[InTrackedTarget]):
     beyblade indicators. At each time step, the update method is intended to be called with
     two lists corresponding to robot tracked targets and plate tracked targets. Each plate is
     associated with a robot iff the distance in 3d space between the plate and robot is below
-    the max_radius in the provided BeybladeIdentifierConfig.
+    the max_radius in the provided BeybladeIdentifierConfiguration.
 
     Args:
         config: the configuration for the beyblade identifier.
     """
 
-    _config: BeybladeIdentifierConfig
+    _config: BeybladeIdentifierConfiguration
     _tracked_robots: Dict[int, BeybladeIndicator[JetsonTimestamp]]
 
-    def __init__(self, config: BeybladeIdentifierConfig):
+    def __init__(self, config: BeybladeIdentifierConfiguration):
         self._config = config
         self._tracked_robots = {}
 

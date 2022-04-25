@@ -3,10 +3,13 @@ Configurations used in Project Otto.
 """
 from dataclasses import dataclass
 
+from project_otto.beyblade_identification import BeybladeIdentifierConfiguration
 from project_otto.data_logging import LogDirectorySelectorConfig, VideoDumperConfiguration
 from project_otto.frames import ColorCameraFrame, OdometryReferencePointFrame, TurretFrame
+from project_otto.robot_clustering import RobotClustererConfiguration
 from project_otto.spatial import Transform
 from project_otto.target_detector import DetectorConfiguration, TargetPruneConfiguration
+from project_otto.target_selection import TargetSelectorConfiguration
 from project_otto.target_tracker import TargetConfiguration, TrackerConfiguration
 from project_otto.time import Duration, TimestampedHistoryBufferConfiguration
 from project_otto.uart import (
@@ -100,3 +103,6 @@ class ApplicationConfiguration:
     # "backend"
     tracker: TrackerConfiguration
     target_estimation: TargetConfiguration
+    target_selector: TargetSelectorConfiguration
+    robot_clusterer: RobotClustererConfiguration
+    beyblade_identifier: BeybladeIdentifierConfiguration

@@ -5,14 +5,14 @@ from project_otto.spatial import Position
 from project_otto.target_tracker import TrackedTarget
 from project_otto.timestamps import JetsonTimestamp
 
-from ._robot_tracker_config import RobotTrackerConfig
+from ._config import RobotClustererConfiguration
 from ._target_grouper import TargetGrouper
 from ._variable_k_means import VariableKMeans
 
 InTrackedTarget = TypeVar("InTrackedTarget", bound="TrackedTarget")
 
 
-class RobotTracker(Generic[InTrackedTarget]):
+class RobotClusterer(Generic[InTrackedTarget]):
     """
     Represents the robot tracker state.
 
@@ -50,7 +50,7 @@ class RobotTracker(Generic[InTrackedTarget]):
         return self._variable_k_means.centers
 
     @classmethod
-    def from_config(cls, config: RobotTrackerConfig) -> "RobotTracker[InTrackedTarget]":
+    def from_config(cls, config: RobotClustererConfiguration) -> "RobotClusterer[InTrackedTarget]":
         """Constructs a robot tracker from the provided config."""
         return cls(
             TargetGrouper(config.min_radius, config.max_radius),

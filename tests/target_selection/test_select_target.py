@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from project_otto.frames import TurretFrame, WorldFrame
 from project_otto.spatial import Orientation, Position, Transform
 from project_otto.target_selection import (
-    TargetSelectorConfig,
+    TargetSelectorConfiguration,
     TurretDistanceRule,
     TurretRotationDifferenceRule,
     select_target,
@@ -35,7 +35,7 @@ class NullTransformProvider:
 
 def test__target_selector__return_none_when_no_valid_target():
     # Given
-    config = TargetSelectorConfig(maximum_score_threshold=None, max_radius=0.5)
+    config = TargetSelectorConfiguration(maximum_score_threshold=None, max_radius=0.5)
     rules = [(TurretDistanceRule(5, NullTransformProvider()), 1)]
     invalid_target1 = DummyTrackedTarget(Position(10, 0, 0))
     invalid_target2 = DummyTrackedTarget(Position(0, 0, 10))
@@ -49,7 +49,7 @@ def test__target_selector__return_none_when_no_valid_target():
 
 def test__target_selector__select_best_target():
     # Given
-    config = TargetSelectorConfig(maximum_score_threshold=None, max_radius=0.5)
+    config = TargetSelectorConfiguration(maximum_score_threshold=None, max_radius=0.5)
     rules = [
         (TurretDistanceRule(5, NullTransformProvider()), 1),
         (TurretRotationDifferenceRule(NullTransformProvider()), 1),
@@ -67,7 +67,7 @@ def test__target_selector__select_best_target():
 
 def test__target_selector__select_best_with_different_weights():
     # Given
-    config = TargetSelectorConfig(maximum_score_threshold=None, max_radius=0.5)
+    config = TargetSelectorConfiguration(maximum_score_threshold=None, max_radius=0.5)
     rules = [
         (TurretDistanceRule(5, NullTransformProvider()), 0.2),
         (TurretRotationDifferenceRule(NullTransformProvider()), 1),
@@ -84,7 +84,7 @@ def test__target_selector__select_best_with_different_weights():
 
 def test__target_selector__return_none_when_no_target_reach_maximum_score():
     # Given
-    config = TargetSelectorConfig(maximum_score_threshold=80, max_radius=0.5)
+    config = TargetSelectorConfiguration(maximum_score_threshold=80, max_radius=0.5)
     rules = [(TurretDistanceRule(5, NullTransformProvider()), 1)]
     target1 = DummyTrackedTarget(Position(4, 2, 0))
     target2 = DummyTrackedTarget(Position(3, 0, 3))

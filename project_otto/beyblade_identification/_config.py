@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 
 @dataclass
-class BeybladeIdentifierConfig:
+class BeybladeIdentifierConfiguration:
     """
     Represents the beyblade identifier configuration state.
 

@@ -3,7 +3,7 @@ from typing import Optional
 
 
 @dataclass
-class TargetSelectorConfig:
+class TargetSelectorConfiguration:
     """
     Configuration for how targets should be evaluated and selected.
 

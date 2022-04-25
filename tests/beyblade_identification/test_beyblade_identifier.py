@@ -1,4 +1,4 @@
-from project_otto.beyblade_identification import BeybladeIdentifier, BeybladeIdentifierConfig
+from project_otto.beyblade_identification import BeybladeIdentifier, BeybladeIdentifierConfiguration
 from project_otto.frames import WorldFrame
 from project_otto.spatial import Position, Vector
 from project_otto.target_tracker import TrackedTarget
@@ -37,8 +37,8 @@ class FakeTrackedTarget(TrackedTarget):
         return self
 
 
-def get_configuration() -> BeybladeIdentifierConfig:
-    return BeybladeIdentifierConfig(
+def get_configuration() -> BeybladeIdentifierConfiguration:
+    return BeybladeIdentifierConfiguration(
         max_radius=1.0,
         relative_velocity_magnitude_threshold=2.0,
         enter_interpolation_coefficient=0.25,
