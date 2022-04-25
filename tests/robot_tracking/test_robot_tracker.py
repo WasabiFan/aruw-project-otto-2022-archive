@@ -5,7 +5,7 @@ from typing import List
 import numpy as np
 
 from project_otto.frames import WorldFrame
-from project_otto.robot_tracking import RobotTracker, RobotTrackerConfig
+from project_otto.robot_clustering import RobotClusterer, RobotClustererConfiguration
 from project_otto.spatial import Position, Vector
 from project_otto.target_tracker import TrackedTarget
 from project_otto.time import Duration
@@ -71,8 +71,8 @@ def test__full_integration__finds_centers_two_spinning():
         b0.append(b_center + 0.25 * Vector[WorldFrame](math.cos(-t), math.sin(-t), 0.0))
         b1.append(b_center + 0.25 * Vector[WorldFrame](math.sin(-t), -math.cos(-t), 0.0))
 
-    center_tracker = RobotTracker[FakeTrackedTarget].from_config(
-        RobotTrackerConfig(
+    center_tracker = RobotClusterer[FakeTrackedTarget].from_config(
+        RobotClustererConfiguration(
             min_radius=0.05,
             max_radius=1.0,
             age_limit=Duration(2_000_000),

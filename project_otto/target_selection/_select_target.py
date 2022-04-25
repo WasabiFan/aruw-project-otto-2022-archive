@@ -3,14 +3,14 @@ from typing import Optional, Sequence, Tuple, TypeVar
 
 from project_otto.target_tracker import TrackedTarget
 
+from ._config import TargetSelectorConfiguration
 from ._target_selection_rules import TargetSelectionRule
-from ._target_selector_config import TargetSelectorConfig
 
 TargetType = TypeVar("TargetType", bound="TrackedTarget")
 
 
 def select_target(
-    config: TargetSelectorConfig,
+    config: TargetSelectorConfiguration,
     rules: Sequence[Tuple[TargetSelectionRule, float]],
     targets: Sequence[TargetType],
 ) -> Optional[TargetType]:

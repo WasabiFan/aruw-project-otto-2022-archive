@@ -15,7 +15,7 @@ from typing import Any, Callable, Optional, Sequence, Set, Type
 import torch
 
 from project_otto.application_config import ApplicationConfiguration
-from project_otto.beyblade_identification import BeybladeIdentifier, BeybladeIdentifierConfig
+from project_otto.beyblade_identification import BeybladeIdentifier
 from project_otto.config_deserialization import load_yaml_from_file
 from project_otto.data_logging import DiskVideoDumper, LogDirectorySelector, configure_global_logger
 from project_otto.frames import OdometryReferencePointFrame, WorldFrame
@@ -37,7 +37,7 @@ from project_otto.host_communications import RobotIdentityManager, SelectNewTarg
 from project_otto.messages import AutoAimTargetUpdateMessage
 from project_otto.odometry import OdometryState
 from project_otto.robomaster import TeamColor
-from project_otto.robot_tracking import RobotTracker, RobotTrackerConfig
+from project_otto.robot_clustering import RobotClusterer
 from project_otto.spatial import Position, Transform, Vector
 from project_otto.target_detector import (
     CameraRelativeDetectedTargetSet,
@@ -49,14 +49,13 @@ from project_otto.target_detector import (
 from project_otto.target_selection import (
     IdentityRule,
     TargetSelector,
-    TargetSelectorConfig,
     TargetSelectorUpdateState,
     TurretDistanceRule,
     TurretRotationDifferenceRule,
     select_target,
 )
 from project_otto.target_tracker import OpenCVKalmanTrackedTarget, TargetTracker
-from project_otto.time import Duration, TimestampedHistoryBuffer
+from project_otto.time import TimestampedHistoryBuffer
 from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
 from project_otto.transform_providers import ApplicationTransformProvider
 from project_otto.uart import PerseveringReceiver, RxHandler, Serial, Transceiver
@@ -80,26 +79,6 @@ class MainApplication:
         # TODO: add to config file once defaults are supported
         # https://gitlab.com/aruw/vision/project-otto/-/issues/162
         self._realsense_config = RealsenseConfig()
-
-        self._selector_config = TargetSelectorConfig(
-            maximum_score_threshold=None,
-            max_radius=0.4,
-        )
-
-        self._robot_clusterer_config = RobotTrackerConfig(
-            min_radius=0.0,
-            max_radius=0.5,
-            age_limit=Duration(150_000),
-            interpolation_coefficient=0.95,
-        )
-
-        self._beyblade_identifier_config = BeybladeIdentifierConfig(
-            max_radius=0.5,
-            relative_velocity_magnitude_threshold=0.7,
-            enter_interpolation_coefficient=0.75,
-            exit_interpolation_coefficient=0.95,
-            indicator_threshold=0.5,
-        )
 
         self._target_selection_request_manager = SelectNewTargetRequestManager()
         self._robot_identity_manager = RobotIdentityManager()
@@ -205,8 +184,8 @@ class MainApplication:
             self._config.tracker, self._config.target_estimation, OpenCVKalmanTrackedTarget
         )
 
-        self._robot_clusterer = RobotTracker[OpenCVKalmanTrackedTarget].from_config(
-            self._robot_clusterer_config
+        self._robot_clusterer = RobotClusterer[OpenCVKalmanTrackedTarget].from_config(
+            self._config.robot_clusterer
         )
 
         self._robot_tracker = TargetTracker(
@@ -214,8 +193,8 @@ class MainApplication:
         )
 
         self._target_selector = TargetSelector[OpenCVKalmanTrackedTarget](
-            BeybladeIdentifier[OpenCVKalmanTrackedTarget](self._beyblade_identifier_config),
-            max_radius=self._selector_config.max_radius,
+            BeybladeIdentifier[OpenCVKalmanTrackedTarget](self._config.beyblade_identifier),
+            max_radius=self._config.target_selector.max_radius,
         )
 
         end_time = time.perf_counter()
@@ -270,7 +249,7 @@ class MainApplication:
             (TurretRotationDifferenceRule(transform_provider), 2),
         ]
 
-        return lambda targets: select_target(self._selector_config, rules, targets)
+        return lambda targets: select_target(self._config.target_selector, rules, targets)
 
     def _build_plate_selector(
         self,
@@ -283,7 +262,7 @@ class MainApplication:
             (IdentityRule(self._target_selector.plate_target), 0.25),
         ]
 
-        return lambda targets: select_target(self._selector_config, rules, targets)
+        return lambda targets: select_target(self._config.target_selector, rules, targets)
 
     def _build_transform_provider(self, odometry: OdometryState) -> ApplicationTransformProvider:
         world_to_odom_transform = Transform[WorldFrame, OdometryReferencePointFrame](

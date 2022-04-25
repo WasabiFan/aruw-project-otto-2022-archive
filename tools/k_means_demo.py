@@ -7,13 +7,13 @@ import torch
 
 from project_otto import robomaster
 from project_otto.application_config import ApplicationConfiguration
-from project_otto.beyblade_identification import BeybladeIdentifier, BeybladeIdentifierConfig
+from project_otto.beyblade_identification import BeybladeIdentifier, BeybladeIdentifierConfiguration
 from project_otto.config_deserialization import load_yaml_from_file
 from project_otto.frames import WorldFrame
 from project_otto.framesets import RealsenseFrameset
 from project_otto.framesources import RealsenseConfig, RealsenseFramesetSource
 from project_otto.robomaster import TeamColor
-from project_otto.robot_tracking import RobotTracker, RobotTrackerConfig
+from project_otto.robot_clustering import RobotClusterer, RobotClustererConfiguration
 from project_otto.spatial import Position
 from project_otto.target_detector import (
     CameraRelativeDetectedTargetSet,
@@ -35,8 +35,8 @@ def main():
     detector = LightningTargetDetector.from_weights_checkpoint(config.detector)
     rfs = RealsenseFramesetSource(RealsenseConfig())
 
-    clustering = RobotTracker[KalmanTrackedTarget].from_config(
-        RobotTrackerConfig(
+    clustering = RobotClusterer[KalmanTrackedTarget].from_config(
+        RobotClustererConfiguration(
             min_radius=0.0,
             max_radius=0.5,
             age_limit=Duration(150_000),
@@ -49,7 +49,7 @@ def main():
     plate_tracker = TargetTracker(config.tracker, config.target_estimation, KalmanTrackedTarget)
 
     identifier = BeybladeIdentifier[KalmanTrackedTarget](
-        BeybladeIdentifierConfig(
+        BeybladeIdentifierConfiguration(
             max_radius=0.5,
             relative_velocity_magnitude_threshold=0.7,
             enter_interpolation_coefficient=0.75,

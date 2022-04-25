@@ -36,12 +36,7 @@ class VariableKMeans:
     _max_radius: float
     _tracked_centers: List[FilterType]
 
-    def __init__(
-        self,
-        age_limit: Duration,
-        interpolation_coefficient: float,
-        max_radius: float,
-    ):
+    def __init__(self, age_limit: Duration, interpolation_coefficient: float, max_radius: float):
         self._age_limit = age_limit
         self._interpolation_coefficient = interpolation_coefficient
         self._max_radius = max_radius
