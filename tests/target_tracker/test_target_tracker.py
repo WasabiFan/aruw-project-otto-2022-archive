@@ -127,7 +127,7 @@ def test__update__creates_new_measured_target():
 def test__update__one_measured_target_correlates_when_sufficiently_close():
     # Given
     target_tracker = TargetTracker(test_tracker_config, test_target_config, DummyTrackedTarget)
-    target_tracker._targets = [  # type: ignore[reportPrivateUsage]
+    target_tracker._targets = [  # pyright: ignore[reportPrivateUsage]
         DummyTrackedTarget(test_target_config, Position(0, 0, 0), JetsonTimestamp(0), 1)
     ]
     detected_target_set = {
@@ -149,7 +149,7 @@ def test__update__one_measured_target_correlates_when_sufficiently_close():
 def test__update__creates_new_target_when_measured_too_far():
     # Given
     target_tracker = TargetTracker(test_tracker_config, test_target_config, DummyTrackedTarget)
-    target_tracker._targets = [  # type: ignore[reportPrivateUsage]
+    target_tracker._targets = [  # pyright: ignore[reportPrivateUsage]
         DummyTrackedTarget(test_target_config, Position(0, 0, 0), JetsonTimestamp(0), 1)
     ]
     detected_target_set = {
@@ -179,7 +179,7 @@ def test__update__creates_new_target_when_measured_too_far():
 def test__update__closer_measurement_gets_correlated():
     # Given
     target_tracker = TargetTracker(test_tracker_config, test_target_config, DummyTrackedTarget)
-    target_tracker._targets = [  # type: ignore[reportPrivateUsage]
+    target_tracker._targets = [  # pyright: ignore[reportPrivateUsage]
         DummyTrackedTarget(test_target_config, Position(0, 0, 0), JetsonTimestamp(0), 1)
     ]
     detected_target_set = {
@@ -204,7 +204,7 @@ def test__update__closer_measurement_gets_correlated():
 def test__update__drops_stale_target():
     # Given
     target_tracker = TargetTracker(test_tracker_config, test_target_config, DummyTrackedTarget)
-    target_tracker._targets = [  # type: ignore[reportPrivateUsage]
+    target_tracker._targets = [  # pyright: ignore[reportPrivateUsage]
         DummyTrackedTarget(test_target_config, Position(0, 0, 0), JetsonTimestamp(0), 1)
     ]
     detected_target_set: Set[DetectedTargetPosition[WorldFrame]] = set()

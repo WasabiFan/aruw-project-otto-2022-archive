@@ -1,7 +1,5 @@
 from dataclasses import dataclass
 
-from pytest import approx
-
 from project_otto.frames import TurretFrame, WorldFrame
 from project_otto.spatial import Orientation, Position, Transform, Vector
 from project_otto.target_selection import (
@@ -10,6 +8,7 @@ from project_otto.target_selection import (
     TurretRotationDifferenceRule,
 )
 from project_otto.target_tracker import TrackedTarget
+from tests._test_utils import approx
 
 
 class DummyTrackedTarget(TrackedTarget):

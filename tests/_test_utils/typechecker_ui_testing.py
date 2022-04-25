@@ -7,10 +7,10 @@ See test_type_ui_testing_fixture.py for examples.
 
 import os
 import os.path
-from typing import Optional, Set
+from typing import Any, Optional, Set
 
 import pytest
-from pytest_snapshot.plugin import Snapshot  # type: ignore
+from pytest_snapshot.plugin import Snapshot  # pyright: ignore
 
 from tests._test_utils.typechecker import TypecheckContext
 
@@ -58,5 +58,6 @@ class TypecheckSnapshotFixture:
 
 
 @pytest.fixture
-def typecheck_snapshot(snapshot: Snapshot) -> TypecheckSnapshotFixture:
+def typecheck_snapshot(snapshot: Any) -> TypecheckSnapshotFixture:
+    # snapshot is pytest_snapshot.plugin.Snapshot
     return TypecheckSnapshotFixture(snapshot, PROJECT_DEFAULT_PYRIGHT_CONFIG)

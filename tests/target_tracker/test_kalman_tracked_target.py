@@ -2,13 +2,10 @@ import numpy as np
 
 from project_otto.config_deserialization import load_yaml_from_file
 from project_otto.frames import WorldFrame
-from project_otto.spatial import Position, Vector
+from project_otto.spatial import Position
 from project_otto.target_tracker import KalmanTrackedTarget, TargetConfiguration
 from project_otto.timestamps import JetsonTimestamp
-from tests._test_utils.spatial_assertions import (
-    assert_positions_approx_equal,
-    assert_vectors_approx_equal,
-)
+from tests._test_utils import approx
 
 test_config = TargetConfiguration(
     num_independent_vars=3,
@@ -55,7 +52,7 @@ def test__init__approximately_accepts_init_position():
     # Then
     assert tracked_target.latest_update_timestamp == init_time
     assert tracked_target.instance_id == 1
-    assert_positions_approx_equal(tracked_target.latest_estimated_position, Position(1, 1, 1))
+    assert tracked_target.latest_estimated_position.as_tuple() == approx((1, 1, 1))
 
 
 def test__extrapolate_position__first_extrapolation_yields_no_movement():
@@ -84,12 +81,8 @@ def test__update_from_new_position_measurement__first_update_deduces_and_accepts
     tracked_target.update_from_new_position_measurement(new_pos, new_time)
 
     # Then
-    assert_positions_approx_equal(
-        tracked_target.latest_estimated_position, Position[WorldFrame](1, 0, 0)
-    )
-    assert_vectors_approx_equal(
-        tracked_target.latest_estimated_velocity, Vector[WorldFrame](1, 0, 0)
-    )
+    assert tracked_target.latest_estimated_position.as_tuple() == approx((1, 0, 0))
+    assert tracked_target.latest_estimated_velocity.as_tuple() == approx((1, 0, 0))
 
 
 def test__update_from_extrapolation__updated_position_equals_extrapolation():

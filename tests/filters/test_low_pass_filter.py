@@ -1,6 +1,5 @@
-from numpy.testing import assert_array_almost_equal
-
 from project_otto.filters import LowPassFilter, float_interpolation_function
+from tests._test_utils import approx
 from tests._test_utils.fake_timestamp import one_second_interval_generator
 
 
@@ -110,7 +109,7 @@ def test__update___converges_to_correct_value_0():
         filter.update(2.0, generator.next_timestamp())
 
     # Then
-    assert_array_almost_equal(2.0, filter.value)
+    assert filter.value == approx(2.0)
 
 
 def test__update___converges_to_correct_value_1():
@@ -124,4 +123,4 @@ def test__update___converges_to_correct_value_1():
         filter.update(-2.0, generator.next_timestamp())
 
     # Then
-    assert_array_almost_equal(-2.0, filter.value)
+    assert filter.value == approx(-2.0)

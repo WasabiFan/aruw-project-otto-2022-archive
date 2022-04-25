@@ -2,7 +2,7 @@ import numpy as np
 import numpy.typing as npt
 
 from project_otto.target_detector._camera_relative_detected_target_set import (
-    _median_depth,  # type: ignore[reportPrivateUsage]
+    _median_depth,  # pyright: ignore[reportPrivateUsage]
 )
 
 """

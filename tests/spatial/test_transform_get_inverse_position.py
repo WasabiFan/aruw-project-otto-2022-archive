@@ -1,9 +1,8 @@
 import math
 from typing import TypeVar
 
-from numpy.testing import assert_array_almost_equal
-
 from project_otto.spatial import Frame, Orientation, Position, Transform
+from tests._test_utils import approx
 
 
 class TestParentFrame(Frame):
@@ -15,10 +14,6 @@ class TestChildFrame(Frame):
 
 
 InFrame = TypeVar("InFrame", bound="Frame")
-
-
-def assert_approx_equal(a: Position[InFrame], b: Position[InFrame]):
-    assert_array_almost_equal([a.x, a.y, a.z], [b.x, b.y, b.z])
 
 
 def test__transform_provider_get_inverse__translation():
@@ -35,7 +30,7 @@ def test__transform_provider_get_inverse__translation():
     inversed_pos: Position[TestParentFrame] = transform_inverse.apply_to_position(output_pos)
 
     # Then
-    assert_approx_equal(input_pos, inversed_pos)
+    assert input_pos.as_tuple() == inversed_pos.as_tuple()
 
 
 def test__transform_get_inverse_rotation():
@@ -53,7 +48,7 @@ def test__transform_get_inverse_rotation():
     inversed_pos: Position[TestParentFrame] = transform_inverse.apply_to_position(output_pos)
 
     # Then
-    assert_approx_equal(input_pos, inversed_pos)
+    assert input_pos.as_tuple() == approx(inversed_pos.as_tuple())
 
 
 def test__transform_get_inverse__rotation_90_degrees_x_axis_inversed_correctly():
@@ -70,7 +65,7 @@ def test__transform_get_inverse__rotation_90_degrees_x_axis_inversed_correctly()
     inversed_pos: Position[TestParentFrame] = transform_inverse.apply_to_position(output_pos)
 
     # Then
-    assert_approx_equal(input_pos, inversed_pos)
+    assert input_pos.as_tuple() == approx(inversed_pos.as_tuple())
 
 
 def test__transform_get_inverse__rotation_more_than_90_negative_inverses_correctly():
@@ -87,7 +82,7 @@ def test__transform_get_inverse__rotation_more_than_90_negative_inverses_correct
     inversed_pos: Position[TestParentFrame] = transform_inverse.apply_to_position(output_pos)
 
     # Then
-    assert_approx_equal(input_pos, inversed_pos)
+    assert input_pos.as_tuple() == approx(inversed_pos.as_tuple())
 
 
 def test__transform_get_inverse__inverse_point_at_child_frame_origin():
@@ -104,7 +99,7 @@ def test__transform_get_inverse__inverse_point_at_child_frame_origin():
     inversed_pos: Position[TestParentFrame] = transform_inverse.apply_to_position(output_pos)
 
     # Then
-    assert_approx_equal(input_pos, inversed_pos)
+    assert input_pos.as_tuple() == approx(inversed_pos.as_tuple())
 
 
 def test__transform_get_inverse__rotation_and_translation_inverse_works():
@@ -123,7 +118,7 @@ def test__transform_get_inverse__rotation_and_translation_inverse_works():
     inversed_pos: Position[TestParentFrame] = transform_inverse.apply_to_position(output_pos)
 
     # Then
-    assert_approx_equal(input_pos, inversed_pos)
+    assert input_pos.as_tuple() == approx(inversed_pos.as_tuple())
 
 
 def test__transform_get_inverse__degenerate_cases():
@@ -140,4 +135,4 @@ def test__transform_get_inverse__degenerate_cases():
     output_pos = transform.apply_to_position(input_pos)
 
     # Then
-    assert_approx_equal(output_pos, Position(0, 1, -math.sqrt(2)))
+    assert output_pos.as_tuple() == approx((0, 1, -math.sqrt(2)), abs=1e-6)

@@ -85,11 +85,11 @@ class Transceiver(Generic[TimestampType], HostMessageReceiver, HostMessageTransm
         # Register handlers into dictionary for easy lookup, make sure they don't collide
         self._handler_dict: Dict[int, RxHandler[Any, TimestampType]] = dict()
         for handler in msg_handlers:
-            if self._handler_dict.get(handler.type_id) is not None:
+            existing_handler = self._handler_dict.get(handler.type_id)
+            if existing_handler is not None:
                 raise ValueError(
-                    f"Given handlers \
-{type(self._handler_dict.get(handler.type_id)).__name__} and \
-{type(handler).__name__} share a msg type {handler.type_id}."
+                    f"Given handlers {type(existing_handler).__name__} "
+                    + f"and {type(handler).__name__} share a msg type {handler.type_id}."
                 )
             else:
                 self._handler_dict[handler.type_id] = handler

@@ -53,7 +53,7 @@ class CProfiler(Profile):
             _ = stats.print_stats()
 
 
-class LProfiler(LineProfiler):  # type: ignore[reportUntypedBaseClass]
+class LProfiler(LineProfiler):  # pyright: ignore[reportUntypedBaseClass]
     """
     Line profiler context manager allows line-by-line profiling of registered functions.
 

@@ -106,7 +106,7 @@ def test__create_plate_set__nothing_yields_nothing():
     detector = LightningTargetDetector(test_config, dummy_model)
 
     # When
-    plate_sets = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
+    plate_sets = detector._create_plate_set(  # pyright: ignore[reportPrivateUsage]
         target_heatmap, offset_map, size_map, [(272, 480)]
     )
 
@@ -126,7 +126,7 @@ def test__create_plate_set__one_peak_yields_one_plate():
     detector = LightningTargetDetector(test_config, dummy_model)
 
     # When
-    plate_sets = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
+    plate_sets = detector._create_plate_set(  # pyright: ignore[reportPrivateUsage]
         target_heatmap, offset_map, size_map, [(272, 480)]
     )
 
@@ -156,7 +156,7 @@ def test__create_plate_set__one_peak_rectangle_correct():
     )
 
     # When
-    plate_sets = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
+    plate_sets = detector._create_plate_set(  # pyright: ignore[reportPrivateUsage]
         target_heatmap, offset_map, size_map, [(272, 480)]
     )
 
@@ -185,7 +185,7 @@ def test__create_plate_set__two_framesets():
     )
 
     # When
-    plate_sets = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
+    plate_sets = detector._create_plate_set(  # pyright: ignore[reportPrivateUsage]
         target_heatmap, offset_map, size_map, [(272, 480), (272, 480)]
     )
 
@@ -300,7 +300,7 @@ def test__create_plate_set__coordinates_outside_image_clamped_to_boundaries():
     )
 
     # When
-    plate_sets = detector._create_plate_set(  # type: ignore[reportPrivateUsage]
+    plate_sets = detector._create_plate_set(  # pyright: ignore[reportPrivateUsage]
         target_heatmap, offset_map, size_map, [(272, 480)]
     )
 

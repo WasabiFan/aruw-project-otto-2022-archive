@@ -1,8 +1,7 @@
 from typing import TypeVar
 
-from numpy.testing import assert_array_almost_equal
-
 from project_otto.spatial import Frame, Orientation, Position, Transform
+from tests._test_utils import approx
 
 
 class TestParentFrame(Frame):
@@ -18,10 +17,6 @@ class TestIntermediateFrame(Frame):
 
 
 InFrame = TypeVar("InFrame", bound="Frame")
-
-
-def assert_approx_equal(a: Position[InFrame], b: Position[InFrame]):
-    assert_array_almost_equal([a.x, a.y, a.z], [b.x, b.y, b.z])
 
 
 def test__transform_compose__rotation_only_works():
@@ -44,7 +39,7 @@ def test__transform_compose__rotation_only_works():
     manual_output_pos = transform_b.apply_to_position(transform_a.apply_to_position(input_pos))
 
     # Then
-    assert_approx_equal(composed_output_pos, manual_output_pos)
+    assert composed_output_pos.as_tuple() == approx(manual_output_pos.as_tuple())
 
 
 def test__transform_compose__rotation_and_translation_works():
@@ -67,4 +62,4 @@ def test__transform_compose__rotation_and_translation_works():
     manual_output_pos = transform_b.apply_to_position(transform_a.apply_to_position(input_pos))
 
     # Then
-    assert_approx_equal(composed_output_pos, manual_output_pos)
+    assert composed_output_pos.as_tuple() == approx(manual_output_pos.as_tuple())

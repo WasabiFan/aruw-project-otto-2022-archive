@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 from typing import Any, Collection, Generic, Tuple, Type, TypeVar
 
+import numpy as np
 import transforms3d  # type: ignore
-from numpy import isnan, sum
 from numpy.typing import NDArray
 
 from project_otto.config_deserialization import PrimitiveConfigType
@@ -181,7 +181,7 @@ class Orientation(Generic[InFrame]):
             (w, x, y, z) format.
         """
         quat_array: NpArray = transforms3d.quaternions.axangle2quat(vector, theta_angle)
-        array_has_nan: bool = isnan(sum(quat_array))
+        array_has_nan: bool = np.isnan(np.sum(quat_array))
         if array_has_nan:
             raise ValueError(
                 f"Axis-angle form with axis vector {vector} and angle {theta_angle} describes "

@@ -1,9 +1,10 @@
 import math
 from typing import TypeVar
 
-from numpy.testing import assert_array_almost_equal
-
 from project_otto.spatial import Frame, Orientation, Position, Transform, Vector
+
+# from numpy.testing import assert_array_almost_equal
+from tests._test_utils import approx
 
 
 class TestParentFrame(Frame):
@@ -18,7 +19,7 @@ InFrame = TypeVar("InFrame", bound="Frame")
 
 
 def assert_approx_equal(a: Vector[InFrame], b: Vector[InFrame]):
-    assert_array_almost_equal([a.x, a.y, a.z], [b.x, b.y, b.z])
+    assert approx([a.x, a.y, a.z], abs=1e-6) == [b.x, b.y, b.z]
 
 
 def test__apply_to_vector__unit_transform_has_no_effect():

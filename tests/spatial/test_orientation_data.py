@@ -2,9 +2,9 @@ from typing import Any, Tuple
 
 import numpy as np
 import pytest
-from numpy.testing import assert_array_almost_equal
 
 from project_otto.spatial import EulerOrientation, Frame, Orientation
+from tests._test_utils import approx
 
 PI: float = np.pi
 PI_OVER_2: float = np.pi / 2
@@ -45,7 +45,7 @@ def test__orientation_init__normalizes_non_normed_quaternion():
     normed = orientation.as_tuple()
 
     # Then
-    assert_array_almost_equal(normed, (0.8944272, 0, 0.4472136, 0))
+    assert normed == approx((0.8944272, 0, 0.4472136, 0))
 
 
 def test__orientation_init__retains_normed_quaternion():
@@ -56,7 +56,7 @@ def test__orientation_init__retains_normed_quaternion():
     normed = orientation.as_tuple()
 
     # Then
-    assert_array_almost_equal(normed, (0.8944272, 0, 0.4472136, 0))
+    assert normed == approx((0.8944272, 0, 0.4472136, 0))
 
 
 def test__orientation_eq__equivalent_orientations_are_equal():
@@ -157,7 +157,7 @@ def test__orientation_conjugate__returns_reverse_rotation():
 
     # Then
     # Rotation negative 90 degrees about the X axis
-    assert_array_almost_equal(conjugate.as_tuple(), (0.525322, -0.8509035, 0, 0))
+    assert conjugate.as_tuple() == approx((0.525322, -0.8509035, 0, 0))
 
 
 # TODO: Document where we got these magic numbers.
@@ -188,7 +188,7 @@ def test__orientation_from_euler_angles(
 
     # Then
     # Convert the angle to the given quaternion
-    assert_array_almost_equal(quaternion.as_tuple(), expected_tuple)
+    assert quaternion.as_tuple() == approx(expected_tuple)
 
 
 # TODO: Document where we got these magic numbers.
@@ -215,7 +215,7 @@ def test__orientation_axangle_to_quat(
 
     # Then
     # Convert the axis angle to the given quaternion
-    assert_array_almost_equal(quaternion.as_tuple(), expected_tuple)
+    assert quaternion.as_tuple() == approx(expected_tuple, abs=1e-6)
 
 
 def test__orientation_axangle_to_quat__fails_on_zero_axis():
@@ -277,4 +277,4 @@ def test__euler_orientation_from_orientation(
 ):
     euler = EulerOrientation.from_orientation(orientation)
 
-    assert_array_almost_equal(euler.as_tuple(), expected_tuple)
+    assert euler.as_tuple() == approx(expected_tuple)

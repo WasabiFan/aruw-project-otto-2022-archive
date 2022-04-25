@@ -83,7 +83,7 @@ class Serial(AbstractSerial):
 
             if not self.port.is_open:
                 self.port.open()
-        except serial.SerialException as e:  # type: ignore[reportUnknownVariableType]
+        except serial.SerialException as e:  # pyright: ignore[reportUnknownVariableType]
             raise SerialPortOpenException(port_name, baud_rate) from e
 
     @classmethod
