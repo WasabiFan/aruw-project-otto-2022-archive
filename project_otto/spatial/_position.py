@@ -1,6 +1,6 @@
 import math
 from dataclasses import dataclass
-from typing import Any, Collection, Generic, Tuple, Type, TypeVar
+from typing import Any, Collection, Generic, Tuple, Type, TypeVar, overload
 
 from project_otto.config_deserialization import PrimitiveConfigType
 from project_otto.config_deserialization.utilities import assert_is_list
@@ -117,18 +117,43 @@ class Position(Generic[InFrame]):
         """
         return self + vector
 
-    def __sub__(self, vector: Vector[InFrame]) -> "Position[InFrame]":
+    @overload
+    def __sub__(self, other: "Position[InFrame]") -> Vector[InFrame]:
         """
+        Overloaded __sub__ method.
+        """
+        ...
+
+    @overload
+    def __sub__(self, other: Vector[InFrame]) -> "Position[InFrame]":
+        """
+        Overloaded __sub__ method.
+        """
+        ...
+
+    def __sub__(self, other: Any):
+        """
+        Overloads the "-" operator, allowing Vectors/Positions to be subtracted.
+
+        The operation is overloaded for two types, subtracting a Position and subtracting a
+        Timestamp.
         Returns the Position given by subtracting a given Vector from this Position.
 
         Args:
-            vector: the Vector to subtracting from this position
+            other: either the Vector or Position to be subtracted from this Position
 
         Returns:
-            The resulting position of subtracting ``vector`` from this Position.
-
+            If a Vector is passed in, returns the resulting Position from subtracting a Vector
+            from this position.
+            If a Position is passed in, returns a Vector representing the difference between this
+            position and the passed position.
         """
-        return Position(self.x - vector.x, self.y - vector.y, self.z - vector.z)
+        if isinstance(other, self.__class__):
+            return Vector[InFrame](self.x - other.x, self.y - other.y, self.z - other.z)
+        elif isinstance(other, Vector):
+            return Position[InFrame](self.x - other.x, self.y - other.y, self.z - other.z)
+        else:
+            return NotImplemented
 
     @classmethod
     def parse_from_config_primitive(cls, value: PrimitiveConfigType) -> "Position[InFrame]":

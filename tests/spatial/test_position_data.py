@@ -140,7 +140,7 @@ def test__add__commutative():
     assert result1 == result2
 
 
-def test__subtract__returns_correct_coordinates():
+def test__sub__vector_returns_correct_coordinates():
     # Given
     position_values = [1.0, 2.0, 3.0]
     vector_values = [-1.0, 0.0, 1.0]
@@ -152,6 +152,20 @@ def test__subtract__returns_correct_coordinates():
 
     # Then
     assert result == Position(2.0, 2.0, 2.0)
+
+
+def test__sub__position_returns_correct_vector():
+    # Given
+    pos_vals_1 = [1.0, 2.0, 3.0]
+    pos_vals_2 = [0.0, 5.0, 1.0]
+    pos_1 = Position.from_values(pos_vals_1, F)
+    pos_2 = Position.from_values(pos_vals_2, F)
+
+    # When
+    result = pos_1 - pos_2
+
+    # Then
+    assert result == Vector(1.0, -3.0, 2.0)
 
 
 @pytest.mark.parametrize("alpha", [0.05, 0.1, 0.2, 0.3, 0.5, 0.8, 0.99])
