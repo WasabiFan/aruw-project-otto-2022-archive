@@ -114,7 +114,7 @@ def test__add__too_old_values():
     # When
     with pytest.raises(
         BufferEntryTooOldError
-    ) as exception1:  # type: ignore[reportUnknownVariableType]
+    ) as exception1:  # pyright: ignore[reportUnknownVariableType]
         b.add(T(3), D(3, str(3)))
     # Then
     assert (

@@ -9,7 +9,7 @@ import torch
 from lightning_models import losses
 from lightning_models.models import get_model_by_name
 from lightning_models.models.model_base import ModelBase
-from torch.nn.functional import max_pool2d
+from torch.nn.functional import max_pool2d  # pyright: ignore[reportUnknownVariableType]
 
 from project_otto.geometry import IntRectangle
 from project_otto.image import Frameset

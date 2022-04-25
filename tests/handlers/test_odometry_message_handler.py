@@ -1,7 +1,5 @@
 from typing import List, Optional, Tuple
 
-from numpy.testing import assert_array_almost_equal
-
 from project_otto.frames import WorldFrame
 from project_otto.handlers import OdometryMessageHandler
 from project_otto.messages import OdometryMessage
@@ -9,6 +7,7 @@ from project_otto.odometry import OdometryState
 from project_otto.spatial import Position
 from project_otto.time import Duration, TimestampedHistoryBuffer
 from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
+from tests._test_utils import approx
 
 # TODO: https://gitlab.com/aruw/vision/project-otto/-/issues/205
 ODOMETRY_MANUAL_TIME_OFFSET_USECS = 9_000
@@ -60,6 +59,6 @@ def test__create_state_and_load_into_buffer():
     assert result is not None
     assert isinstance(result, OdometryState)
 
-    assert_array_almost_equal(result.orientation.as_tuple(), expected_orientation)
+    assert result.orientation.as_tuple() == approx(expected_orientation)
     assert result.position == Position[WorldFrame](pos_x, pos_y, pos_z)
     assert result.timestamp == OdometryTimestamp(t1_time_minus_fudge_factor)

@@ -1,9 +1,10 @@
 import struct
 from typing import List, Tuple
 
-from pytest import approx, raises
+from pytest import raises
 
 from project_otto.messages import OdometryMessage
+from tests._test_utils import approx
 
 
 def pack_data(

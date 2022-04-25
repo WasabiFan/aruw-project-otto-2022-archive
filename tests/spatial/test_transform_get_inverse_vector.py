@@ -1,8 +1,7 @@
 from typing import TypeVar
 
-from numpy.testing import assert_array_almost_equal
-
 from project_otto.spatial import Frame, Orientation, Position, Transform, Vector
+from tests._test_utils import approx
 
 
 class TestParentFrame(Frame):
@@ -14,10 +13,6 @@ class TestChildFrame(Frame):
 
 
 InFrame = TypeVar("InFrame", bound="Frame")
-
-
-def assert_approx_equal(a: Vector[InFrame], b: Vector[InFrame]):
-    assert_array_almost_equal([a.x, a.y, a.z], [b.x, b.y, b.z])
 
 
 def test__transform_get_inverse__unit_transform_does_nothing():
@@ -33,7 +28,7 @@ def test__transform_get_inverse__unit_transform_does_nothing():
     inversed_vec: Vector[TestParentFrame] = transform_inverse.apply_to_vector(output_vec)
 
     # Then
-    assert_approx_equal(input_vec, inversed_vec)
+    assert input_vec.as_tuple() == inversed_vec.as_tuple()
 
 
 def test__transform_get_inverse__90_degrees_x_axis_with_non_normed_quaternion_inverses_correctly():
@@ -50,7 +45,7 @@ def test__transform_get_inverse__90_degrees_x_axis_with_non_normed_quaternion_in
     inversed_vec: Vector[TestParentFrame] = transform_inverse.apply_to_vector(output_vec)
 
     # Then
-    assert_approx_equal(input_vec, inversed_vec)
+    assert input_vec.as_tuple() == approx(inversed_vec.as_tuple())
 
 
 def test__transform_get_inverse__90_degrees_y_axis_with_non_normed_quaternion_inverses_correctly():
@@ -67,7 +62,7 @@ def test__transform_get_inverse__90_degrees_y_axis_with_non_normed_quaternion_in
     inversed_vec: Vector[TestParentFrame] = transform_inverse.apply_to_vector(output_vec)
 
     # Then
-    assert_approx_equal(input_vec, inversed_vec)
+    assert input_vec.as_tuple() == approx(inversed_vec.as_tuple())
 
 
 def test__transform_get_inverse__90_degrees_z_axis_with_non_normed_quaternion_inverses_correctly():
@@ -84,7 +79,7 @@ def test__transform_get_inverse__90_degrees_z_axis_with_non_normed_quaternion_in
     inversed_vec: Vector[TestParentFrame] = transform_inverse.apply_to_vector(output_vec)
 
     # Then
-    assert_approx_equal(input_vec, inversed_vec)
+    assert input_vec.as_tuple() == approx(inversed_vec.as_tuple())
 
 
 def test__transform_get_inverse__rotation_more_than_90_negative_inverses_correctly():
@@ -101,7 +96,7 @@ def test__transform_get_inverse__rotation_more_than_90_negative_inverses_correct
     inversed_vec: Vector[TestParentFrame] = transform_inverse.apply_to_vector(output_vec)
 
     # Then
-    assert_approx_equal(input_vec, inversed_vec)
+    assert input_vec.as_tuple() == approx(inversed_vec.as_tuple())
 
 
 def test__transform_get_inverse__90_degrees_x_axis_negative_initial_vector_inverses_correctly():
@@ -118,7 +113,7 @@ def test__transform_get_inverse__90_degrees_x_axis_negative_initial_vector_inver
     inversed_vec: Vector[TestParentFrame] = transform_inverse.apply_to_vector(output_vec)
 
     # Then
-    assert_approx_equal(input_vec, inversed_vec)
+    assert input_vec.as_tuple() == approx(inversed_vec.as_tuple())
 
 
 def test__transform_get_inverse__rotation_and_translation_inverse_works():
@@ -136,4 +131,4 @@ def test__transform_get_inverse__rotation_and_translation_inverse_works():
     inversed_vec: Vector[TestParentFrame] = transform_inverse.apply_to_vector(output_vec)
 
     # Then
-    assert_approx_equal(input_vec, inversed_vec)
+    assert input_vec.as_tuple() == approx(inversed_vec.as_tuple())

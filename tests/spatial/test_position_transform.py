@@ -1,9 +1,8 @@
 import math
 from typing import TypeVar
 
-from numpy.testing import assert_array_almost_equal
-
 from project_otto.spatial import Frame, Orientation, Position, Transform
+from tests._test_utils import approx
 
 
 class TestParentFrame(Frame):
@@ -15,10 +14,6 @@ class TestChildFrame(Frame):
 
 
 InFrame = TypeVar("InFrame", bound="Frame")
-
-
-def assert_approx_equal(a: Position[InFrame], b: Position[InFrame]):
-    assert_array_almost_equal([a.x, a.y, a.z], [b.x, b.y, b.z])
 
 
 def test__apply_to_position__unit_transform_does_nothing():
@@ -90,7 +85,7 @@ def test__apply_to_position__90_degrees_about_x_axis_rotates_correctly():
     output_pos = transform.apply_to_position(input_pos)
 
     # Then
-    assert_approx_equal(output_pos, Position(5, 1, -3))
+    assert output_pos.as_tuple() == approx((5, 1, -3))
 
 
 def test__apply_to_position__rotation_more_than_90_negative_rotates_correctly():
@@ -105,4 +100,4 @@ def test__apply_to_position__rotation_more_than_90_negative_rotates_correctly():
     output_pos = transform.apply_to_position(input_pos)
 
     # Then
-    assert_approx_equal(output_pos, Position(0, 1, -math.sqrt(2)))
+    assert output_pos.as_tuple() == approx((0, 1, -math.sqrt(2)), abs=1e-6)

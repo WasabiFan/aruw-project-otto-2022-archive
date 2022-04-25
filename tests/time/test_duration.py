@@ -1,9 +1,9 @@
 import math
 
 import pytest
-from pytest import approx
 
 from project_otto.time import Duration
+from tests._test_utils import approx
 
 
 def test__eq__return_equal_unequal_correctly():

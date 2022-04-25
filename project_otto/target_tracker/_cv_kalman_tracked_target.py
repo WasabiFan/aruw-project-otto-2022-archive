@@ -3,7 +3,7 @@ from typing import Tuple
 
 import numpy as np
 import numpy.typing as npt
-from cv2.cv2 import CV_64F, KalmanFilter
+from cv2.cv2 import CV_64F, KalmanFilter  # pyright: ignore[reportUnknownVariableType]
 
 from project_otto.frames import WorldFrame
 from project_otto.spatial import Position, Vector
