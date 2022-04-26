@@ -1,10 +1,13 @@
+import logging
 from typing import List, Optional, Tuple
+
+from pytest import LogCaptureFixture
 
 from project_otto.frames import WorldFrame
 from project_otto.handlers import OdometryMessageHandler
 from project_otto.messages import OdometryMessage
 from project_otto.odometry import OdometryState
-from project_otto.spatial import Position
+from project_otto.spatial import Orientation, Position
 from project_otto.time import Duration, TimestampedHistoryBuffer
 from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
 from tests._test_utils import approx
@@ -62,3 +65,42 @@ def test__create_state_and_load_into_buffer():
     assert result.orientation.as_tuple() == approx(expected_orientation)
     assert result.position == Position[WorldFrame](pos_x, pos_y, pos_z)
     assert result.timestamp == OdometryTimestamp(t1_time_minus_fudge_factor)
+
+    assert odometry_buffer.num_entries == 1
+
+
+def test__buffer_entry_to_old(caplog: LogCaptureFixture):
+    # Given
+    turrets_state: List[Tuple[int, float, float]] = [(0, 0, 0)]
+    odometry_message = OdometryMessage(0, 0, 0, 0, 0, 0, 0, turrets_state)
+    odometry_buffer: TimestampedHistoryBuffer[
+        JetsonTimestamp, OdometryState
+    ] = TimestampedHistoryBuffer(100, Duration.from_microseconds(100000))
+
+    existing_timestamp = JetsonTimestamp(1000)
+    odometry_buffer.add(
+        existing_timestamp,
+        OdometryState(
+            Position[WorldFrame].of_origin(),
+            Orientation[WorldFrame].of_identity(),
+            OdometryTimestamp(0),
+        ),
+    )
+
+    new_timestamp_older_than_existing = JetsonTimestamp(998)
+
+    handler = OdometryMessageHandler(odometry_buffer)
+
+    # When
+    handler.handle(odometry_message, new_timestamp_older_than_existing)
+
+    # Then
+    assert caplog.record_tuples == [
+        (
+            "root",
+            logging.WARNING,
+            "Failed to register new odometry data: Provided entry with timestamp 998 us is not"
+            + " newer than existing latest timestamp 1000 us",
+        )
+    ]
+    assert odometry_buffer.num_entries == 1

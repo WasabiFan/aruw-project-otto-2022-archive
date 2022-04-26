@@ -156,6 +156,13 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
             return return_collection
 
     @property
+    def num_entries(self) -> int:
+        """
+        The number of entries currently in the buffer.
+        """
+        return len(self._data)
+
+    @property
     def oldest_timestamp(self) -> Optional[Key]:
         """
         Returns: the oldest timestamp, None if there are no timestamps.

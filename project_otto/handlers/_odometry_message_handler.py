@@ -53,5 +53,6 @@ class OdometryMessageHandler(RxHandler[OdometryMessage, JetsonTimestamp]):
 
         try:
             self._odometry_buffer.add(timestamp, turret_odometry_state)
-        except BufferEntryTooOldError[JetsonTimestamp] as e:
-            logging.warn(f"Failed to register new odometry data: {e}")
+        except BufferEntryTooOldError as e:
+            e: BufferEntryTooOldError[JetsonTimestamp]
+            logging.warning(f"Failed to register new odometry data: {e}")
