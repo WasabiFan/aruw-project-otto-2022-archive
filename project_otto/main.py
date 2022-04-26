@@ -315,6 +315,11 @@ class MainApplication:
         self._update_rate_monitor.reset()
 
         while True:
+            # Check UART status
+            if not self._uart_thread.is_alive():
+                logging.critical("UART Thread died, terminating...")
+                break
+
             # Receive frames
             frameset = self._frameset_source.wait_for_frames()
 
