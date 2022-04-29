@@ -83,6 +83,7 @@ def gen_docs():
             *["-M", "html"],
             source_dir,
             build_dir,
+            "-W",
         ]
     )
 
