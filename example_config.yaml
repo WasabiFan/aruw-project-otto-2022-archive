@@ -41,7 +41,7 @@ detector:
   model_architecture_name: "CenterNetSimple"
 
   # Path to weights
-  weights_path: "../model-weights/0f534e601ff5afd2fa08674f6007d054"
+  weights_path: "../model-weights/7579511900b978d38411ac99d89a4b23"
 
   # Number of gpus to use
   gpus: 1
@@ -58,7 +58,7 @@ detector:
   channel_count: 3
 
   # Threshold for detector positive
-  confidence_threshold: 0.35
+  confidence_threshold: 0.5
 
   # Threshold for maximum permitted iou between any two detected target regions
   duplicate_target_iou_threshold: 0.5
