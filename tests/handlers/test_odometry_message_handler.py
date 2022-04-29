@@ -41,8 +41,6 @@ def test__create_state_and_load_into_buffer():
         time, pos_x, pos_y, pos_z, pitch, yaw, roll, turrets_list
     )
 
-    t1_time_minus_fudge_factor = t1_time - ODOMETRY_MANUAL_TIME_OFFSET_USECS
-
     timestamp_value: int = 99999
     timestamp: JetsonTimestamp = JetsonTimestamp(timestamp_value)
 
@@ -55,7 +53,7 @@ def test__create_state_and_load_into_buffer():
     handler: OdometryMessageHandler = OdometryMessageHandler(odometry_buffer)
 
     # When
-    handler.handle(odometry_message, timestamp)
+    handler.handle(odometry_message, timestamp + Duration(ODOMETRY_MANUAL_TIME_OFFSET_USECS))
     result: Optional[OdometryState] = odometry_buffer.search(timestamp)
 
     # Then
@@ -64,7 +62,7 @@ def test__create_state_and_load_into_buffer():
 
     assert result.orientation.as_tuple() == approx(expected_orientation)
     assert result.position == Position[WorldFrame](pos_x, pos_y, pos_z)
-    assert result.timestamp == OdometryTimestamp(t1_time_minus_fudge_factor)
+    assert result.timestamp == OdometryTimestamp(t1_time)
 
     assert odometry_buffer.num_entries == 1
 
@@ -92,7 +90,10 @@ def test__buffer_entry_to_old(caplog: LogCaptureFixture):
     handler = OdometryMessageHandler(odometry_buffer)
 
     # When
-    handler.handle(odometry_message, new_timestamp_older_than_existing)
+    handler.handle(
+        odometry_message,
+        new_timestamp_older_than_existing + Duration(ODOMETRY_MANUAL_TIME_OFFSET_USECS),
+    )
 
     # Then
     assert caplog.record_tuples == [

@@ -5,7 +5,7 @@ from project_otto.frames import WorldFrame
 from project_otto.messages import OdometryMessage
 from project_otto.odometry import OdometryState
 from project_otto.spatial import Orientation, Position
-from project_otto.time import BufferEntryTooOldError, TimestampedHistoryBuffer
+from project_otto.time import BufferEntryTooOldError, Duration, TimestampedHistoryBuffer
 from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
 from project_otto.uart import RxHandler
 
@@ -46,13 +46,14 @@ class OdometryMessageHandler(RxHandler[OdometryMessage, JetsonTimestamp]):
         turret_orientation = Orientation[WorldFrame].from_euler_angles(
             0, math.radians(turret[1]), math.radians(turret[2])
         )
-        turret_timestamp = OdometryTimestamp(turret[0] - ODOMETRY_MANUAL_TIME_OFFSET_USECS)
+        turret_timestamp = OdometryTimestamp(turret[0])
         turret_odometry_state = OdometryState(
             chassis_position, turret_orientation, turret_timestamp
         )
 
+        local_timestamp = timestamp - Duration(ODOMETRY_MANUAL_TIME_OFFSET_USECS)
         try:
-            self._odometry_buffer.add(timestamp, turret_odometry_state)
+            self._odometry_buffer.add(local_timestamp, turret_odometry_state)
         except BufferEntryTooOldError as e:
             e: BufferEntryTooOldError[JetsonTimestamp]
             logging.warning(f"Failed to register new odometry data: {e}")
