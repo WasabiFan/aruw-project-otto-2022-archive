@@ -63,24 +63,5 @@ class LogDirectorySelector:
         indexes = [int(x.group(1)) for x in indexes if x]
         indexes.append(0)
         index = max(indexes) + 1
-        padded_index = self.get_padded_index(index)
-        save_dir = f"{self._config.prefix}_{padded_index}"
+        save_dir = f"{self._config.prefix}_{index:0{self._config.minimum_index_digits}}"
         return os.path.join(self._config.root_dir, save_dir)
-
-    def get_padded_index(self, index: int) -> str:
-        """
-        Returns a stringified representation of the given integer, left-padded with zeroes.
-
-        Total number of digits is chosen by config's minimum_index_digits property.
-
-        Args:
-            index: The integer to stringify
-
-        Returns: the padded string form of this integer
-        """
-        amt_to_pad = self._config.minimum_index_digits - len(str(index))
-        if amt_to_pad <= 1:
-            amt_to_pad = 0
-        # zfill() only pads up to but not including the passed in amount
-        padded_index = str(index).zfill(amt_to_pad + 1)
-        return padded_index
