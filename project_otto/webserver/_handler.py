@@ -1,4 +1,5 @@
 import http.server
+import platform
 import time
 from threading import Lock
 from typing import Tuple
@@ -15,11 +16,13 @@ PAGE = """
         <title>Project Otto Live Debug Server</title>
     </head>
     <body>
-        <h1>Project Otto live debug stream</h1>
-        <img src="stream.mjpg" width="920" height="540">
+        <h1>Project Otto live debug stream: REPLACE</h1>
+        <img src="stream.mjpg">
     </body>
 </html>
-"""
+""".replace(
+    "REPLACE", platform.node()
+)
 
 
 class StreamingHandler(http.server.BaseHTTPRequestHandler):
