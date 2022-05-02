@@ -6,6 +6,7 @@ logging:
 video_dumper:
   num_frames_per_video_chunk: 600
   frame_rate: 60
+  minimum_index_digits: 4
 
 identity:
   # Mk 3 Standard firing system

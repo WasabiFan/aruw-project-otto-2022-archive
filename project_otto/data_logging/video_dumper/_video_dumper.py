@@ -31,17 +31,17 @@ class VideoDumper(Generic[FramesetType], metaclass=abc.ABCMeta):
     """
 
     # Buffer frames = FPS x video chunk length (seconds)
-    config: VideoDumperConfiguration
+    _config: VideoDumperConfiguration
     _dims: Optional[Tuple[int, int]]
     _save_dir: str
     _frame_list: List[FramesetType]
     _video_index: int
 
     def __init__(self, save_dir: str, config: VideoDumperConfiguration):
-        self.config = config
+        self._config = config
         self._save_dir = save_dir
         self._frame_list = []
-        self._video_index = 0
+        self._video_index = 1
         self._dims = None
 
     def add_frame(self, frame_set: FramesetType):
@@ -51,6 +51,7 @@ class VideoDumper(Generic[FramesetType], metaclass=abc.ABCMeta):
         Args:
             frame_set: array of pixels as a frame
         """
+        width = self._config.minimum_index_digits
         dims: Tuple[int, int] = (frame_set.color.shape[1], frame_set.color.shape[0])
         if self._dims is None:
             self._dims = dims
@@ -59,9 +60,13 @@ class VideoDumper(Generic[FramesetType], metaclass=abc.ABCMeta):
 
         self._frame_list.append(frame_set)
 
-        if len(self._frame_list) >= self.config.num_frames_per_video_chunk:
-            color_video_path = os.path.join(self._save_dir, f"{self._video_index}_color.avi")
-            depth_video_path = os.path.join(self._save_dir, f"{self._video_index}_depth.avi")
+        if len(self._frame_list) >= self._config.num_frames_per_video_chunk:
+            color_video_path = os.path.join(
+                self._save_dir, f"{self._video_index:0{width}}_color.avi"
+            )
+            depth_video_path = os.path.join(
+                self._save_dir, f"{self._video_index:0{width}}_depth.avi"
+            )
 
             color_frames: List[npt.NDArray[np.uint8]] = list(
                 map(lambda frameset: frameset.color, self._frame_list)
@@ -73,7 +78,7 @@ class VideoDumper(Generic[FramesetType], metaclass=abc.ABCMeta):
                 color_frames,
                 [],
                 self._dims,
-                self.config.frame_rate,
+                self._config.frame_rate,
             )
             self._video_index += 1
             self._frame_list = []
