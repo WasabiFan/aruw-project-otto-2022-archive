@@ -18,6 +18,13 @@ identity:
     translation: [ 0., 0., 0.]
     rotation: [ 0., 0., 0. ]
 
+plate_projection_uncertainty:
+  depth_stddev_per_meter: 0.045
+  position_stddev_per_meter: 0.07
+
+robot_uncertainty:
+  robot_position_variance: 0.01
+
 # Serial/UART link between this host and the Jetson
 mcb_comms:
   # Port name or path corresponding to the serial port to use
@@ -66,9 +73,9 @@ detector:
 # Target filtering for invalid plates
 plate_filtering:
   # Minimum pixel width for a valid plate
-  minimum_width: 10
+  minimum_width: 3
   # Minimum pixel height for a valid plate
-  minimum_height: 10
+  minimum_height: 3
 
 # Target correlation and object permanence
 tracker:
@@ -121,12 +128,6 @@ target_estimation:
     - [ [ 1, 0, 0 ], [ 0, 0, 0 ], [ 0, 0, 0 ] ]
     - [ [ 0, 1, 0 ], [ 0, 0, 0 ], [ 0, 0, 0 ] ]
     - [ [ 0, 0, 1 ], [ 0, 0, 0 ], [ 0, 0, 0 ] ]
-
-  # Measurement covariance matrix
-  measurement_covariance: !array
-    - [ 0.005, 0, 0 ]
-    - [ 0, 0.005, 0 ]
-    - [ 0, 0, 0.005 ]
 
 # Webserver
 server:

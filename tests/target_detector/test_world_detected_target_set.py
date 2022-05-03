@@ -9,11 +9,12 @@ from project_otto.frames import ColorCameraFrame, WorldFrame
 from project_otto.geometry import IntRectangle, Point
 from project_otto.image import Frameset
 from project_otto.robomaster import TeamColor
-from project_otto.spatial import Position, Transform
+from project_otto.spatial import LinearUncertainty, MeasuredPosition, Position, Transform
 from project_otto.target_detector import (
     CameraRelativeDetectedTargetSet,
     DetectedTargetRegion,
     ImageDetectedTargetSet,
+    TargetProjectionUncertaintyConfig,
     WorldDetectedTargetSet,
 )
 from project_otto.time import Timestamp
@@ -44,20 +45,25 @@ def test_build_world_dts_success():
     camera_dts = create_camera_dts(timestamp)
     odometry_timestamp = OdometryTimestamp(2)
     tp = Mock(spec=TransformProvider)
-    tp.camera_frame_to_world_frame_transform.apply_to_position.return_value = Position(2, 2, 2)
+    tp.camera_frame_to_world_frame_transform.apply_to_measured_position.return_value = (
+        MeasuredPosition(Position(2, 2, 2), LinearUncertainty.from_variances(1.5, 1.5, 1.5))
+    )
 
     # When
     world_dts = WorldDetectedTargetSet.from_camera_relative(camera_dts, tp, odometry_timestamp)
 
     # Then
-    tp.camera_frame_to_world_frame_transform.apply_to_position.assert_has_calls(
-        [call(pos.position) for pos in camera_dts.positions]
+    tp.camera_frame_to_world_frame_transform.apply_to_measured_position.assert_has_calls(
+        [call(pos.measurement) for pos in camera_dts.positions]
     )
     assert world_dts.jetson_timestamp == timestamp
     assert world_dts.odometry_timestamp == odometry_timestamp
     assert all(
         [
-            expected.color == actual.color and actual.position == Position(2, 2, 2)
+            expected.color == actual.color
+            and actual.measurement.position == Position(2, 2, 2)
+            and actual.measurement.uncertainty.covariance.tolist()
+            == LinearUncertainty.from_variances(1.5, 1.5, 1.5).covariance.tolist()
             for expected, actual in zip(camera_dts.positions, world_dts.positions)
         ]
     )
@@ -70,7 +76,9 @@ def create_camera_dts(timestamp: JetsonTimestamp) -> CameraRelativeDetectedTarge
     target_set = ImageDetectedTargetSet(
         {DetectedTargetRegion(1.0, TeamColor.RED, IntRectangle(0, 0, 1, 1))}
     )
-    return CameraRelativeDetectedTargetSet.from_detected_rectangles(frameset, target_set)
+    return CameraRelativeDetectedTargetSet.from_detected_rectangles(
+        frameset, target_set, TargetProjectionUncertaintyConfig(0.001, 0.035)
+    )
 
 
 def create_dummy_color_array() -> npt.NDArray[np.uint8]:

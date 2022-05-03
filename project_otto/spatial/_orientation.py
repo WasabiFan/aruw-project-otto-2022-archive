@@ -2,8 +2,8 @@ from dataclasses import dataclass
 from typing import Any, Collection, Generic, Tuple, Type, TypeVar
 
 import numpy as np
+import numpy.typing as npt
 import transforms3d  # type: ignore
-from numpy.typing import NDArray
 
 from project_otto.config_deserialization import PrimitiveConfigType
 from project_otto.config_deserialization.utilities import assert_is_list
@@ -12,7 +12,7 @@ from ._frame import Frame
 
 # Ideally, we'd more strongly type NumPy arrays. However, there isn't a clear way to do this
 # "correctly" while taking np arrays as inputs which might have arbitrary type.
-NpArray = NDArray[Any]
+NpArray = npt.NDArray[Any]
 
 
 InFrame = TypeVar("InFrame", bound="Frame")
@@ -95,6 +95,13 @@ class Orientation(Generic[InFrame]):
             self.y,
             self.z,
         )
+
+    def as_matrix(self) -> NpArray:
+        """
+        Returns this Orientation represented as a 3x3 rotation matrix.
+        """
+        mat: NpArray = transforms3d.quaternions.quat2mat(self.as_tuple())
+        return mat
 
     def _normalize_in_place(self):
         norm: float = transforms3d.quaternions.qnorm(self.as_tuple())

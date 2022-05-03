@@ -38,7 +38,7 @@ from project_otto.messages import AutoAimTargetUpdateMessage
 from project_otto.odometry import OdometryState
 from project_otto.robomaster import TeamColor
 from project_otto.robot_clustering import RobotClusterer
-from project_otto.spatial import Position, Transform, Vector
+from project_otto.spatial import LinearUncertainty, MeasuredPosition, Position, Transform, Vector
 from project_otto.target_detector import (
     CameraRelativeDetectedTargetSet,
     DetectedTargetPosition,
@@ -63,10 +63,16 @@ from project_otto.update_rate_monitor import UpdateRateMonitor
 from project_otto.webserver import StreamingHandler
 
 
-def _positions_to_detected_target_positions(
-    detection_confidence: float, team_color: TeamColor, positions: Sequence[Position[WorldFrame]]
+def _positions_to_robot_targets(
+    detection_confidence: float,
+    team_color: TeamColor,
+    uncertainty: LinearUncertainty[WorldFrame],
+    positions: Sequence[Position[WorldFrame]],
 ) -> Set[DetectedTargetPosition[WorldFrame]]:
-    return set(DetectedTargetPosition(detection_confidence, team_color, x) for x in positions)
+    return set(
+        DetectedTargetPosition(detection_confidence, team_color, MeasuredPosition(x, uncertainty))
+        for x in positions
+    )
 
 
 class MainApplication:
@@ -356,7 +362,9 @@ class MainApplication:
 
             # Transform detections into 3D world-relative points
             camera_relative_detected_targets = (
-                CameraRelativeDetectedTargetSet.from_detected_rectangles(frameset, filtered_plates)
+                CameraRelativeDetectedTargetSet.from_detected_rectangles(
+                    frameset, filtered_plates, self._config.plate_projection_uncertainty
+                )
             )
             world_relative_detected_targets = WorldDetectedTargetSet.from_camera_relative(
                 camera_relative_detected_targets,
@@ -374,9 +382,12 @@ class MainApplication:
 
             # Robots don't have confidence or color, but we need a WorldDetectedTargetSet.
             # TODO: Fix the data structures so that we don't need to build a dummy target set.
-            clustered_detected_target_positions = _positions_to_detected_target_positions(
+            clustered_detected_target_positions = _positions_to_robot_targets(
                 detection_confidence=1.0,
                 team_color=TeamColor.BLUE,
+                uncertainty=LinearUncertainty[WorldFrame].from_variances(
+                    *[self._config.robot_uncertainty.robot_position_variance] * 3
+                ),
                 positions=self._robot_clusterer.centers,
             )
 

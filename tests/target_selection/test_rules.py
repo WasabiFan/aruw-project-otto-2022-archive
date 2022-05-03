@@ -1,41 +1,37 @@
 from dataclasses import dataclass
 
 from project_otto.frames import TurretFrame, WorldFrame
-from project_otto.spatial import Orientation, Position, Transform, Vector
+from project_otto.spatial import MeasuredPosition, Orientation, Position, Transform, Vector
 from project_otto.target_selection import (
     IdentityRule,
     TurretDistanceRule,
     TurretRotationDifferenceRule,
 )
 from project_otto.target_tracker import TrackedTarget
+from project_otto.timestamps import JetsonTimestamp
 from tests._test_utils import approx
 
 
 class DummyTrackedTarget(TrackedTarget):
-    """
-    Stub class for TrackedTarget that takes a position, velocity, acceleration and returns them.
-    """
-
     _position: Position[WorldFrame]
 
     def __init__(self, initial_position: Position[WorldFrame]):
-        """
-        Constructor.
-
-        Args:
-            position: a spatial Position of a certain frame
-        """
         self._position = initial_position
 
     @property
     def latest_estimated_position(self) -> Position[WorldFrame]:
-        """
-        Property getter.
-
-        Returns:
-            The current position from the most recent udpate.
-        """
         return self._position
+
+    def extrapolate_position(self, timestamp: JetsonTimestamp) -> Position[WorldFrame]:
+        raise NotImplementedError()
+
+    def update_from_new_position_measurement(
+        self, measurement: MeasuredPosition[WorldFrame], timestamp: JetsonTimestamp
+    ):
+        raise NotImplementedError()
+
+    def update_from_extrapolation(self, timestamp: JetsonTimestamp):
+        raise NotImplementedError()
 
 
 @dataclass

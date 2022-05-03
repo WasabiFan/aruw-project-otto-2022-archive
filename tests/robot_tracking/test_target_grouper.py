@@ -1,6 +1,6 @@
 from project_otto.frames import WorldFrame
 from project_otto.robot_clustering import TargetGrouper, TimestampedPosition
-from project_otto.spatial import Position, Vector
+from project_otto.spatial import MeasuredPosition, Position, Vector
 from project_otto.target_tracker import TrackedTarget
 from project_otto.timestamps import JetsonTimestamp
 
@@ -43,10 +43,20 @@ class FakeTrackedTarget(TrackedTarget):
         zero_velocity: Vector[WorldFrame] = Vector(0.0, 0.0, 0.0)
         return cls(JetsonTimestamp(0), 0, position, zero_velocity)
 
+    def update_from_new_position_measurement(
+        self, measurement: MeasuredPosition[WorldFrame], timestamp: JetsonTimestamp
+    ):
+        super(FakeTrackedTarget, self).update_from_new_position_measurement(measurement, timestamp)
+
+    def update_from_extrapolation(self, timestamp: JetsonTimestamp):
+        raise NotImplementedError
+
+    def extrapolate_position(self, timestamp: JetsonTimestamp) -> Position[WorldFrame]:
+        raise NotImplementedError
+
 
 def test__group_targets__splits_gt_max_radius():
     # Given
-
     targets = [
         FakeTrackedTarget.from_position(Position(1.0, 2.0, 3.0)),
         FakeTrackedTarget.from_position(Position(3.0, 2.0, 1.0)),

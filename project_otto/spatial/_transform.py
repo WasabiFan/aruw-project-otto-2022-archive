@@ -4,6 +4,8 @@ import transforms3d  # type: ignore
 from numpy.typing import NDArray
 
 from ._frame import Frame
+from ._linear_uncertainty import LinearUncertainty
+from ._measured_position import MeasuredPosition
 from ._orientation import Orientation
 from ._position import Position
 from ._vector import Vector
@@ -114,6 +116,41 @@ class Transform(Generic[SourceFrame, TargetFrame]):
         )
         rotated = self.apply_to_vector(un_rotated)
         return Position(*rotated.as_tuple())
+
+    def apply_to_linear_uncertainty(
+        self, uncertainty: LinearUncertainty[SourceFrame]
+    ) -> "LinearUncertainty[TargetFrame]":
+        """
+        Transforms the given uncertainty into an equivalent one in the target frame.
+
+        Both variance and covariance terms will be modified, so as to preserve the original expected
+        distribution along each axis.
+
+        Args:
+            uncertainty: a variance matrix to transform
+
+        Returns: an uncertainty equivalent to the original, but in the new frame
+        """
+        rotation_matrix = self.rotation.as_matrix()
+        return LinearUncertainty(rotation_matrix @ uncertainty.covariance @ rotation_matrix.T)
+
+    def apply_to_measured_position(
+        self, measurement: MeasuredPosition[SourceFrame]
+    ) -> "MeasuredPosition[TargetFrame]":
+        """
+        Transforms the given measured position into an equivalent one in the target frame.
+
+        Equivalent to individually transforming the position and uncertainty components.
+
+        Args:
+            measurement: a measurement to transform
+
+        Returns: a measurement equivalent to the original, but in the new frame
+        """
+        return MeasuredPosition(
+            self.apply_to_position(measurement.position),
+            self.apply_to_linear_uncertainty(measurement.uncertainty),
+        )
 
     def get_inverse(self) -> "Transform[TargetFrame, SourceFrame]":
         """

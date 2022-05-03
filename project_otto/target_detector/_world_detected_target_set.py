@@ -42,7 +42,7 @@ class WorldDetectedTargetSet:
                 DetectedTargetPosition(
                     target.confidence,
                     target.color,
-                    to_world_transform.apply_to_position(target.position),
+                    to_world_transform.apply_to_measured_position(target.measurement),
                 )
                 for target in camera_relative_target_set.positions
             )

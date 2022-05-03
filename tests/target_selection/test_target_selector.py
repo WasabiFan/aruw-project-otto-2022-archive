@@ -2,7 +2,7 @@ from typing import Optional, Sequence
 
 from project_otto.beyblade_identification import BeybladeIdentifier, BeybladeIdentifierConfiguration
 from project_otto.frames import WorldFrame
-from project_otto.spatial import Position, Vector
+from project_otto.spatial import MeasuredPosition, Position, Vector
 from project_otto.target_selection import TargetSelector, TargetSelectorUpdateState
 from project_otto.target_tracker import TrackedTarget
 from project_otto.time import Duration
@@ -42,6 +42,17 @@ class FakeTrackedTarget(TrackedTarget):
     def set_position(self, position: Position[WorldFrame]) -> "FakeTrackedTarget":
         self._position = position
         return self
+
+    def update_from_new_position_measurement(
+        self, measurement: MeasuredPosition[WorldFrame], timestamp: JetsonTimestamp
+    ):
+        super(FakeTrackedTarget, self).update_from_new_position_measurement(measurement, timestamp)
+
+    def update_from_extrapolation(self, timestamp: JetsonTimestamp):
+        raise NotImplementedError
+
+    def extrapolate_position(self, timestamp: JetsonTimestamp) -> Position[WorldFrame]:
+        raise NotImplementedError
 
 
 def get_identifier_configuration() -> BeybladeIdentifierConfiguration:

@@ -7,6 +7,7 @@ import numpy.typing as npt
 
 from project_otto.frames import ColorCameraFrame
 from project_otto.image import Frameset
+from project_otto.spatial import LinearUncertainty, MeasuredPosition, Position
 from project_otto.time import Timestamp
 from project_otto.timestamps import JetsonTimestamp
 
@@ -38,6 +39,27 @@ def _median_depth(depth_rect: npt.NDArray[np.uint16]) -> Optional[float]:
 
 
 @dataclass
+class TargetProjectionUncertaintyConfig:
+    """
+    Options to describe the approximate noise in observed input target measurements.
+    """
+
+    depth_stddev_per_meter: float
+    position_stddev_per_meter: float
+
+
+def _uncertainty_for_target(
+    position: Position[ColorCameraFrame], config: TargetProjectionUncertaintyConfig
+):
+    distance = Position.distance(position, Position.of_origin())
+    return LinearUncertainty[ColorCameraFrame].from_variances(
+        (config.depth_stddev_per_meter * distance) ** 2,
+        (config.position_stddev_per_meter * distance) ** 2,
+        (config.position_stddev_per_meter * distance) ** 2,
+    )
+
+
+@dataclass
 class CameraRelativeDetectedTargetSet:
     """Set of targets at a certain timestamp, including their Positions in InFrame."""
 
@@ -48,6 +70,7 @@ class CameraRelativeDetectedTargetSet:
     def from_detected_rectangles(
         frameset: Frameset[ColorCameraFrame, JetsonTimestamp],
         target_set: ImageDetectedTargetSet,
+        uncertainty_config: TargetProjectionUncertaintyConfig,
     ) -> "CameraRelativeDetectedTargetSet":
         """
         Create a set of 3D target :class:`~project_otto.spatial.Position` relative to the camera.
@@ -61,11 +84,14 @@ class CameraRelativeDetectedTargetSet:
             depth_rect = frameset.subsection_depth(target.rectangle)
             depth = _median_depth(depth_rect)
             if depth is not None:
+                position = frameset.point_to_position(target.rectangle.center, depth)
+                uncertainty = _uncertainty_for_target(position, uncertainty_config)
+
                 positions.add(
                     DetectedTargetPosition(
                         target.detection_confidence,
                         target.color,
-                        frameset.point_to_position(target.rectangle.center, depth),
+                        MeasuredPosition(position, uncertainty),
                     )
                 )
         return CameraRelativeDetectedTargetSet(positions, frameset.time)

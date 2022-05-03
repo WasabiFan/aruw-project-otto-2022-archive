@@ -15,10 +15,11 @@ from project_otto.frames import (
     WorldFrame,
 )
 from project_otto.framesources import RealsenseConfig, RealsenseFramesetSource
-from project_otto.spatial import Orientation, Position, Transform
+from project_otto.spatial import MeasuredPosition, Orientation, Position, Transform
 from project_otto.target_detector import (
     CameraRelativeDetectedTargetSet,
     LightningTargetDetector,
+    TargetProjectionUncertaintyConfig,
     WorldDetectedTargetSet,
 )
 from project_otto.target_tracker import (
@@ -38,26 +39,26 @@ class EvalKalmanTrackedTarget(OpenCVKalmanTrackedTarget):
     def __init__(
         self,
         config: TargetConfiguration,
-        init_position: Position[WorldFrame],
+        init_measurement: MeasuredPosition[WorldFrame],
         init_timestamp: JetsonTimestamp,
         instance_id: int,
     ):
         self._sum = 0
         self._num = 0
 
-        super().__init__(config, init_position, init_timestamp, instance_id)
+        super().__init__(config, init_measurement, init_timestamp, instance_id)
 
     def update_from_new_position_measurement(
-        self, position: Position[WorldFrame], timestamp: JetsonTimestamp
+        self, measurement: MeasuredPosition[WorldFrame], timestamp: JetsonTimestamp
     ):
         """
         Update step with extra step accumulating residual.
         """
         prediction = self.extrapolate_position(timestamp)
-        self._sum += (Position.distance(position, prediction)) ** 2
+        self._sum += (Position.distance(measurement.position, prediction)) ** 2
         self._num += 1
 
-        super().update_from_new_position_measurement(position, timestamp)
+        super().update_from_new_position_measurement(measurement, timestamp)
 
     @property
     def rmse(self) -> float:
@@ -105,7 +106,9 @@ def main():
 
             # Transform
             camera_relative_detected_targets = (
-                CameraRelativeDetectedTargetSet.from_detected_rectangles(frameset, detected_plates)
+                CameraRelativeDetectedTargetSet.from_detected_rectangles(
+                    frameset, detected_plates, TargetProjectionUncertaintyConfig(0.001, 0.003)
+                )
             )
             world_relative_detected_targets = WorldDetectedTargetSet.from_camera_relative(
                 camera_relative_detected_targets,

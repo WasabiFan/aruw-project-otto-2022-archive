@@ -1,7 +1,7 @@
 from typing import Callable, Generic, List, Optional, TypeVar
 
 from project_otto.frames import WorldFrame
-from project_otto.spatial import Position
+from project_otto.spatial import MeasuredPosition, Position
 from project_otto.target_detector import DetectedTargetPosition, WorldDetectedTargetSet
 from project_otto.target_tracker._config import TargetConfiguration, TrackerConfiguration
 from project_otto.target_tracker._tracked_target import TrackedTarget
@@ -25,7 +25,8 @@ class TargetTracker(Generic[InTrackedTarget]):
         config: TrackerConfiguration,
         target_config: TargetConfiguration,
         target_type: Callable[
-            [TargetConfiguration, Position[WorldFrame], JetsonTimestamp, int], InTrackedTarget
+            [TargetConfiguration, MeasuredPosition[WorldFrame], JetsonTimestamp, int],
+            InTrackedTarget,
         ],
     ):
         self._config = config
@@ -64,14 +65,16 @@ class TargetTracker(Generic[InTrackedTarget]):
             nearest_measurement: Optional[DetectedTargetPosition[WorldFrame]] = None
             nearest_distance = self._config.max_distance
             for measured_target in measured_targets_list:
-                distance = Position.distance(extrapolated_position, measured_target.position)
+                distance = Position.distance(
+                    extrapolated_position, measured_target.measurement.position
+                )
                 if distance < nearest_distance:
                     nearest_measurement = measured_target
                     nearest_distance = distance
 
             if nearest_measurement is not None:
                 target.update_from_new_position_measurement(
-                    nearest_measurement.position, measured_targets.jetson_timestamp
+                    nearest_measurement.measurement, measured_targets.jetson_timestamp
                 )
                 new_targets.append(target)
                 measured_targets_list.remove(nearest_measurement)
@@ -86,7 +89,7 @@ class TargetTracker(Generic[InTrackedTarget]):
             new_targets.append(
                 self._target_type(
                     self._target_config,
-                    measured_target.position,
+                    measured_target.measurement,
                     measured_targets.jetson_timestamp,
                     self._next_instance_id,
                 )

@@ -6,7 +6,7 @@ import numpy.typing as npt
 from cv2.cv2 import CV_64F, KalmanFilter  # pyright: ignore[reportUnknownVariableType]
 
 from project_otto.frames import WorldFrame
-from project_otto.spatial import Position, Vector
+from project_otto.spatial import MeasuredPosition, Position, Vector
 from project_otto.target_tracker._config import TargetConfiguration
 from project_otto.target_tracker._tracked_target import TrackedTarget
 from project_otto.timestamps import JetsonTimestamp
@@ -34,14 +34,14 @@ class OpenCVKalmanTrackedTarget(TrackedTarget):
 
     Args:
         config: Config class containing constants.
-        init_position: The initial position of the tracked target.
+        init_measurement: The initial measurement of the tracked target.
         init_timestamp: The initial timestamp of the tracked target.
     """
 
     def __init__(
         self,
         config: TargetConfiguration,
-        init_position: Position[WorldFrame],
+        init_measurement: MeasuredPosition[WorldFrame],
         init_timestamp: JetsonTimestamp,
         instance_id: int,
     ):
@@ -59,9 +59,7 @@ class OpenCVKalmanTrackedTarget(TrackedTarget):
         self._k_filter.measurementMatrix = np.reshape(
             config.measurement_map, (self._k, self._n * self._m)
         ).astype(np.float64)
-        self._k_filter.measurementNoiseCov = np.reshape(
-            config.measurement_covariance, (self._k, self._k)
-        ).astype(np.float64)
+        self._k_filter.measurementNoiseCov = init_measurement.uncertainty.covariance
 
         # A large float which also doesn't risk going to infinity
         safe_max_float = 1e12
@@ -70,11 +68,11 @@ class OpenCVKalmanTrackedTarget(TrackedTarget):
         # covariance and large diagonal matrix for covariance respectively.
         self._t = init_timestamp
         self._k_filter.statePost = np.zeros((self._n * self._m,), dtype=np.float64)
-        self._k_filter.statePost[: self._n] = np.array(init_position.as_tuple())
+        self._k_filter.statePost[: self._n] = np.array(init_measurement.position.as_tuple())
         self._k_filter.errorCovPost = safe_max_float * np.eye(self._n * self._m, dtype=np.float64)
 
         # Update step automatically initializes other covariances according to config params
-        self.update_from_new_position_measurement(init_position, init_timestamp)
+        self.update_from_new_position_measurement(init_measurement, init_timestamp)
 
     @property
     def latest_estimated_position(self) -> Position[WorldFrame]:
@@ -132,16 +130,16 @@ class OpenCVKalmanTrackedTarget(TrackedTarget):
         return Position(*prediction[:3])
 
     def update_from_new_position_measurement(
-        self, position: Position[WorldFrame], timestamp: JetsonTimestamp
+        self, measurement: MeasuredPosition[WorldFrame], timestamp: JetsonTimestamp
     ):
         """
         Updates position, velocity, and acceleration using measured position and timestamp.
 
         Args:
-            position: the newly measured position.
+            measurement: the newly measured position.
             timestamp: the time to update to.
         """
-        super().update_from_new_position_measurement(position, timestamp)
+        super().update_from_new_position_measurement(measurement, timestamp)
 
         dt = (timestamp - self._t).duration_seconds
 
@@ -149,12 +147,15 @@ class OpenCVKalmanTrackedTarget(TrackedTarget):
 
         self._k_filter.transitionMatrix = self._evolution_map(taylor_tensor)
         self._k_filter.processNoiseCov = self._evolution_noise(taylor_tensor)
+        self._k_filter.measurementNoiseCov = measurement.uncertainty.covariance
 
-        measurement: Tensor = np.array(list(position.as_tuple()), dtype=np.float64)
+        measurement_position_array: Tensor = np.array(
+            list(measurement.position.as_tuple()), dtype=np.float64
+        )
 
         self._t = timestamp
         self._k_filter.predict()
-        self._k_filter.correct(measurement)
+        self._k_filter.correct(measurement_position_array)
 
         if np.max(self._k_filter.errorCovPost) > COVARIANCE_WARNING_THRESHOLD:
             logging.warning(

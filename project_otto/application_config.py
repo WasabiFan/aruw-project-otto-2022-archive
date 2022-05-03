@@ -8,7 +8,11 @@ from project_otto.data_logging import LogDirectorySelectorConfig, VideoDumperCon
 from project_otto.frames import ColorCameraFrame, OdometryReferencePointFrame, TurretFrame
 from project_otto.robot_clustering import RobotClustererConfiguration
 from project_otto.spatial import Transform
-from project_otto.target_detector import DetectorConfiguration, TargetPruneConfiguration
+from project_otto.target_detector import (
+    DetectorConfiguration,
+    TargetProjectionUncertaintyConfig,
+    TargetPruneConfiguration,
+)
 from project_otto.target_selection import TargetSelectorConfiguration
 from project_otto.target_tracker import TargetConfiguration, TrackerConfiguration
 from project_otto.time import Duration, TimestampedHistoryBufferConfiguration
@@ -64,6 +68,15 @@ class RobotIdentityConfiguration:
 
 
 @dataclass
+class RobotUncertaintyConfig:
+    """
+    Options controlling uncertainty in robot state estimation.
+    """
+
+    robot_position_variance: float
+
+
+@dataclass
 class ApplicationConfiguration:
     """
     Top-level configuration for the system. Contains other configs as children.
@@ -81,6 +94,8 @@ class ApplicationConfiguration:
             around that point in time to have made it to the Jetson and begun processing.
         detector: configuration for the target detector
         plate_filtering: Rules for eagerly eliminating low-quality detections
+        plate_projection_uncertainty: Controls the uncertainty assigned to detected plates
+        robot_uncertainty: Options controlling the variance of tracked robots
         tracker: configuration for the target tracker
         target_estimation: configuration for target motion estimation
     """
@@ -99,6 +114,8 @@ class ApplicationConfiguration:
     odometry_buffer: TimestampedHistoryBufferConfiguration
     detector: DetectorConfiguration
     plate_filtering: TargetPruneConfiguration
+    plate_projection_uncertainty: TargetProjectionUncertaintyConfig
+    robot_uncertainty: RobotUncertaintyConfig
 
     # "backend"
     tracker: TrackerConfiguration

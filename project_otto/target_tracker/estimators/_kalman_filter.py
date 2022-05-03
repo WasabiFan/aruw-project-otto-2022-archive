@@ -26,7 +26,6 @@ class KalmanFilter:
         state_shape: Shape of state tensor.
         measurement_shape: Shape of measurement tensor.
         measurement_map: Tensor of shape n+k giving the mapping from the state to the measurement.
-        measurement_covariance: Tensor of shape 2*k giving the covariance of the measurement.
     """
 
     def __init__(
@@ -34,7 +33,6 @@ class KalmanFilter:
         state_shape: Tuple[int, ...],
         measurement_shape: Tuple[int, ...],
         measurement_map: Tensor,
-        measurement_covariance: Tensor,
     ):
 
         # Shape of variables
@@ -46,11 +44,6 @@ class KalmanFilter:
         # Measurement tensor
         assert_shape_equals("measurement_shape", measurement_map.shape, self._k + self._n)
         self._measurement_map = measurement_map
-
-        # Measurement noise
-        assert_shape_equals("measurement_covariance", measurement_covariance.shape, 2 * self._k)
-        assert_valid_covariance("measurement_covariance", measurement_covariance)
-        self._measurement_covariance = measurement_covariance
 
     @property
     def state_shape(self) -> Tuple[int, ...]:
@@ -101,7 +94,9 @@ class KalmanFilter:
 
         return Estimation(x, s)
 
-    def filter(self, prediction: Estimation, measurement: Tensor) -> Estimation:
+    def filter(
+        self, prediction: Estimation, measurement: Tensor, measurement_covariance: Tensor
+    ) -> Estimation:
         """
         Returns a filtered estimation which combines the prediction with the measurement.
 
@@ -111,10 +106,12 @@ class KalmanFilter:
         """
         assert_shape_equals("prediction.state", prediction.expectation.shape, self._n)
         assert_shape_equals("measurement", measurement.shape, self._k)
+        assert_shape_equals("measurement_covariance", measurement_covariance.shape, 2 * self._k)
+        assert_valid_covariance("measurement_covariance", measurement_covariance)
 
         # Flatten to allow for einsum over arbitrary tensor shapes
         h: Tensor = np.reshape(self._measurement_map, (np.prod(self._k), np.prod(self._n)))
-        r: Tensor = np.reshape(self._measurement_covariance, 2 * (np.prod(self._k),))
+        r: Tensor = np.reshape(measurement_covariance, 2 * (np.prod(self._k),))
         x: Tensor = np.reshape(prediction.expectation, (np.prod(self._n),))
         s: Tensor = np.reshape(prediction.covariance, 2 * (np.prod(self._n),))
 
@@ -134,11 +131,18 @@ class KalmanFilter:
         return Estimation(x, s)
 
     def update(
-        self, prior: Estimation, evol_tensor: Tensor, evol_noise: Tensor, measurement: Tensor
+        self,
+        prior: Estimation,
+        evol_tensor: Tensor,
+        evol_noise: Tensor,
+        measurement: Tensor,
+        measurement_covariance: Tensor,
     ) -> Estimation:
         """
         Full update step.
 
         Makes a prediction and then filters it. Returns result.
         """
-        return self.filter(self.predict(prior, evol_tensor, evol_noise), measurement)
+        return self.filter(
+            self.predict(prior, evol_tensor, evol_noise), measurement, measurement_covariance
+        )

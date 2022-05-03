@@ -2,7 +2,7 @@ import numpy as np
 
 from project_otto.config_deserialization import load_yaml_from_file
 from project_otto.frames import WorldFrame
-from project_otto.spatial import Position
+from project_otto.spatial import LinearUncertainty, MeasuredPosition, Position
 from project_otto.target_tracker import OpenCVKalmanTrackedTarget, TargetConfiguration
 from project_otto.timestamps import JetsonTimestamp
 from tests._test_utils import approx
@@ -22,7 +22,6 @@ test_config = TargetConfiguration(
             [[0, 0, 1], [0, 0, 0], [0, 0, 0]],
         ]
     ),
-    measurement_covariance=np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1]]),
 )
 
 
@@ -44,10 +43,13 @@ def test__deserialization__successful_deserialization():
 def test__init__approximately_accepts_init_position():
     # Given
     init_pos = Position[WorldFrame](1, 1, 1)
+    init_measurement = MeasuredPosition(
+        init_pos, LinearUncertainty[WorldFrame].from_variances(1, 1, 1)
+    )
     init_time = JetsonTimestamp(1000000)
 
     # When
-    tracked_target = OpenCVKalmanTrackedTarget(test_config, init_pos, init_time, 1)
+    tracked_target = OpenCVKalmanTrackedTarget(test_config, init_measurement, init_time, 1)
 
     # Then
     assert tracked_target.latest_update_timestamp == init_time
@@ -58,8 +60,11 @@ def test__init__approximately_accepts_init_position():
 def test__extrapolate_position__first_extrapolation_yields_no_movement():
     # Given
     init_pos = Position[WorldFrame](0, 0, 0)
+    init_measurement = MeasuredPosition(
+        init_pos, LinearUncertainty[WorldFrame].from_variances(1, 1, 1)
+    )
     init_time = JetsonTimestamp(0)
-    tracked_target = OpenCVKalmanTrackedTarget(test_config, init_pos, init_time, 1)
+    tracked_target = OpenCVKalmanTrackedTarget(test_config, init_measurement, init_time, 1)
     final_time = JetsonTimestamp(1000000)
 
     # When
@@ -72,8 +77,11 @@ def test__extrapolate_position__first_extrapolation_yields_no_movement():
 def test__extrapolate_position__preserves_internal_state():
     # Given
     init_pos = Position[WorldFrame](0, 0, 0)
+    init_measurement = MeasuredPosition(
+        init_pos, LinearUncertainty[WorldFrame].from_variances(1, 1, 1)
+    )
     init_time = JetsonTimestamp(0)
-    tracked_target = OpenCVKalmanTrackedTarget(test_config, init_pos, init_time, 1)
+    tracked_target = OpenCVKalmanTrackedTarget(test_config, init_measurement, init_time, 1)
     init_attributes = tracked_target.__dict__
     final_time = JetsonTimestamp(1000000)
 
@@ -87,13 +95,19 @@ def test__extrapolate_position__preserves_internal_state():
 def test__update_from_new_position_measurement__first_update_deduces_and_accepts_velocity():
     # Given
     init_pos = Position[WorldFrame](0, 0, 0)
+    init_measurement = MeasuredPosition(
+        init_pos, LinearUncertainty[WorldFrame].from_variances(1, 1, 1)
+    )
     init_time = JetsonTimestamp(0)
-    tracked_target = OpenCVKalmanTrackedTarget(test_config, init_pos, init_time, 1)
+    tracked_target = OpenCVKalmanTrackedTarget(test_config, init_measurement, init_time, 1)
     new_pos = Position[WorldFrame](1, 0, 0)
+    new_measurement = MeasuredPosition(
+        new_pos, LinearUncertainty[WorldFrame].from_variances(1, 1, 1)
+    )
     new_time = JetsonTimestamp(1000000)
 
     # When
-    tracked_target.update_from_new_position_measurement(new_pos, new_time)
+    tracked_target.update_from_new_position_measurement(new_measurement, new_time)
 
     # Then
     assert tracked_target.latest_estimated_position.as_tuple() == approx((1, 0, 0))
@@ -103,8 +117,11 @@ def test__update_from_new_position_measurement__first_update_deduces_and_accepts
 def test__update_from_extrapolation__updated_position_equals_extrapolation():
     # Given
     init_pos = Position[WorldFrame](0, 0, 0)
+    init_measurement = MeasuredPosition(
+        init_pos, LinearUncertainty[WorldFrame].from_variances(1, 1, 1)
+    )
     init_time = JetsonTimestamp(0)
-    tracked_target = OpenCVKalmanTrackedTarget(test_config, init_pos, init_time, 1)
+    tracked_target = OpenCVKalmanTrackedTarget(test_config, init_measurement, init_time, 1)
     final_time = JetsonTimestamp(1000000)
     extrapolated_pos = tracked_target.extrapolate_position(final_time)
 

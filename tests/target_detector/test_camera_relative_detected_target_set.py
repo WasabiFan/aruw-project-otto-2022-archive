@@ -1,9 +1,43 @@
+import math
+
 import numpy as np
 import numpy.typing as npt
 
+from project_otto.frames import ColorCameraFrame
+from project_otto.spatial import Position
+from project_otto.target_detector import TargetProjectionUncertaintyConfig
 from project_otto.target_detector._camera_relative_detected_target_set import (
     _median_depth,  # pyright: ignore[reportPrivateUsage]
 )
+from project_otto.target_detector._camera_relative_detected_target_set import (
+    _uncertainty_for_target,  # pyright: ignore[reportPrivateUsage]
+)
+from tests._test_utils import approx
+
+
+def test__uncertainty__base_settings_at_one_meter():
+    # Given
+    position = Position[ColorCameraFrame](*[math.sqrt(1 / 3)] * 3)
+    config = TargetProjectionUncertaintyConfig(2, 3)
+
+    # When
+    uncertainty = _uncertainty_for_target(position, config)
+
+    # Then
+    assert uncertainty.covariance == approx(np.diag([4, 9, 9]))
+
+
+def test__uncertainty__base_settings_double_at_two_meters():
+    # Given
+    position = Position[ColorCameraFrame](*[math.sqrt(4 / 3)] * 3)
+    config = TargetProjectionUncertaintyConfig(2, 3)
+
+    # When
+    uncertainty = _uncertainty_for_target(position, config)
+
+    # Then
+    assert uncertainty.covariance == approx(np.diag([16, 36, 36]))
+
 
 """
 Matrix used to test for correct median with 0's and correct median
