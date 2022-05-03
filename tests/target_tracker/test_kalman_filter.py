@@ -17,11 +17,10 @@ def test__predict__absolute_evolution_certainty_and_id_evolution_yields_unchange
     f: Tensor = np.array([[1]])
     h: Tensor = np.array([[1]])
     q: Tensor = np.array([[0]])
-    r: Tensor = np.array([[1]])
     x: Tensor = np.array([0])
     s: Tensor = np.array([[1]])
 
-    k_filter = KalmanFilter((1,), (1,), h, r)
+    k_filter = KalmanFilter((1,), (1,), h)
     init_estimate = Estimation(x, s)
 
     # When
@@ -37,11 +36,10 @@ def test__predict__absolute_evolution_uncertainty_yields_infinite_covariance():
     f: Tensor = np.array([[1]])
     h: Tensor = np.array([[1]])
     q: Tensor = np.array([[1e24]])
-    r: Tensor = np.array([[1]])
     x: Tensor = np.array([0])
     s: Tensor = np.array([[1]])
 
-    k_filter = KalmanFilter((1,), (1,), h, r)
+    k_filter = KalmanFilter((1,), (1,), h)
     init_estimate = Estimation(x, s)
 
     # When
@@ -57,11 +55,10 @@ def test__predict__zero_evolution_yields_zero_state_tensor():
     f: Tensor = np.array([[0]])
     h: Tensor = np.array([[1]])
     q: Tensor = np.array([[1]])
-    r: Tensor = np.array([[1]])
     x: Tensor = np.array([np.random.normal(0, 1)])
     s: Tensor = np.array([[1]])
 
-    k_filter = KalmanFilter((1,), (1,), h, r)
+    k_filter = KalmanFilter((1,), (1,), h)
     init_estimate = Estimation(x, s)
 
     # When
@@ -77,12 +74,11 @@ def test__predict__exact_case():
     f: Tensor = np.array([[2, 1], [0, -1]])
     h: Tensor = np.array([[1, 0]])
     q: Tensor = np.array([[1, 0], [0, 1]])
-    r: Tensor = np.array([[1]])
     x0: Tensor = np.array([1, 0])
     x1: Tensor = np.array([0, 1])
     s: Tensor = np.array([[1, 0], [0, 1]])
 
-    k_filter = KalmanFilter((2,), (1,), h, r)
+    k_filter = KalmanFilter((2,), (1,), h)
     init_estimate0 = Estimation(x0, s)
     init_estimate1 = Estimation(x1, s)
 
@@ -108,11 +104,11 @@ def test__filter__absolute_measurement_certainty_yields_absolute_acceptance_of_m
     s: Tensor = np.array([[1]])
     z: Tensor = np.array([np.random.normal(0, 1)])
 
-    k_filter = KalmanFilter((1,), (1,), h, r)
+    k_filter = KalmanFilter((1,), (1,), h)
     predict_est = Estimation(x, s)
 
     # When
-    filtered_est = k_filter.filter(predict_est, z)
+    filtered_est = k_filter.filter(predict_est, z, r)
 
     # Then
     assert np.all(filtered_est.expectation == z)
@@ -128,11 +124,11 @@ def test__filter__absolute_measurement_uncertainty_yields_absolute_rejection_of_
     s: Tensor = np.array([[1]])
     z: Tensor = np.array([np.random.normal(0, 1)])
 
-    k_filter = KalmanFilter((1,), (1,), h, r)
+    k_filter = KalmanFilter((1,), (1,), h)
     predict_est = Estimation(x, s)
 
     # When
-    filtered_est = k_filter.filter(predict_est, z)
+    filtered_est = k_filter.filter(predict_est, z, r)
 
     # Then
     assert np.allclose(filtered_est.expectation, predict_est.expectation)
@@ -148,11 +144,11 @@ def test__filter__equal_measurement_and_prediction_yields_equal_updated_value():
     s: Tensor = np.array([[1]])
     z: Tensor = x.copy()
 
-    k_filter = KalmanFilter((1,), (1,), h, r)
+    k_filter = KalmanFilter((1,), (1,), h)
     predict_est = Estimation(x, s)
 
     # When
-    filtered_est = k_filter.filter(predict_est, z)
+    filtered_est = k_filter.filter(predict_est, z, r)
 
     # Then
     assert np.all(predict_est.expectation == filtered_est.expectation)
@@ -169,13 +165,13 @@ def test__filter__exact_case():
     z0: Tensor = np.array([-1])
     z1: Tensor = np.array([4])
 
-    k_filter = KalmanFilter((2,), (1,), h, r)
+    k_filter = KalmanFilter((2,), (1,), h)
     pred_estimate0 = Estimation(x0, s)
     pred_estimate1 = Estimation(x1, s)
 
     # When
-    next_estimate0 = k_filter.filter(pred_estimate0, z0)
-    next_estimate1 = k_filter.filter(pred_estimate1, z1)
+    next_estimate0 = k_filter.filter(pred_estimate0, z0, r)
+    next_estimate1 = k_filter.filter(pred_estimate1, z1, r)
 
     # Then
     # Kalman gain is [1/2, 0]
@@ -187,14 +183,20 @@ def test__filter__exact_case():
     assert np.all(next_estimate0.covariance == expected_s)
 
 
-def test__init__negative_values_in_measurement_covariance_diagonal_raises_error():
+def test__filter__negative_values_in_measurement_covariance_diagonal_raises_error():
     # Given
     h: Tensor = np.array([[1]])
     r: Tensor = np.array([[-1]])
+    filter = KalmanFilter((1,), (1,), h)
+    x0: Tensor = np.array([1])
+    s: Tensor = np.array([[1]])
+    z0: Tensor = np.array([0])
+
+    pred_estimate0 = Estimation(x0, s)
 
     # When
     with pytest.raises(InvalidCovariancePosSemiDefiniteError) as exc_info:
-        _ = KalmanFilter((1,), (1,), h, r)
+        _ = filter.filter(pred_estimate0, z0, r)
 
     # Then
     assert (

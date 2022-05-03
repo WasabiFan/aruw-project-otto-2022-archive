@@ -4,7 +4,7 @@ from typing import Generic, TypeVar
 
 from project_otto.geometry.rectangle import IntRectangle
 from project_otto.robomaster import TeamColor
-from project_otto.spatial import Frame, Position
+from project_otto.spatial import Frame, MeasuredPosition
 
 InFrame = TypeVar("InFrame", bound="Frame")
 
@@ -34,4 +34,4 @@ class DetectedTargetPosition(Generic[InFrame]):
 
     confidence: float
     color: TeamColor
-    position: Position[InFrame]
+    measurement: MeasuredPosition[InFrame]

@@ -14,9 +14,9 @@ from ._tracked_target import TrackedTarget
 
 __all__ = [
     "OpenCVKalmanTrackedTarget",
+    "KalmanTrackedTarget",
     "TargetTracker",
     "TrackedTarget",
     "TargetConfiguration",
     "TrackerConfiguration",
-    "KalmanTrackedTarget",
 ]

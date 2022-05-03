@@ -1,18 +1,18 @@
+import abc
 from abc import abstractmethod
 
 from project_otto.frames import WorldFrame
-from project_otto.spatial import Position, Vector
+from project_otto.spatial import MeasuredPosition, Position, Vector
 from project_otto.timestamps import JetsonTimestamp
 
 
-class TrackedTarget:
+class TrackedTarget(abc.ABC):
     """
     Represents the 3D position and velocity of a single target (plate).
 
     This class has an internal state which estimates its position, velocity, and acceleration the
     last time it was updated. It can extrapolate its position into a future timestamp and updates
     its internal state given new positional measurements.
-
     """
 
     def __init__(
@@ -79,17 +79,17 @@ class TrackedTarget:
 
     @abstractmethod
     def update_from_new_position_measurement(
-        self, position: Position[WorldFrame], timestamp: JetsonTimestamp
+        self, measurement: MeasuredPosition[WorldFrame], timestamp: JetsonTimestamp
     ):
         """
         Updates position, velocity, and acceleration using measured position and timestamp.
 
         Args:
-            position: the newly measured position.
+            measurement: the newly measured position.
             timestamp: the time to update to.
         """
         self._latest_observed_timestamp = timestamp
-        self._latest_observed_position = position
+        self._latest_observed_position = measurement.position
 
     @abstractmethod
     def update_from_extrapolation(self, timestamp: JetsonTimestamp):

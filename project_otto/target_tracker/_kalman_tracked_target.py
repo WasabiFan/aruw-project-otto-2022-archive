@@ -5,7 +5,7 @@ import numpy as np
 import numpy.typing as npt
 
 from project_otto.frames import WorldFrame
-from project_otto.spatial import Position, Vector
+from project_otto.spatial import MeasuredPosition, Position, Vector
 from project_otto.target_tracker._config import TargetConfiguration
 from project_otto.target_tracker._tracked_target import TrackedTarget
 from project_otto.target_tracker.estimators import Estimation, KalmanFilter
@@ -41,7 +41,7 @@ class KalmanTrackedTarget(TrackedTarget):
     def __init__(
         self,
         config: TargetConfiguration,
-        init_position: Position[WorldFrame],
+        init_measurement: MeasuredPosition[WorldFrame],
         init_timestamp: JetsonTimestamp,
         instance_id: int,
     ):
@@ -57,7 +57,6 @@ class KalmanTrackedTarget(TrackedTarget):
             n,
             k,
             config.measurement_map,
-            config.measurement_covariance,
         )
 
         # A large float which also doesn't risk going to infinity
@@ -66,18 +65,21 @@ class KalmanTrackedTarget(TrackedTarget):
         # Initializes by updating from prior assumption that object is at 0 position, velocity,
         # and acceleration, then subsequently updating using measurement
         self._t = init_timestamp
-        self._x: Tensor = np.array([list(init_position.as_tuple()), [0, 0, 0], [0, 0, 0]])
+        self._x: Tensor = np.array(
+            [list(init_measurement.position.as_tuple()), [0, 0, 0], [0, 0, 0]]
+        )
         self._s: Tensor = var_to_covar(
             np.array(
                 [
-                    np.diag(config.measurement_covariance).tolist(),  # Max uncertainty
+                    # Max uncertainty
+                    np.diag(init_measurement.uncertainty.covariance).tolist(),
                     [safe_max_float, safe_max_float, safe_max_float],
                     [safe_max_float, safe_max_float, safe_max_float],
                 ]
             )
         )
 
-        self.update_from_new_position_measurement(init_position, init_timestamp)
+        self.update_from_new_position_measurement(init_measurement, init_timestamp)
 
     @property
     def latest_estimated_position(self) -> Position[WorldFrame]:
@@ -132,7 +134,7 @@ class KalmanTrackedTarget(TrackedTarget):
         return Position(*prediction.expectation[0, :])
 
     def update_from_new_position_measurement(
-        self, position: Position[WorldFrame], timestamp: JetsonTimestamp
+        self, measurement: MeasuredPosition[WorldFrame], timestamp: JetsonTimestamp
     ):
         """
         Updates position, velocity, and acceleration using measured position and timestamp.
@@ -141,20 +143,21 @@ class KalmanTrackedTarget(TrackedTarget):
             position: the newly measured position.
             timestamp: the time to update to.
         """
-        super().update_from_new_position_measurement(position, timestamp)
+        super().update_from_new_position_measurement(measurement, timestamp)
 
         dt = (timestamp - self._t).duration_seconds
 
         taylor_tensor = self._taylor_tensor(dt)
 
         prior = Estimation(self._x, self._s)
-        measurement: Tensor = np.array([position.x, position.y, position.z])
+        position_tensor: Tensor = np.array(measurement.position.as_tuple())
 
         new_estimate = self._k_filter.update(
             prior,
             self._evolution_map(taylor_tensor),
             self._evolution_noise(taylor_tensor),
-            measurement,
+            position_tensor,
+            measurement.uncertainty.covariance,
         )
 
         self._t = timestamp

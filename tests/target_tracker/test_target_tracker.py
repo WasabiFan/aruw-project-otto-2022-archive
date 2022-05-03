@@ -5,7 +5,7 @@ import numpy as np
 from project_otto.config_deserialization import load_yaml_from_file
 from project_otto.frames import WorldFrame
 from project_otto.robomaster import TeamColor
-from project_otto.spatial import Position
+from project_otto.spatial import LinearUncertainty, MeasuredPosition, Position
 from project_otto.target_detector import DetectedTargetPosition, WorldDetectedTargetSet
 from project_otto.target_tracker import (
     TargetConfiguration,
@@ -23,12 +23,12 @@ class DummyTrackedTarget(TrackedTarget):
     def __init__(
         self,
         config: TargetConfiguration,
-        initial_position: Position[WorldFrame],
+        initial_measurement: MeasuredPosition[WorldFrame],
         initial_timestamp: JetsonTimestamp,
         instance_id: int,
     ):
         super().__init__(initial_timestamp, instance_id)
-        self.position_history = [initial_position]
+        self.position_history = [initial_measurement.position]
         self.time = initial_timestamp
 
     @property
@@ -39,9 +39,9 @@ class DummyTrackedTarget(TrackedTarget):
         return self.position_history[-1]
 
     def update_from_new_position_measurement(
-        self, position: Position[WorldFrame], timestamp: JetsonTimestamp
+        self, measurement: MeasuredPosition[WorldFrame], timestamp: JetsonTimestamp
     ):
-        self.position_history.append(position)
+        self.position_history.append(measurement.position)
         self.time = timestamp
 
     def update_from_extrapolation(self, timestamp: JetsonTimestamp):
@@ -69,7 +69,6 @@ test_target_config = TargetConfiguration(
             [[0, 0, 1], [0, 0, 0], [0, 0, 0]],
         ]
     ),
-    measurement_covariance=np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1]]),
 )
 
 
@@ -79,7 +78,12 @@ def create_expected_target(
     instance_id: int,
 ):
     target = DummyTrackedTarget(
-        test_target_config, position_history[0], latest_timestamp, instance_id
+        test_target_config,
+        MeasuredPosition(
+            position_history[0], LinearUncertainty[WorldFrame].from_variances(1, 1, 1)
+        ),
+        latest_timestamp,
+        instance_id,
     )
     target.position_history = position_history
     return target
@@ -109,7 +113,13 @@ def test__update__no_measured_targets_yields_no_tracked_targets():
 def test__update__creates_new_measured_target():
     # Given
     target_tracker = TargetTracker(test_tracker_config, test_target_config, DummyTrackedTarget)
-    detected_target = DetectedTargetPosition(1.0, TeamColor.BLUE, Position[WorldFrame](0, 0, 0))
+    detected_target = DetectedTargetPosition(
+        1.0,
+        TeamColor.BLUE,
+        MeasuredPosition(
+            Position[WorldFrame](0, 0, 0), LinearUncertainty[WorldFrame].from_variances(1, 1, 1)
+        ),
+    )
     measured_targets = WorldDetectedTargetSet(
         {detected_target}, JetsonTimestamp(0), OdometryTimestamp(0)
     )
@@ -128,10 +138,23 @@ def test__update__one_measured_target_correlates_when_sufficiently_close():
     # Given
     target_tracker = TargetTracker(test_tracker_config, test_target_config, DummyTrackedTarget)
     target_tracker._targets = [  # pyright: ignore[reportPrivateUsage]
-        DummyTrackedTarget(test_target_config, Position(0, 0, 0), JetsonTimestamp(0), 1)
+        DummyTrackedTarget(
+            test_target_config,
+            MeasuredPosition(
+                Position(0, 0, 0), LinearUncertainty[WorldFrame].from_variances(1, 1, 1)
+            ),
+            JetsonTimestamp(0),
+            1,
+        )
     ]
     detected_target_set = {
-        DetectedTargetPosition(1.0, TeamColor.BLUE, Position[WorldFrame](1, 1, 1))
+        DetectedTargetPosition(
+            1.0,
+            TeamColor.BLUE,
+            MeasuredPosition(
+                Position[WorldFrame](1, 1, 1), LinearUncertainty[WorldFrame].from_variances(1, 1, 1)
+            ),
+        )
     }
     measured_targets = WorldDetectedTargetSet(
         detected_target_set, JetsonTimestamp(1), OdometryTimestamp(1)
@@ -150,11 +173,23 @@ def test__update__creates_new_target_when_measured_too_far():
     # Given
     target_tracker = TargetTracker(test_tracker_config, test_target_config, DummyTrackedTarget)
     target_tracker._targets = [  # pyright: ignore[reportPrivateUsage]
-        DummyTrackedTarget(test_target_config, Position(0, 0, 0), JetsonTimestamp(0), 1)
+        DummyTrackedTarget(
+            test_target_config,
+            MeasuredPosition(
+                Position(0, 0, 0), LinearUncertainty[WorldFrame].from_variances(1, 1, 1)
+            ),
+            JetsonTimestamp(0),
+            1,
+        )
     ]
     detected_target_set = {
         DetectedTargetPosition(
-            1.0, TeamColor.BLUE, Position[WorldFrame](test_tracker_config.max_distance + 1, 0, 0)
+            1.0,
+            TeamColor.BLUE,
+            MeasuredPosition(
+                Position[WorldFrame](test_tracker_config.max_distance + 1, 0, 0),
+                LinearUncertainty[WorldFrame].from_variances(1, 1, 1),
+            ),
         )
     }
     measured_targets = WorldDetectedTargetSet(
@@ -180,11 +215,30 @@ def test__update__closer_measurement_gets_correlated():
     # Given
     target_tracker = TargetTracker(test_tracker_config, test_target_config, DummyTrackedTarget)
     target_tracker._targets = [  # pyright: ignore[reportPrivateUsage]
-        DummyTrackedTarget(test_target_config, Position(0, 0, 0), JetsonTimestamp(0), 1)
+        DummyTrackedTarget(
+            test_target_config,
+            MeasuredPosition(
+                Position(0, 0, 0), LinearUncertainty[WorldFrame].from_variances(1, 1, 1)
+            ),
+            JetsonTimestamp(0),
+            1,
+        )
     ]
     detected_target_set = {
-        DetectedTargetPosition(1.0, TeamColor.BLUE, Position[WorldFrame](1, 0, 0)),
-        DetectedTargetPosition(1.0, TeamColor.BLUE, Position[WorldFrame](1, 1, 1)),
+        DetectedTargetPosition(
+            1.0,
+            TeamColor.BLUE,
+            MeasuredPosition(
+                Position[WorldFrame](1, 0, 0), LinearUncertainty[WorldFrame].from_variances(1, 1, 1)
+            ),
+        ),
+        DetectedTargetPosition(
+            1.0,
+            TeamColor.BLUE,
+            MeasuredPosition(
+                Position[WorldFrame](1, 1, 1), LinearUncertainty[WorldFrame].from_variances(1, 1, 1)
+            ),
+        ),
     }
     measured_targets = WorldDetectedTargetSet(
         detected_target_set, JetsonTimestamp(1), OdometryTimestamp(1)
@@ -205,7 +259,14 @@ def test__update__drops_stale_target():
     # Given
     target_tracker = TargetTracker(test_tracker_config, test_target_config, DummyTrackedTarget)
     target_tracker._targets = [  # pyright: ignore[reportPrivateUsage]
-        DummyTrackedTarget(test_target_config, Position(0, 0, 0), JetsonTimestamp(0), 1)
+        DummyTrackedTarget(
+            test_target_config,
+            MeasuredPosition(
+                Position(0, 0, 0), LinearUncertainty[WorldFrame].from_variances(1, 1, 1)
+            ),
+            JetsonTimestamp(0),
+            1,
+        )
     ]
     detected_target_set: Set[DetectedTargetPosition[WorldFrame]] = set()
     measured_targets = WorldDetectedTargetSet(

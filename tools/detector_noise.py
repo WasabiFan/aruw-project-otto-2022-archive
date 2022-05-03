@@ -9,7 +9,11 @@ import torch
 from project_otto.application_config import ApplicationConfiguration
 from project_otto.config_deserialization import load_yaml_from_file
 from project_otto.framesources import RealsenseConfig, RealsenseFramesetSource
-from project_otto.target_detector import CameraRelativeDetectedTargetSet, LightningTargetDetector
+from project_otto.target_detector import (
+    CameraRelativeDetectedTargetSet,
+    LightningTargetDetector,
+    TargetProjectionUncertaintyConfig,
+)
 
 
 def main():
@@ -32,13 +36,17 @@ def main():
             frameset = source.wait_for_frames()
             (detected_targets,) = detector.detect_targets([frameset])
             measurements = CameraRelativeDetectedTargetSet.from_detected_rectangles(
-                frameset, detected_targets
+                frameset,
+                detected_targets,
+                TargetProjectionUncertaintyConfig(0.0015, 0.003),
             )
 
             for measurement in measurements.positions:
                 n += 1
-                pos_sum += np.array(measurement.position.as_tuple())
-                pos_sqr_sum += np.array([x ** 2 for x in measurement.position.as_tuple()])
+                pos_sum += np.array(measurement.measurement.position.as_tuple())
+                pos_sqr_sum += np.array(
+                    [x ** 2 for x in measurement.measurement.position.as_tuple()]
+                )
                 if n == 20:
                     print(f"Position Mean: {(pos_sum / n).tolist()}")
                     print(f"Position Variance: {(pos_sqr_sum / n - (pos_sum / n) ** 2).tolist()}")

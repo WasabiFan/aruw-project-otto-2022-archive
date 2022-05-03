@@ -15,9 +15,20 @@ and "transform_providers" modules. "spatial" is designed to be application-agnos
 """
 
 from ._frame import Frame
+from ._linear_uncertainty import LinearUncertainty
+from ._measured_position import MeasuredPosition
 from ._orientation import EulerOrientation, Orientation
 from ._position import Position
 from ._transform import Transform
 from ._vector import Vector
 
-__all__ = ["Transform", "Position", "Vector", "Orientation", "EulerOrientation", "Frame"]
+__all__ = [
+    "Transform",
+    "Position",
+    "Vector",
+    "LinearUncertainty",
+    "MeasuredPosition",
+    "Orientation",
+    "EulerOrientation",
+    "Frame",
+]

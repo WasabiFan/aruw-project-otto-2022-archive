@@ -6,7 +6,7 @@ import numpy as np
 
 from project_otto.frames import WorldFrame
 from project_otto.robot_clustering import RobotClusterer, RobotClustererConfiguration
-from project_otto.spatial import Position, Vector
+from project_otto.spatial import MeasuredPosition, Position, Vector
 from project_otto.target_tracker import TrackedTarget
 from project_otto.time import Duration
 from project_otto.timestamps import JetsonTimestamp
@@ -41,6 +41,17 @@ class FakeTrackedTarget(TrackedTarget):
     def set_latest_update_timestamp(self, timestamp: JetsonTimestamp) -> "FakeTrackedTarget":
         self._latest_update_timestamp = timestamp
         return self
+
+    def extrapolate_position(self, timestamp: JetsonTimestamp) -> Position[WorldFrame]:
+        raise NotImplementedError()
+
+    def update_from_new_position_measurement(
+        self, measurement: MeasuredPosition[WorldFrame], timestamp: JetsonTimestamp
+    ):
+        raise NotImplementedError()
+
+    def update_from_extrapolation(self, timestamp: JetsonTimestamp):
+        raise NotImplementedError()
 
 
 def one_second_interval_jetson_timestamp_generator() -> IntervalTimestampGenerator[JetsonTimestamp]:

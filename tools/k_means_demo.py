@@ -1,4 +1,5 @@
 from time import perf_counter
+from typing import cast
 
 import cv2  # type: ignore
 import numpy as np
@@ -14,14 +15,15 @@ from project_otto.framesets import RealsenseFrameset
 from project_otto.framesources import RealsenseConfig, RealsenseFramesetSource
 from project_otto.robomaster import TeamColor
 from project_otto.robot_clustering import RobotClusterer, RobotClustererConfiguration
-from project_otto.spatial import Position
+from project_otto.spatial import LinearUncertainty, MeasuredPosition
 from project_otto.target_detector import (
     CameraRelativeDetectedTargetSet,
     DetectedTargetPosition,
     LightningTargetDetector,
+    TargetProjectionUncertaintyConfig,
     WorldDetectedTargetSet,
 )
-from project_otto.target_tracker import KalmanTrackedTarget, TargetTracker
+from project_otto.target_tracker import OpenCVKalmanTrackedTarget, TargetTracker
 from project_otto.time import Duration
 from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
 
@@ -35,7 +37,7 @@ def main():
     detector = LightningTargetDetector.from_weights_checkpoint(config.detector)
     rfs = RealsenseFramesetSource(RealsenseConfig())
 
-    clustering = RobotClusterer[KalmanTrackedTarget].from_config(
+    clustering = RobotClusterer[OpenCVKalmanTrackedTarget].from_config(
         RobotClustererConfiguration(
             min_radius=0.0,
             max_radius=0.5,
@@ -44,11 +46,15 @@ def main():
         )
     )
 
-    robot_tracker = TargetTracker(config.tracker, config.target_estimation, KalmanTrackedTarget)
+    robot_tracker = TargetTracker(
+        config.tracker, config.target_estimation, OpenCVKalmanTrackedTarget
+    )
 
-    plate_tracker = TargetTracker(config.tracker, config.target_estimation, KalmanTrackedTarget)
+    plate_tracker = TargetTracker(
+        config.tracker, config.target_estimation, OpenCVKalmanTrackedTarget
+    )
 
-    identifier = BeybladeIdentifier[KalmanTrackedTarget](
+    identifier = BeybladeIdentifier[OpenCVKalmanTrackedTarget](
         BeybladeIdentifierConfiguration(
             max_radius=0.5,
             relative_velocity_magnitude_threshold=0.7,
@@ -66,12 +72,19 @@ def main():
         targets = detector.detect_targets([frames])
 
         target_set = CameraRelativeDetectedTargetSet.from_detected_rectangles(
-            frameset=frames, target_set=targets[0]
+            frameset=frames,
+            target_set=targets[0],
+            uncertainty_config=TargetProjectionUncertaintyConfig(
+                0.0015,
+                0.003,
+            ),
         )
 
         plate_positions = [
             DetectedTargetPosition[WorldFrame](
-                confidence=1.0, color=p.color, position=Position.from_values(p.position.as_tuple())
+                confidence=1.0,
+                color=p.color,
+                measurement=cast(MeasuredPosition[WorldFrame], p.measurement),
             )
             for p in target_set.positions
             if p.color == enemy_color
@@ -84,7 +97,13 @@ def main():
         clustering.update(plate_tracker.all_tracked_targets, JetsonTimestamp.get_current_time())
 
         robot_positions = [
-            DetectedTargetPosition[WorldFrame](confidence=1.0, color=enemy_color, position=p)
+            DetectedTargetPosition[WorldFrame](
+                confidence=1.0,
+                color=enemy_color,
+                measurement=MeasuredPosition(
+                    p, LinearUncertainty[WorldFrame].from_variances(0.01, 0.01, 0.01)
+                ),
+            )
             for p in clustering.centers
         ]
 
