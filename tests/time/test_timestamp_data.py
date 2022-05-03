@@ -29,6 +29,15 @@ def test__eq__returns_equal_unequal_correctly():
     assert t1_0 == t1_1 and t1_0 != t1_2
 
 
+def test__eq__returns_false_for_differing_types():
+    # Given
+    t1 = T1(1)
+    t2 = T2(1)
+
+    # Then
+    assert not t1 == t2
+
+
 def test__init__correct_values_stored():
     # Given
     t1_0 = T1(5)

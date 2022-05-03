@@ -1,3 +1,5 @@
+import pytest
+
 from tests._test_utils.typechecker_ui_testing import TypecheckSnapshotFixture, ui_test
 
 
@@ -119,7 +121,7 @@ def test__comparison_operator__differing_timestamps_trigger_typecheck(
 
 
 @ui_test
-def test__timestamp_plus_duration__returns_timestamp(
+def test__complex_duration_math__returns_correct_timestamp(
     typecheck_snapshot: TypecheckSnapshotFixture,
 ):
     typecheck_snapshot.assert_passing_typecheck(
@@ -140,5 +142,146 @@ def test__timestamp_plus_duration__returns_timestamp(
             d = a + (c-b)
             reveal_type(d)
             return d
+        """
+    )
+
+
+@ui_test
+def test__timestamp_plus_duration__returns_correct_timestamp(
+    typecheck_snapshot: TypecheckSnapshotFixture,
+):
+    typecheck_snapshot.assert_passing_typecheck(
+        """
+        from typing import TypeVar
+        from project_otto.time import Timestamp, TimeDomain, Duration
+
+        TimestampType = TypeVar("TimestampType", bound=Timestamp[TimeDomain])
+
+        def foo(a: TimestampType) -> TimestampType:
+            b = a + Duration(5)
+
+            reveal_type(b)
+
+            return b
+        """
+    )
+
+
+@ui_test
+def test__timestamp_minus_duration__returns_correct_timestamp(
+    typecheck_snapshot: TypecheckSnapshotFixture,
+):
+    typecheck_snapshot.assert_passing_typecheck(
+        """
+        from typing import TypeVar
+        from project_otto.time import Timestamp, TimeDomain, Duration
+
+        TimestampType = TypeVar("TimestampType", bound=Timestamp[TimeDomain])
+
+        def foo(a: TimestampType) -> TimestampType:
+            b = a - Duration(5)
+
+            reveal_type(b)
+
+            return b
+        """
+    )
+
+
+@ui_test
+def test__timestamp_comparisons__comparisons_to_same_type_pass_typecheck(
+    typecheck_snapshot: TypecheckSnapshotFixture,
+):
+    typecheck_snapshot.assert_passing_typecheck(
+        """
+        from project_otto.time import Timestamp, TimeDomain
+
+        class TDA(TimeDomain):
+            pass
+
+        class A(Timestamp[TDA]):
+            pass
+
+        a1 = A(123)
+        a2 = A(456)
+
+        _ = a1 > a2
+        _ = a1 < a2
+        _ = a1 >= a2
+        _ = a1 <= a2
+        _ = a1 == a2
+        """
+    )
+
+
+@ui_test
+@pytest.mark.parametrize(
+    ("operator", "operator_name"),
+    [(">", "gt"), ("<", "lt"), (">=", "ge"), ("<=", "le")],
+)
+def test__timestamp_comparisons__comparisons_to_different_type_fail_typecheck(
+    typecheck_snapshot: TypecheckSnapshotFixture,
+    operator: str,
+    # Dummy name parameter to differentiate snapshot folders on disk
+    operator_name: str,
+):
+    typecheck_snapshot.assert_failing_typecheck(
+        f"""
+        from project_otto.time import Timestamp, TimeDomain
+
+        class TDA(TimeDomain):
+            pass
+
+        class A(Timestamp[TDA]):
+            pass
+
+        class TDB(TimeDomain):
+            pass
+
+        class B(Timestamp[TDB]):
+            pass
+
+        a = A(123)
+        b = B(456)
+
+        reveal_type(a)
+        reveal_type(b)
+        _ = a {operator} b
+        """
+    )
+
+
+@ui_test
+@pytest.mark.skip(
+    """
+    Our current type structure fails to prevent comparisons between differing generic types. This
+    may be considered a Pyright bug, but it's unclear.
+    """
+)
+@pytest.mark.parametrize(
+    ("operator", "operator_name"),
+    [(">", "gt"), ("<", "lt"), (">=", "ge"), ("<=", "le")],
+)
+def test__timestamp_comparisons__comparisons_to_different_generic_typevar_fail_typecheck(
+    typecheck_snapshot: TypecheckSnapshotFixture,
+    operator: str,
+    # Dummy name parameter to differentiate snapshot folders on disk
+    operator_name: str,
+):
+    typecheck_snapshot.assert_failing_typecheck(
+        f"""
+        from typing import TypeVar
+        from project_otto.time import Timestamp, TimeDomain
+
+        TimestampTypeA = TypeVar("TimestampTypeA", bound=Timestamp[TimeDomain])
+        TimestampTypeB = TypeVar("TimestampTypeB", bound=Timestamp[TimeDomain])
+
+        def compare(
+            a: TimestampTypeA,
+            b: TimestampTypeB,
+            _x: TimestampTypeA,
+            _y: TimestampTypeB,
+        ) -> bool:
+            return a {operator} b
         """
     )

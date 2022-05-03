@@ -44,7 +44,8 @@ def lightning_model_test():
 
 
 def update_snapshots():
-    _command(["pytest", "-m", "not lightning_model_test", "--snapshot-update"])
+    forwarded_args = get_additional_args()
+    _command(["pytest", "-m", "not lightning_model_test", "--snapshot-update", *forwarded_args])
 
 
 def lint():

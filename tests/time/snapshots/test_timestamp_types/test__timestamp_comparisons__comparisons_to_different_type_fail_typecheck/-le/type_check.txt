@@ -1,0 +1,6 @@
+snippet.py
+  snippet.py:19:13 - information: Type of "a" is "A"
+  snippet.py:20:13 - information: Type of "b" is "B"
+  snippet.py:21:5 - error: Operator "<=" not supported for types "A" and "B"
+    Operator "<=" not supported for types "A" and "B" (reportGeneralTypeIssues)
+  snippet.py:21:1 - error: Type of "_" is unknown (reportUnknownVariableType)

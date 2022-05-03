@@ -1,2 +1,0 @@
-snippet.py
-  snippet.py:16:17 - information: Type of "d" is "Timestamp[TDA]"
