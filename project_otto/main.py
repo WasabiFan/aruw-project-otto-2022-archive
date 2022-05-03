@@ -2,10 +2,10 @@
 Main Loop that runs the vision process.
 """
 
+import argparse
 import http.server
 import logging
 import os
-import sys
 import time
 from threading import Thread
 from time import perf_counter
@@ -63,6 +63,21 @@ from project_otto.update_rate_monitor import UpdateRateMonitor
 from project_otto.webserver import StreamingHandler
 
 
+class CommandlineOptions:
+    """
+    Commandline options for the main application.
+    """
+
+    config_path: str
+    is_silent: bool
+    verbosity: int
+
+    def __init__(self, argparse_namespace: argparse.Namespace):
+        self.config_path = argparse_namespace.config_path
+        self.is_silent = argparse_namespace.silent
+        self.verbosity = logging.getLevelName(argparse_namespace.verbose)
+
+
 def _positions_to_robot_targets(
     detection_confidence: float,
     team_color: TeamColor,
@@ -80,8 +95,9 @@ class MainApplication:
     The top-level Project Otto application.
     """
 
-    def __init__(self, config: ApplicationConfiguration):
+    def __init__(self, config: ApplicationConfiguration, cli_config: CommandlineOptions):
         self._config = config
+        self._cli_config = cli_config
         # TODO: add to config file once defaults are supported
         # https://gitlab.com/aruw/vision/project-otto/-/issues/162
         self._realsense_config = RealsenseConfig()
@@ -110,7 +126,12 @@ class MainApplication:
         # will give it a proper per-session target file. However, we want _something_ in case it
         # errors.
         fallback_txt_log_path = os.path.join(self._config.logging.root_dir, "early_load_log.txt")
-        configure_global_logger(fallback_txt_log_path, JetsonTimestamp.get_current_time)
+        configure_global_logger(
+            fallback_txt_log_path,
+            JetsonTimestamp.get_current_time,
+            self._cli_config.is_silent,
+            self._cli_config.verbosity,
+        )
 
         logging.info("Beginning pre-initialization for new session ====================")
 
@@ -119,7 +140,12 @@ class MainApplication:
         if self._log_dir is not None:
             txt_log_path = os.path.join(self._log_dir, "log.txt")
             logging.info(f"Transitioning to new log file {txt_log_path}")
-            configure_global_logger(txt_log_path, JetsonTimestamp.get_current_time)
+            configure_global_logger(
+                txt_log_path,
+                JetsonTimestamp.get_current_time,
+                self._cli_config.is_silent,
+                self._cli_config.verbosity,
+            )
         else:
             logging.error("Failed to initialize log directory, continuing with shared log file...")
 
@@ -351,7 +377,7 @@ class MainApplication:
             if odometry is None:
                 oldest_in_buffer = self._odom_buffer.oldest_timestamp
                 latest_in_buffer = self._odom_buffer.latest_timestamp
-                logging.error(
+                logging.warning(
                     f"Frame timestamped at time {frameset.time} not within odometry buffer range."
                     + f" Buffer range is currently: [{oldest_in_buffer}, {latest_in_buffer}]"
                 )
@@ -483,18 +509,45 @@ class MainApplication:
             self._update_fps_logging()
 
 
+def _build_argument_parser() -> argparse.ArgumentParser:
+    """
+    Initialize commandline argument parser.
+    """
+    parser = argparse.ArgumentParser(description="Project-Otto Main Program.")
+    _ = parser.add_argument(
+        "config_path", metavar="config_filename", type=str, help="configuration filename"
+    )
+    _ = parser.add_argument(
+        "-s",
+        "--silent",
+        action="store_true",
+        default=False,
+        help="silent mode, suppress all log on screen",
+    )
+    _ = parser.add_argument(
+        "-v",
+        "--verbose",
+        nargs="?",
+        choices=["FATAL", "ERROR", "WARNING", "INFO", "DEBUG"],
+        type=str,
+        const="DEBUG",
+        default="WARNING",
+        help="Set Logging verbosity level. Default is WARNING.",
+    )
+    return parser
+
+
 def main():
     """
     Application entry point.
     """
-    (
-        _,
-        config_path,
-    ) = sys.argv
+    parser = _build_argument_parser()
+    cli_config = CommandlineOptions(parser.parse_args())
 
+    config_path = cli_config.config_path
     config = load_yaml_from_file(config_path, ApplicationConfiguration)
     try:
-        with MainApplication(config) as app:
+        with MainApplication(config, cli_config) as app:
             app.run_forever()
     except Exception:
         logging.critical("Unhandled exception in main", exc_info=True)
