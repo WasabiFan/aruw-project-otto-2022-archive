@@ -1,10 +1,13 @@
 from dataclasses import dataclass
-from typing import Any, Generic, TypeVar, overload
+from typing import Any, Generic, TypeVar, Union, overload
 
 from ._duration import Duration
 from ._time_domain import TimeDomain
 
 Domain = TypeVar("Domain", bound="TimeDomain", covariant=True)
+
+
+TSelf = TypeVar("TSelf", bound="Timestamp[TimeDomain]")
 
 
 @dataclass(frozen=True)
@@ -26,7 +29,7 @@ class Timestamp(Generic[Domain]):
 
     time_microsecs: int
 
-    def __add__(self, other: Duration) -> "Timestamp[Domain]":
+    def __add__(self: TSelf, other: Duration) -> TSelf:
         """
         Overloads the '+' operator, allowing Durations to be added.
 
@@ -37,9 +40,9 @@ class Timestamp(Generic[Domain]):
         Returns:
             Return a Timestamp of the same type
         """
-        return Timestamp[Domain](self.time_microsecs + other.duration_microsecs)
+        return self.__class__(self.time_microsecs + other.duration_microsecs)
 
-    def __radd__(self, other: Duration) -> "Timestamp[Domain]":
+    def __radd__(self: TSelf, other: Duration) -> TSelf:
         """
         Overloads the '+' operator in the reverse direction, allowing Durations to be added.
 
@@ -50,23 +53,23 @@ class Timestamp(Generic[Domain]):
         Returns:
             Return a Timestamp of the same type
         """
-        return Timestamp[Domain](self.time_microsecs + other.duration_microsecs)
+        return self.__class__(self.time_microsecs + other.duration_microsecs)
 
     @overload
-    def __sub__(self, other: Duration) -> "Timestamp[Domain]":
+    def __sub__(self: TSelf, other: Duration) -> TSelf:
         """
         Overloaded __sub__ method.
         """
         ...
 
     @overload
-    def __sub__(self, other: "Timestamp[Domain]") -> Duration:
+    def __sub__(self: TSelf, other: TSelf) -> Duration:
         """
         Overloaded __sub__ method.
         """
         ...
 
-    def __sub__(self, other: Any):
+    def __sub__(self: TSelf, other: Any) -> Union[TSelf, Duration]:
         """
         Overloads the '-' operator, allowing Durations/Timestamps to be subtracted.
 
@@ -84,13 +87,13 @@ class Timestamp(Generic[Domain]):
             If a Timestamp is passed in, returns a Duration representing the difference
         """
         if isinstance(other, Duration):
-            return Timestamp[Domain](self.time_microsecs - other.duration_microsecs)
+            return self.__class__(self.time_microsecs - other.duration_microsecs)
         elif isinstance(other, self.__class__):
             return Duration(self.time_microsecs - other.time_microsecs)
         else:
             return NotImplemented
 
-    def __le__(self, other: "Timestamp[Domain]") -> bool:
+    def __le__(self: TSelf, other: TSelf) -> bool:
         """
         Overloads the '<=' operator to compare with other Timestamps.
 
@@ -103,7 +106,7 @@ class Timestamp(Generic[Domain]):
         """
         return self.time_microsecs <= other.time_microsecs
 
-    def __lt__(self, other: "Timestamp[Domain]") -> bool:
+    def __lt__(self: TSelf, other: TSelf) -> bool:
         """
         Overloads the '<' operator to compare with other Timestamps.
 
@@ -116,7 +119,7 @@ class Timestamp(Generic[Domain]):
         """
         return self.time_microsecs < other.time_microsecs
 
-    def __eq__(self, other: "Timestamp[Domain]") -> bool:
+    def __eq__(self: TSelf, other: TSelf) -> bool:
         """
         Overloads the '==' operator to compare with other Timestamps.
 
@@ -127,7 +130,7 @@ class Timestamp(Generic[Domain]):
         Returns:
             Returns if this Timestamp is at the same time as another
         """
-        return self.time_microsecs == other.time_microsecs
+        return type(self) == type(other) and self.time_microsecs == other.time_microsecs
 
     def __str__(self) -> str:
         """

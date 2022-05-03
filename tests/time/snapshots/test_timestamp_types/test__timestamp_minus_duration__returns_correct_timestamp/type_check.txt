@@ -1,0 +1,2 @@
+snippet.py
+  snippet.py:10:17 - information: Type of "b" is "TimestampType@foo"
