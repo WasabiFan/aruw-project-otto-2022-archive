@@ -30,7 +30,7 @@ class WorldFrame(Frame):
 
 class TurretFrame(Frame):
     """
-    Frame of reference: the turret frame of the robot.
+    Frame of reference: the turret barrel frame of the robot.
 
     Refers loosely to a forward-facing frame centered near the barrel.
     """
@@ -44,7 +44,41 @@ class OdometryReferencePointFrame(Frame):
 
     The "reference" position is arbitrary and where exactly it corresponds to mechanically is not
     specified. It must be on the rigid turret assembly. This position is what the MCB's odometry
-    defines, in world frame.
+    defines as the center of the robot, in world frame.
     """
 
     pass
+
+
+class YawOdometryReferencePointFrame(Frame):
+    """
+    Frame of reference: A point fixed somewhere on the yaw axis of the turret.
+
+    The "reference" position is arbitrary and where exactly it corresponds to mechanically is not
+    specified. If the yaw and pitch axis of a turret overlap, the position should be the same for
+    both. Should be in line with the turret frame.
+
+    """
+
+    pass
+
+
+class PitchOdometryReferencePointFrame(Frame):
+    """
+    Frame of reference: A point fixed somewhere on the pitch axis of the turret.
+
+    The "reference" position is arbitrary and where exactly it corresponds to mechanically is not
+    specified. If the yaw and pitch axis of a turret overlap, the position should be the same for
+    both. Should be in line with the turret frame.
+    """
+
+    pass
+
+
+class TurretBaseReferencePointFrame(Frame):
+    """
+    Frame of reference: A position fixed at the base of the turret.
+
+    The "reference" position is arbitrary and where exactly it corresponds to mechanically is not
+    specified. Should have the same rotation as the chassis.
+    """

@@ -11,8 +11,11 @@ from project_otto.config_deserialization import load_yaml_from_file
 from project_otto.frames import (
     ColorCameraFrame,
     OdometryReferencePointFrame,
+    PitchOdometryReferencePointFrame,
+    TurretBaseReferencePointFrame,
     TurretFrame,
     WorldFrame,
+    YawOdometryReferencePointFrame,
 )
 from project_otto.framesources import RealsenseConfig, RealsenseFramesetSource
 from project_otto.spatial import MeasuredPosition, Orientation, Position, Transform
@@ -73,7 +76,7 @@ def main():
     detector = LightningTargetDetector.from_weights_checkpoint(config.detector)
     tracker = TargetTracker(config.tracker, config.target_estimation, EvalKalmanTrackedTarget)
 
-    world_to_odom_transform = Transform[WorldFrame, OdometryReferencePointFrame](
+    world_to_turret_based_transform = Transform[WorldFrame, TurretBaseReferencePointFrame](
         Position(0, 0, 0), Orientation(1, 0, 0, 0)
     )
     odom_to_camera_transform = Transform[OdometryReferencePointFrame, ColorCameraFrame](
@@ -82,10 +85,21 @@ def main():
     odom_to_turret_transform = Transform[OdometryReferencePointFrame, TurretFrame](
         Position(0, 0, 0), Orientation(1, 0, 0, 0)
     )
+
+    turret_based_to_yaw_odom_transform = Transform[
+        TurretBaseReferencePointFrame, YawOdometryReferencePointFrame
+    ](Position(0, 0, 0), Orientation(1, 0, 0, 0))
+
+    yaw_odm_to_pitch_odm_transform = Transform[
+        YawOdometryReferencePointFrame, PitchOdometryReferencePointFrame
+    ](Position(0, 0, 0), Orientation(1, 0, 0, 0))
+
     transform_provider = ApplicationTransformProvider(
-        world_to_odom_transform,
         odom_to_turret_transform,
         odom_to_camera_transform,
+        world_to_turret_based_transform,
+        turret_based_to_yaw_odom_transform,
+        yaw_odm_to_pitch_odm_transform,
     )
 
     with torch.set_grad_enabled(False):

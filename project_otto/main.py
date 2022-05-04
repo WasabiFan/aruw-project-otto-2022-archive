@@ -18,7 +18,12 @@ from project_otto.application_config import ApplicationConfiguration
 from project_otto.beyblade_identification import BeybladeIdentifier
 from project_otto.config_deserialization import load_yaml_from_file
 from project_otto.data_logging import DiskVideoDumper, LogDirectorySelector, configure_global_logger
-from project_otto.frames import OdometryReferencePointFrame, WorldFrame
+from project_otto.frames import (
+    PitchOdometryReferencePointFrame,
+    TurretBaseReferencePointFrame,
+    WorldFrame,
+    YawOdometryReferencePointFrame,
+)
 from project_otto.framesources import (
     RealsenseConfig,
     RealsenseFramesetSource,
@@ -38,7 +43,14 @@ from project_otto.messages import AutoAimTargetUpdateMessage
 from project_otto.odometry import OdometryState
 from project_otto.robomaster import TeamColor
 from project_otto.robot_clustering import RobotClusterer
-from project_otto.spatial import LinearUncertainty, MeasuredPosition, Position, Transform, Vector
+from project_otto.spatial import (
+    LinearUncertainty,
+    MeasuredPosition,
+    Orientation,
+    Position,
+    Transform,
+    Vector,
+)
 from project_otto.target_detector import (
     CameraRelativeDetectedTargetSet,
     DetectedTargetPosition,
@@ -297,16 +309,30 @@ class MainApplication:
         return lambda targets: select_target(self._config.target_selector, rules, targets)
 
     def _build_transform_provider(self, odometry: OdometryState) -> ApplicationTransformProvider:
-        world_to_odom_transform = Transform[WorldFrame, OdometryReferencePointFrame](
-            odometry.position, odometry.orientation
-        )
-        odom_to_camera_transform = self._config.identity.odom_reference_to_camera_transform
         odom_to_turret_transform = self._config.identity.odom_reference_to_turret_origin_transform
+        odom_to_camera_transform = self._config.identity.odom_reference_to_camera_transform
+
+        world_to_turret_based_transform = Transform[WorldFrame, TurretBaseReferencePointFrame](
+            odometry.position, Orientation[WorldFrame].of_identity()
+        )
+
+        turret_based_to_yaw_odm_transform = Transform[
+            TurretBaseReferencePointFrame, YawOdometryReferencePointFrame
+        ](Position[TurretBaseReferencePointFrame].of_origin(), odometry.yaw)
+
+        yaw_odm_to_pitch_odm_transform = Transform[
+            YawOdometryReferencePointFrame, PitchOdometryReferencePointFrame
+        ](
+            self._config.identity.yaw_odom_reference_to_pitch_odom_reference_translation,
+            odometry.pitch,
+        )
 
         return ApplicationTransformProvider(
-            world_frame_to_odometry_reference_point_frame_transform=world_to_odom_transform,
-            odometry_reference_point_frame_to_camera_frame_transform=odom_to_camera_transform,
             odometry_reference_point_frame_to_turret_frame_transform=odom_to_turret_transform,
+            odometry_reference_point_frame_to_camera_frame_transform=odom_to_camera_transform,
+            world_frame_to_turret_based_frame_transform=world_to_turret_based_transform,
+            turret_based_frame_to_yaw_odometry_frame_transform=turret_based_to_yaw_odm_transform,
+            yaw_odometry_frame_to_pitch_odometry_frame_tranform=yaw_odm_to_pitch_odm_transform,
         )
 
     def _send_auto_aim_update_to_host(self, mcb_timestamp: OdometryTimestamp):

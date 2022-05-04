@@ -18,6 +18,8 @@ identity:
     translation: [ 0., 0., 0.]
     rotation: [ 0., 0., 0. ]
 
+  yaw_odom_reference_to_pitch_odom_reference_translation: [ 0., 0., 0.]
+
 plate_projection_uncertainty:
   depth_stddev_per_meter: 0.045
   position_stddev_per_meter: 0.07

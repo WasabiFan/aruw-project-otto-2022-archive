@@ -1,9 +1,14 @@
 import logging
+import math
 from typing import List, Optional, Tuple
 
 from pytest import LogCaptureFixture
 
-from project_otto.frames import WorldFrame
+from project_otto.frames import (
+    TurretBaseReferencePointFrame,
+    WorldFrame,
+    YawOdometryReferencePointFrame,
+)
 from project_otto.handlers import OdometryMessageHandler
 from project_otto.messages import OdometryMessage
 from project_otto.odometry import OdometryState
@@ -44,8 +49,6 @@ def test__create_state_and_load_into_buffer():
     timestamp_value: int = 99999
     timestamp: JetsonTimestamp = JetsonTimestamp(timestamp_value)
 
-    expected_orientation = (0.5, -0.5, 0.5, 0.5)
-
     odometry_buffer: TimestampedHistoryBuffer[
         JetsonTimestamp, OdometryState
     ] = TimestampedHistoryBuffer(1, Duration.from_microseconds(100000))
@@ -60,7 +63,14 @@ def test__create_state_and_load_into_buffer():
     assert result is not None
     assert isinstance(result, OdometryState)
 
-    assert result.orientation.as_tuple() == approx(expected_orientation)
+    assert result.pitch.as_tuple() == approx(
+        Orientation.from_euler_angles(0, math.pi / 2, 0).as_tuple()
+    )
+
+    assert result.yaw.as_tuple() == approx(
+        Orientation.from_euler_angles(0, 0, math.pi / 2).as_tuple()
+    )
+
     assert result.position == Position[WorldFrame](pos_x, pos_y, pos_z)
     assert result.timestamp == OdometryTimestamp(t1_time)
 
@@ -80,7 +90,8 @@ def test__buffer_entry_to_old(caplog: LogCaptureFixture):
         existing_timestamp,
         OdometryState(
             Position[WorldFrame].of_origin(),
-            Orientation[WorldFrame].of_identity(),
+            Orientation[YawOdometryReferencePointFrame].of_identity(),
+            Orientation[TurretBaseReferencePointFrame].of_identity(),
             OdometryTimestamp(0),
         ),
     )

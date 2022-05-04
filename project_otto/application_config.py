@@ -5,9 +5,14 @@ from dataclasses import dataclass
 
 from project_otto.beyblade_identification import BeybladeIdentifierConfiguration
 from project_otto.data_logging import LogDirectorySelectorConfig, VideoDumperConfiguration
-from project_otto.frames import ColorCameraFrame, OdometryReferencePointFrame, TurretFrame
+from project_otto.frames import (
+    ColorCameraFrame,
+    OdometryReferencePointFrame,
+    TurretFrame,
+    YawOdometryReferencePointFrame,
+)
 from project_otto.robot_clustering import RobotClustererConfiguration
-from project_otto.spatial import Transform
+from project_otto.spatial import Position, Transform
 from project_otto.target_detector import (
     DetectorConfiguration,
     TargetProjectionUncertaintyConfig,
@@ -65,6 +70,7 @@ class RobotIdentityConfiguration:
 
     odom_reference_to_camera_transform: Transform[OdometryReferencePointFrame, ColorCameraFrame]
     odom_reference_to_turret_origin_transform: Transform[OdometryReferencePointFrame, TurretFrame]
+    yaw_odom_reference_to_pitch_odom_reference_translation: Position[YawOdometryReferencePointFrame]
 
 
 @dataclass
@@ -100,7 +106,7 @@ class ApplicationConfiguration:
         target_estimation: configuration for target motion estimation
     """
 
-    # Meta
+    # Meta:
     logging: LogDirectorySelectorConfig
     video_dumper: VideoDumperConfiguration
     mcb_comms: McbCommsConfiguration
