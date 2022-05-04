@@ -1,7 +1,11 @@
 import logging
 import math
 
-from project_otto.frames import WorldFrame
+from project_otto.frames import (
+    TurretBaseReferencePointFrame,
+    WorldFrame,
+    YawOdometryReferencePointFrame,
+)
 from project_otto.messages import OdometryMessage
 from project_otto.odometry import OdometryState
 from project_otto.spatial import Orientation, Position
@@ -43,12 +47,17 @@ class OdometryMessageHandler(RxHandler[OdometryMessage, JetsonTimestamp]):
         chassis_position = Position[WorldFrame](msg.x_pos, msg.y_pos, msg.z_pos)
 
         turret = msg.turrets[0]
-        turret_orientation = Orientation[WorldFrame].from_euler_angles(
-            0, math.radians(turret[1]), math.radians(turret[2])
+        turret_pitch = Orientation[YawOdometryReferencePointFrame].from_euler_angles(
+            0, math.radians(turret[1]), 0
+        )
+        turret_yaw = Orientation[TurretBaseReferencePointFrame].from_euler_angles(
+            0,
+            0,
+            math.radians(turret[2]),
         )
         turret_timestamp = OdometryTimestamp(turret[0])
         turret_odometry_state = OdometryState(
-            chassis_position, turret_orientation, turret_timestamp
+            chassis_position, turret_pitch, turret_yaw, turret_timestamp
         )
 
         local_timestamp = timestamp - Duration(ODOMETRY_MANUAL_TIME_OFFSET_USECS)
