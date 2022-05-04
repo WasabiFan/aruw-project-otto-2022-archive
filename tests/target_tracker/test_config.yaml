@@ -7,6 +7,8 @@ num_derivatives: 2
 # Number of measured variables
 num_measured_vars: 3
 
+initial_derivative_variance: [ 1.E+13, 1.E+13, 1.E+13, 1.E+13, 1.E+13, 1.E+13 ]
+
 # Differential equation coefficients
 ode_coefficients: !array
   - [ [ 0, 0, 0 ], [ 0, 0, 0 ] ]

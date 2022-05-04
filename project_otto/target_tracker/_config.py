@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Tuple
+from typing import List, Tuple
 
 import numpy as np
 import numpy.typing as npt
@@ -25,6 +25,7 @@ class TargetConfiguration:
             system. (n)
         num_derivatives: Highest differentiation order to track for each state variable. (m)
         num_measured_vars: Number of variables being measured. (k)
+        initial_derivative_variance: initial variance values assigned to each of the derivatives.
         ode_coefficients: (n, m, n) shape tensor. The ijk-th term gives the coefficient for the
             j-th derivative of the k-th variable on the m-th derivative of the i-th variable.
         intrinsic_noise: (m + 1, n) shape tensor. The ij-th term gives the variance of real systemic
@@ -36,6 +37,7 @@ class TargetConfiguration:
     num_independent_vars: int
     num_derivatives: int
     num_measured_vars: int
+    initial_derivative_variance: List[float]
     ode_coefficients: Tensor
     intrinsic_noise: Tensor
     measurement_map: Tensor

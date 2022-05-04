@@ -58,6 +58,7 @@ test_target_config = TargetConfiguration(
     num_independent_vars=3,
     num_derivatives=2,
     num_measured_vars=3,
+    initial_derivative_variance=[1e13] * 6,
     ode_coefficients=np.array(
         [[[0, 0, 0], [0, 0, 0]], [[0, 0, 0], [0, 0, 0]], [[0, 0, 0], [0, 0, 0]]]
     ),

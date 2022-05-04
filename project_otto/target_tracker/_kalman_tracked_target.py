@@ -59,8 +59,12 @@ class KalmanTrackedTarget(TrackedTarget):
             config.measurement_map,
         )
 
-        # A large float which also doesn't risk going to infinity
-        safe_max_float = 1e12
+        expected_uncertainty_length = config.num_derivatives * config.num_independent_vars
+        if len(config.initial_derivative_variance) != expected_uncertainty_length:
+            raise ValueError(
+                "initial_derivative_variance expected to be length "
+                + f"{expected_uncertainty_length}, got {len(config.initial_derivative_variance)}"
+            )
 
         # Initializes by updating from prior assumption that object is at 0 position, velocity,
         # and acceleration, then subsequently updating using measurement
@@ -73,8 +77,8 @@ class KalmanTrackedTarget(TrackedTarget):
                 [
                     # Max uncertainty
                     np.diag(init_measurement.uncertainty.covariance).tolist(),
-                    [safe_max_float, safe_max_float, safe_max_float],
-                    [safe_max_float, safe_max_float, safe_max_float],
+                    config.initial_derivative_variance[:3],
+                    config.initial_derivative_variance[3:],
                 ]
             )
         )

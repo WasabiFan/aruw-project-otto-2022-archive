@@ -22,7 +22,7 @@ identity:
 
 plate_projection_uncertainty:
   depth_stddev_per_meter: 0.045
-  position_stddev_per_meter: 0.07
+  position_stddev_per_meter: 0.065
 
 robot_uncertainty:
   robot_position_variance: 0.01
@@ -100,7 +100,7 @@ beyblade_identifier:
   max_radius: 0.5
   relative_velocity_magnitude_threshold: 0.7
   enter_interpolation_coefficient: 0.75
-  exit_interpolation_coefficient: 0.95
+  exit_interpolation_coefficient: 0.85
   indicator_threshold: 0.5
 
 target_estimation:
@@ -112,6 +112,11 @@ target_estimation:
 
   # Number of measured variables
   num_measured_vars: 3
+
+  initial_derivative_variance: [
+    2., 2., 2., # Velocity
+    10., 10., 10., # Acceleration
+  ]
 
   # Differential equation coefficients
   ode_coefficients: !array

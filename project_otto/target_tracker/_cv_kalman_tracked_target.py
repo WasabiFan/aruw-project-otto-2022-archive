@@ -22,6 +22,25 @@ def assert_shape_equals(tensor_name: str, shape: Tuple[int, ...], expected_shape
         raise ValueError(f"Expected tensor {tensor_name} of shape {expected_shape}, got {shape}.")
 
 
+def _build_initial_covariance(config: TargetConfiguration) -> Tensor:
+    expected_uncertainty_length = config.num_derivatives * config.num_independent_vars
+    if len(config.initial_derivative_variance) != expected_uncertainty_length:
+        raise ValueError(
+            "initial_derivative_variance expected to be length "
+            + f"{expected_uncertainty_length}, got {len(config.initial_derivative_variance)}"
+        )
+
+    # A large float which also doesn't risk going to infinity
+    safe_max_float = 1e12
+
+    diag_uncertainties: Tensor = np.array(
+        [safe_max_float] * config.num_independent_vars + config.initial_derivative_variance,
+        dtype=np.float64,
+    )
+    result: Tensor = np.diag(diag_uncertainties)
+    return result
+
+
 class OpenCVKalmanTrackedTarget(TrackedTarget):
     """
     Represents the 3D position and velocity of a single target (plate).
@@ -61,15 +80,13 @@ class OpenCVKalmanTrackedTarget(TrackedTarget):
         ).astype(np.float64)
         self._k_filter.measurementNoiseCov = init_measurement.uncertainty.covariance
 
-        # A large float which also doesn't risk going to infinity
-        safe_max_float = 1e12
-
         # Initializes with estimate at measured position and 0 velocity, using given measurement
         # covariance and large diagonal matrix for covariance respectively.
         self._t = init_timestamp
         self._k_filter.statePost = np.zeros((self._n * self._m,), dtype=np.float64)
         self._k_filter.statePost[: self._n] = np.array(init_measurement.position.as_tuple())
-        self._k_filter.errorCovPost = safe_max_float * np.eye(self._n * self._m, dtype=np.float64)
+
+        self._k_filter.errorCovPost = _build_initial_covariance(config)
 
         # Update step automatically initializes other covariances according to config params
         self.update_from_new_position_measurement(init_measurement, init_timestamp)
