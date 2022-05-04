@@ -188,3 +188,13 @@ class Transform(Generic[SourceFrame, TargetFrame]):
         )
 
         return Transform(new_translation, new_rotation)
+
+    @classmethod
+    def of_identity(cls) -> "Transform[SourceFrame, TargetFrame]":
+        """
+        Returns an identity (no-op) transform.
+        """
+        return Transform[SourceFrame, TargetFrame](
+            Position[SourceFrame].of_origin(),
+            Orientation[TargetFrame].of_identity(),
+        )

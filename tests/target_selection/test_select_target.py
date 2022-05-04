@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
-from project_otto.frames import TurretFrame, WorldFrame
-from project_otto.spatial import MeasuredPosition, Orientation, Position, Transform
+from project_otto.frames import LauncherFrame, WorldFrame
+from project_otto.spatial import MeasuredPosition, Position, Transform
 from project_otto.target_selection import (
     TargetSelectorConfiguration,
     TurretDistanceRule,
@@ -36,9 +36,7 @@ class DummyTrackedTarget(TrackedTarget):
 
 @dataclass
 class NullTransformProvider:
-    world_frame_to_turret_frame_transform: Transform[WorldFrame, TurretFrame] = Transform(
-        Position[WorldFrame].of_origin(), Orientation[WorldFrame].of_identity()
-    )
+    world_frame_to_launcher_frame_transform = Transform[WorldFrame, LauncherFrame].of_identity()
 
 
 def test__target_selector__return_none_when_no_valid_target():

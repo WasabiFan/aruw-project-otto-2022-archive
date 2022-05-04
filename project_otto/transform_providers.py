@@ -31,14 +31,14 @@ from typing import Protocol
 
 from project_otto.frames import (
     ColorCameraFrame,
-    OdometryReferencePointFrame,
-    PitchOdometryReferencePointFrame,
+    LauncherFrame,
     TurretBaseReferencePointFrame,
-    TurretFrame,
+    TurretPitchReferencePointFrame,
+    TurretReferencePointFrame,
+    TurretYawReferencePointFrame,
     WorldFrame,
-    YawOdometryReferencePointFrame,
 )
-from project_otto.spatial import Orientation, Position, Transform
+from project_otto.spatial import Transform
 
 
 @dataclass
@@ -51,48 +51,43 @@ class ApplicationTransformProvider:
 
     def __init__(
         self,
-        odometry_reference_point_frame_to_turret_frame_transform: Transform[
-            OdometryReferencePointFrame, TurretFrame
+        turret_reference_point_frame_to_launcher_frame_transform: Transform[
+            TurretReferencePointFrame, LauncherFrame
         ],
-        odometry_reference_point_frame_to_camera_frame_transform: Transform[
-            OdometryReferencePointFrame, ColorCameraFrame
+        turret_reference_point_frame_to_color_camera_frame_transform: Transform[
+            TurretReferencePointFrame, ColorCameraFrame
         ],
-        world_frame_to_turret_based_frame_transform: Transform[
+        world_frame_to_turret_base_frame_transform: Transform[
             WorldFrame, TurretBaseReferencePointFrame
         ],
-        turret_based_frame_to_yaw_odometry_frame_transform: Transform[
-            TurretBaseReferencePointFrame, YawOdometryReferencePointFrame
+        turret_base_frame_to_yaw_reference_point_frame_transform: Transform[
+            TurretBaseReferencePointFrame, TurretYawReferencePointFrame
         ],
-        yaw_odometry_frame_to_pitch_odometry_frame_tranform: Transform[
-            YawOdometryReferencePointFrame, PitchOdometryReferencePointFrame
+        yaw_reference_frame_to_pitch_reference_frame_transform: Transform[
+            TurretYawReferencePointFrame, TurretPitchReferencePointFrame
         ],
     ):
-        pitch_to_odometry_transform = Transform[
-            PitchOdometryReferencePointFrame, OdometryReferencePointFrame
-        ](
-            Position[PitchOdometryReferencePointFrame].of_origin(),
-            Orientation[PitchOdometryReferencePointFrame].of_identity(),
-        )
+        pitch_to_turret_reference_transform = Transform[
+            TurretPitchReferencePointFrame, TurretReferencePointFrame
+        ].of_identity()
 
-        world_frame_to_odometry_reference_point_frame_transform = (
-            world_frame_to_turret_based_frame_transform.compose(
-                turret_based_frame_to_yaw_odometry_frame_transform
+        world_frame_to_turret_frame_transform = (
+            world_frame_to_turret_base_frame_transform.compose(
+                turret_base_frame_to_yaw_reference_point_frame_transform
             )
-            .compose(yaw_odometry_frame_to_pitch_odometry_frame_tranform)
-            .compose(pitch_to_odometry_transform)
+            .compose(yaw_reference_frame_to_pitch_reference_frame_transform)
+            .compose(pitch_to_turret_reference_transform)
         )
 
-        self.world_frame_to_turret_frame_transform = (
-            world_frame_to_odometry_reference_point_frame_transform.compose(
-                odometry_reference_point_frame_to_turret_frame_transform
+        self.world_frame_to_launcher_frame_transform = (
+            world_frame_to_turret_frame_transform.compose(
+                turret_reference_point_frame_to_launcher_frame_transform
             )
         )
 
-        self.camera_frame_to_world_frame_transform = (
-            world_frame_to_odometry_reference_point_frame_transform.compose(
-                odometry_reference_point_frame_to_camera_frame_transform
-            ).get_inverse()
-        )
+        self.camera_frame_to_world_frame_transform = world_frame_to_turret_frame_transform.compose(
+            turret_reference_point_frame_to_color_camera_frame_transform
+        ).get_inverse()
 
 
 class CameraFrameToWorldFrameTransformProvider(Protocol):
@@ -108,40 +103,14 @@ class CameraFrameToWorldFrameTransformProvider(Protocol):
         ...
 
 
-class CameraFrameToOdometryReferencePointFrameTransformProvider(Protocol):
-    """Provide a Transform from the camera frame to the odometry reference point frame."""
+class WorldFrameToLauncherFrameTransformProvider(Protocol):
+    """Provide a Transform from the world frame to the launcher frame."""
 
     @property
-    def camera_frame_to_odometry_reference_point_frame_transform(
+    def world_frame_to_launcher_frame_transform(
         self,
-    ) -> Transform[ColorCameraFrame, OdometryReferencePointFrame]:
+    ) -> Transform[WorldFrame, LauncherFrame]:
         """
-        Returns a camera frame to odometry reference point Transform.
-        """
-        ...
-
-
-class OdometryReferencePointFrameToWorldFrameTransformProvider(Protocol):
-    """Provide a Transform from the odometry reference point frame to the world frame."""
-
-    @property
-    def odometry_reference_point_frame_to_world_frame_transform(
-        self,
-    ) -> Transform[OdometryReferencePointFrame, WorldFrame]:
-        """
-        Returns a camera frame to odometry reference point Transform.
-        """
-        ...
-
-
-class WorldFrameToTurretFrameTransformProvider(Protocol):
-    """Provide a Transform from the world frame to the turret frame."""
-
-    @property
-    def world_frame_to_turret_frame_transform(
-        self,
-    ) -> Transform[WorldFrame, TurretFrame]:
-        """
-        Returns a world frame to turret frame Transform.
+        Returns a world frame to launcher frame Transform.
         """
         ...

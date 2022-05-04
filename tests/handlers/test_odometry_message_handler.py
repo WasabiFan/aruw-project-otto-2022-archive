@@ -6,8 +6,8 @@ from pytest import LogCaptureFixture
 
 from project_otto.frames import (
     TurretBaseReferencePointFrame,
+    TurretYawReferencePointFrame,
     WorldFrame,
-    YawOdometryReferencePointFrame,
 )
 from project_otto.handlers import OdometryMessageHandler
 from project_otto.messages import OdometryMessage
@@ -90,7 +90,7 @@ def test__buffer_entry_to_old(caplog: LogCaptureFixture):
         existing_timestamp,
         OdometryState(
             Position[WorldFrame].of_origin(),
-            Orientation[YawOdometryReferencePointFrame].of_identity(),
+            Orientation[TurretYawReferencePointFrame].of_identity(),
             Orientation[TurretBaseReferencePointFrame].of_identity(),
             OdometryTimestamp(0),
         ),

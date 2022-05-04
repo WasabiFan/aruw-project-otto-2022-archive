@@ -2,10 +2,10 @@ import math
 from abc import ABC, abstractmethod
 from typing import Optional
 
-from project_otto.frames import TurretFrame
+from project_otto.frames import LauncherFrame
 from project_otto.spatial import Position
 from project_otto.target_tracker import TrackedTarget
-from project_otto.transform_providers import WorldFrameToTurretFrameTransformProvider
+from project_otto.transform_providers import WorldFrameToLauncherFrameTransformProvider
 
 
 class TargetSelectionRule(ABC):
@@ -37,7 +37,7 @@ class TurretRotationDifferenceRule(TargetSelectionRule):
         turret_transform_provider: a Transform Provider indicating the position of the turret
     """
 
-    def __init__(self, turret_transform_provider: WorldFrameToTurretFrameTransformProvider):
+    def __init__(self, turret_transform_provider: WorldFrameToLauncherFrameTransformProvider):
         self._turret_transform_provider = turret_transform_provider
 
     def get_score(self, target: TrackedTarget) -> Optional[float]:
@@ -55,7 +55,7 @@ class TurretRotationDifferenceRule(TargetSelectionRule):
             A float value that ranges from 0 to 100. The higher the value is, the worse the target
             is.
         """
-        transform = self._turret_transform_provider.world_frame_to_turret_frame_transform
+        transform = self._turret_transform_provider.world_frame_to_launcher_frame_transform
         turret_relative_position = transform.apply_to_position(target.latest_estimated_position)
         distance_from_turret = Position.distance(turret_relative_position, Position(0, 0, 0))
         distance_along_forward_direction = turret_relative_position.x
@@ -81,7 +81,7 @@ class TurretDistanceRule(TargetSelectionRule):
     def __init__(
         self,
         max_distance: float,
-        turret_transform_provider: WorldFrameToTurretFrameTransformProvider,
+        turret_transform_provider: WorldFrameToLauncherFrameTransformProvider,
     ):
         self._max_distance = max_distance
         self._turret_transform_provider = turret_transform_provider
@@ -102,10 +102,10 @@ class TurretDistanceRule(TargetSelectionRule):
             A float value that ranges from 0 to 100. The higher the value is, the worse the target
             is. None if the target is invalid.
         """
-        transform = self._turret_transform_provider.world_frame_to_turret_frame_transform
+        transform = self._turret_transform_provider.world_frame_to_launcher_frame_transform
         turret_relative_position = transform.apply_to_position(target.latest_estimated_position)
         distance_from_turret = Position.distance(
-            turret_relative_position, Position[TurretFrame].of_origin()
+            turret_relative_position, Position[LauncherFrame].of_origin()
         )
 
         if distance_from_turret > self._max_distance:

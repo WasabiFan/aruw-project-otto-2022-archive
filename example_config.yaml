@@ -10,15 +10,15 @@ video_dumper:
 
 identity:
   # Mk 3 Standard firing system
-  odom_reference_to_camera_transform:
+  turret_reference_to_camera_transform:
     translation: [ 0.1209, 0.0325, 0.0473 ]
     rotation: [ 0., 0., 0. ]
 
-  odom_reference_to_turret_origin_transform:
+  turret_reference_to_launcher_transform:
     translation: [ 0., 0., 0.]
     rotation: [ 0., 0., 0. ]
 
-  yaw_odom_reference_to_pitch_odom_reference_translation: [ 0., 0., 0.]
+  yaw_reference_to_pitch_reference_transform: [ 0., 0., 0.]
 
 plate_projection_uncertainty:
   depth_stddev_per_meter: 0.045

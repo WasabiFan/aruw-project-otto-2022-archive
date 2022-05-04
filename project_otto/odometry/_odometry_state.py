@@ -3,8 +3,8 @@ from dataclasses import dataclass
 
 from project_otto.frames import (
     TurretBaseReferencePointFrame,
+    TurretYawReferencePointFrame,
     WorldFrame,
-    YawOdometryReferencePointFrame,
 )
 from project_otto.spatial import Orientation, Position
 from project_otto.timestamps import OdometryTimestamp
@@ -21,6 +21,6 @@ class OdometryState:
     """
 
     position: Position[WorldFrame]
-    pitch: Orientation[YawOdometryReferencePointFrame]
+    pitch: Orientation[TurretYawReferencePointFrame]
     yaw: Orientation[TurretBaseReferencePointFrame]
     timestamp: OdometryTimestamp
