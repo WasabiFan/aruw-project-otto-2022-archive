@@ -10,12 +10,12 @@ from project_otto.application_config import ApplicationConfiguration
 from project_otto.config_deserialization import load_yaml_from_file
 from project_otto.frames import (
     ColorCameraFrame,
-    OdometryReferencePointFrame,
-    PitchOdometryReferencePointFrame,
+    LauncherFrame,
     TurretBaseReferencePointFrame,
-    TurretFrame,
+    TurretPitchReferencePointFrame,
+    TurretReferencePointFrame,
+    TurretYawReferencePointFrame,
     WorldFrame,
-    YawOdometryReferencePointFrame,
 )
 from project_otto.framesources import RealsenseConfig, RealsenseFramesetSource
 from project_otto.spatial import MeasuredPosition, Orientation, Position, Transform
@@ -76,29 +76,29 @@ def main():
     detector = LightningTargetDetector.from_weights_checkpoint(config.detector)
     tracker = TargetTracker(config.tracker, config.target_estimation, EvalKalmanTrackedTarget)
 
-    world_to_turret_based_transform = Transform[WorldFrame, TurretBaseReferencePointFrame](
+    world_to_turret_base_transform = Transform[WorldFrame, TurretBaseReferencePointFrame](
         Position(0, 0, 0), Orientation(1, 0, 0, 0)
     )
-    odom_to_camera_transform = Transform[OdometryReferencePointFrame, ColorCameraFrame](
+    odom_to_camera_transform = Transform[TurretReferencePointFrame, ColorCameraFrame](
         Position(0, 0, 0), Orientation(1, 0, 0, 0)
     )
-    odom_to_turret_transform = Transform[OdometryReferencePointFrame, TurretFrame](
+    odom_to_turret_transform = Transform[TurretReferencePointFrame, LauncherFrame](
         Position(0, 0, 0), Orientation(1, 0, 0, 0)
     )
 
-    turret_based_to_yaw_odom_transform = Transform[
-        TurretBaseReferencePointFrame, YawOdometryReferencePointFrame
+    turret_base_to_yaw_odom_transform = Transform[
+        TurretBaseReferencePointFrame, TurretYawReferencePointFrame
     ](Position(0, 0, 0), Orientation(1, 0, 0, 0))
 
     yaw_odm_to_pitch_odm_transform = Transform[
-        YawOdometryReferencePointFrame, PitchOdometryReferencePointFrame
+        TurretYawReferencePointFrame, TurretPitchReferencePointFrame
     ](Position(0, 0, 0), Orientation(1, 0, 0, 0))
 
     transform_provider = ApplicationTransformProvider(
         odom_to_turret_transform,
         odom_to_camera_transform,
-        world_to_turret_based_transform,
-        turret_based_to_yaw_odom_transform,
+        world_to_turret_base_transform,
+        turret_base_to_yaw_odom_transform,
         yaw_odm_to_pitch_odm_transform,
     )
 

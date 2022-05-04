@@ -28,17 +28,17 @@ class WorldFrame(Frame):
     pass
 
 
-class TurretFrame(Frame):
+class LauncherFrame(Frame):
     """
-    Frame of reference: the turret barrel frame of the robot.
+    Frame of reference: a frame rooted at and in the direction of the turret's barrel.
 
-    Refers loosely to a forward-facing frame centered near the barrel.
+    Used for analyzing what the turret is facing.
     """
 
     pass
 
 
-class OdometryReferencePointFrame(Frame):
+class TurretReferencePointFrame(Frame):
     """
     Frame of reference: the turret frame of the robot.
 
@@ -50,7 +50,7 @@ class OdometryReferencePointFrame(Frame):
     pass
 
 
-class YawOdometryReferencePointFrame(Frame):
+class TurretYawReferencePointFrame(Frame):
     """
     Frame of reference: A point fixed somewhere on the yaw axis of the turret.
 
@@ -63,9 +63,11 @@ class YawOdometryReferencePointFrame(Frame):
     pass
 
 
-class PitchOdometryReferencePointFrame(Frame):
+class TurretPitchReferencePointFrame(Frame):
     """
     Frame of reference: A point fixed somewhere on the pitch axis of the turret.
+
+    This frame comes _after_ the yaw is applied, so it both pitches and yaws with the turret.
 
     The "reference" position is arbitrary and where exactly it corresponds to mechanically is not
     specified. If the yaw and pitch axis of a turret overlap, the position should be the same for
@@ -78,6 +80,8 @@ class PitchOdometryReferencePointFrame(Frame):
 class TurretBaseReferencePointFrame(Frame):
     """
     Frame of reference: A position fixed at the base of the turret.
+
+    This frame is statically positioned on the chassis of the robot.
 
     The "reference" position is arbitrary and where exactly it corresponds to mechanically is not
     specified. Should have the same rotation as the chassis.

@@ -7,9 +7,9 @@ from project_otto.beyblade_identification import BeybladeIdentifierConfiguration
 from project_otto.data_logging import LogDirectorySelectorConfig, VideoDumperConfiguration
 from project_otto.frames import (
     ColorCameraFrame,
-    OdometryReferencePointFrame,
-    TurretFrame,
-    YawOdometryReferencePointFrame,
+    LauncherFrame,
+    TurretReferencePointFrame,
+    TurretYawReferencePointFrame,
 )
 from project_otto.robot_clustering import RobotClustererConfiguration
 from project_otto.spatial import Position, Transform
@@ -68,9 +68,9 @@ class RobotIdentityConfiguration:
     Options specifying which robot we are and how it is mechanically structured.
     """
 
-    odom_reference_to_camera_transform: Transform[OdometryReferencePointFrame, ColorCameraFrame]
-    odom_reference_to_turret_origin_transform: Transform[OdometryReferencePointFrame, TurretFrame]
-    yaw_odom_reference_to_pitch_odom_reference_translation: Position[YawOdometryReferencePointFrame]
+    turret_reference_to_camera_transform: Transform[TurretReferencePointFrame, ColorCameraFrame]
+    turret_reference_to_launcher_transform: Transform[TurretReferencePointFrame, LauncherFrame]
+    yaw_reference_to_pitch_reference_transform: Position[TurretYawReferencePointFrame]
 
 
 @dataclass

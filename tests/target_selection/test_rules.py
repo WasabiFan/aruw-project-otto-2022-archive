@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from project_otto.frames import TurretFrame, WorldFrame
+from project_otto.frames import LauncherFrame, WorldFrame
 from project_otto.spatial import MeasuredPosition, Orientation, Position, Transform, Vector
 from project_otto.target_selection import (
     IdentityRule,
@@ -39,11 +39,11 @@ class TestTransformProvider:
     __test__ = False
 
     def __init__(self, turret_position: Position[WorldFrame]):
-        self.world_frame_to_turret_frame_transform = Transform(
+        self.world_frame_to_launcher_frame_transform = Transform(
             turret_position, Orientation[WorldFrame].of_identity()
         )
 
-    world_frame_to_turret_frame_transform: Transform[WorldFrame, TurretFrame]
+    world_frame_to_launcher_frame_transform: Transform[WorldFrame, LauncherFrame]
 
 
 def test__rotation_rule__correct_score():
