@@ -8,6 +8,7 @@ from ._loader import (
     TypedYAMLLoadMissingError,
     TypedYAMLLoadSyntaxError,
     load_from_config_object,
+    load_merged_yaml_from_files,
     load_yaml_from_file,
     load_yaml_from_str,
 )
@@ -20,6 +21,7 @@ __all__ = [
     "TypedYAMLLoadDictionaryKeyParseError",
     "TypedYAMLLoadSyntaxError",
     "load_yaml_from_file",
+    "load_merged_yaml_from_files",
     "load_yaml_from_str",
     "load_from_config_object",
     "CustomParseFromConfigPrimitive",

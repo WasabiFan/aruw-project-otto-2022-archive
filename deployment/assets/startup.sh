@@ -27,9 +27,8 @@ runuser -l aruw -c '
     source /home/aruw/cockpit/bin/activate
     cd /home/aruw/project-otto/
     while [ 1 ]; do
-        # TODO: use a config file outside of source control
         # Silent mode, log errors only
-        poetry run main example_config.yaml --silent -v ERROR || true
+        poetry run main /home/aruw/local_config.yaml example_config.yaml --silent -v ERROR || true
         echo "Vision process exited; restarting..."
     done
     '

@@ -10,13 +10,13 @@ import time
 from threading import Thread
 from time import perf_counter
 from types import TracebackType
-from typing import Any, Callable, Optional, Sequence, Set, Type
+from typing import Any, Callable, List, Optional, Sequence, Set, Type
 
 import torch
 
 from project_otto.application_config import ApplicationConfiguration
 from project_otto.beyblade_identification import BeybladeIdentifier
-from project_otto.config_deserialization import load_yaml_from_file
+from project_otto.config_deserialization import load_merged_yaml_from_files
 from project_otto.data_logging import DiskVideoDumper, LogDirectorySelector, configure_global_logger
 from project_otto.frames import (
     TurretBaseReferencePointFrame,
@@ -80,12 +80,12 @@ class CommandlineOptions:
     Commandline options for the main application.
     """
 
-    config_path: str
+    config_paths: List[str]
     is_silent: bool
     verbosity: int
 
     def __init__(self, argparse_namespace: argparse.Namespace):
-        self.config_path = argparse_namespace.config_path
+        self.config_paths = argparse_namespace.config_paths
         self.is_silent = argparse_namespace.silent
         self.verbosity = logging.getLevelName(argparse_namespace.verbose)
 
@@ -541,7 +541,11 @@ def _build_argument_parser() -> argparse.ArgumentParser:
     """
     parser = argparse.ArgumentParser(description="Project-Otto Main Program.")
     _ = parser.add_argument(
-        "config_path", metavar="config_filename", type=str, help="configuration filename"
+        "config_paths",
+        metavar="config_filenames",
+        type=str,
+        help="configuration filenames",
+        nargs="*",
     )
     _ = parser.add_argument(
         "-s",
@@ -557,7 +561,7 @@ def _build_argument_parser() -> argparse.ArgumentParser:
         choices=["FATAL", "ERROR", "WARNING", "INFO", "DEBUG"],
         type=str,
         const="DEBUG",
-        default="WARNING",
+        default="INFO",
         help="Set Logging verbosity level. Default is WARNING.",
     )
     return parser
@@ -570,8 +574,8 @@ def main():
     parser = _build_argument_parser()
     cli_config = CommandlineOptions(parser.parse_args())
 
-    config_path = cli_config.config_path
-    config = load_yaml_from_file(config_path, ApplicationConfiguration)
+    config_paths = cli_config.config_paths
+    config = load_merged_yaml_from_files(config_paths, ApplicationConfiguration)
     try:
         with MainApplication(config, cli_config) as app:
             app.run_forever()
