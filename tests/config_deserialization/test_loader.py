@@ -1,6 +1,6 @@
 import os
 from dataclasses import dataclass
-from typing import Any, List, Optional, Union
+from typing import Any, Dict, List, Optional, Union
 
 import pytest
 
@@ -322,6 +322,85 @@ def test__load__list_invalid_config_missing(make_temporary_config_file: Temporar
                 TypedYAMLLoadMissingError,
                 "Key 'a_list' expected on type <class 'test_loader.ListTestConfiguration'> but was "
                 + "missing on {'bar': 1}",  # noqa
+            ),
+        ],
+    )
+
+
+@dataclass
+class DictTestConfiguration:
+    a_dict: Dict[int, str]
+
+
+def test__load__dict_valid_dict(make_temporary_config_file: TemporaryConfigFile):
+    config_path = make_temporary_config_file(
+        """
+        a_dict:
+            5: abc
+            99: hello
+            -2: word
+        """
+    )
+    assert load_yaml_from_file(config_path, DictTestConfiguration) == DictTestConfiguration(
+        {5: "abc", 99: "hello", -2: "word"}
+    )
+
+
+def test__load__dict_rejects_incorrect_value_type(make_temporary_config_file: TemporaryConfigFile):
+    config_path = make_temporary_config_file(
+        """
+        a_dict:
+            5: 99
+        """
+    )
+    with pytest.raises(Exception) as exception:
+        _ = load_yaml_from_file(config_path, DictTestConfiguration)
+
+    assert_cause_chain_equals(
+        exception.value,
+        [
+            (
+                TypedYAMLLoadDictionaryKeyParseError,
+                "Parsing key 'a_dict' on type <class 'test_loader.DictTestConfiguration'> failed",
+            ),
+            (
+                TypedYAMLLoadInvalidTypeError,
+                "Value was supposed to be a typing.Dict[int, str], but instead was {5: 99} "  # NOQA
+                + "(<class 'dict'>)",
+            ),
+            (
+                TypedYAMLLoadInvalidTypeError,
+                "Value was supposed to be a <class 'str'>, but instead was 99 (<class 'int'>)",
+            ),
+        ],
+    )
+
+
+def test__load__dict_rejects_incorrect_key_type(make_temporary_config_file: TemporaryConfigFile):
+    config_path = make_temporary_config_file(
+        """
+        a_dict:
+            abc: foo
+        """
+    )
+    with pytest.raises(Exception) as exception:
+        _ = load_yaml_from_file(config_path, DictTestConfiguration)
+
+    assert_cause_chain_equals(
+        exception.value,
+        [
+            (
+                TypedYAMLLoadDictionaryKeyParseError,
+                "Parsing key 'a_dict' on type <class 'test_loader.DictTestConfiguration'> failed",
+            ),
+            (
+                TypedYAMLLoadInvalidTypeError,
+                "Value was supposed to be a typing.Dict[int, str], but instead was {'abc': 'foo'} "  # NOQA
+                + "(<class 'dict'>)",
+            ),
+            (
+                TypedYAMLLoadInvalidTypeError,
+                "Value was supposed to be a <class 'int'>, but instead was 'abc' (<class 'str'>)",
             ),
         ],
     )

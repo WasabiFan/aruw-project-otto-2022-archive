@@ -187,10 +187,19 @@ def _unpack_generic(type_val: TypingGeneric, value: Any) -> Any:
     if origin is list:
         if not isinstance(value, List):
             raise TypedYAMLLoadInvalidTypeError(type_val, value)
-        expected_item_type = get_args(type_val)[0]
+        (expected_item_type,) = get_args(type_val)
 
         try:
             return _typecheck_list(value, expected_item_type)
+        except Exception as e:
+            raise TypedYAMLLoadInvalidTypeError(type_val, value) from e
+    elif origin is dict:
+        if not isinstance(value, Dict):
+            raise TypedYAMLLoadInvalidTypeError(type_val, value)
+        expected_key_type, expected_value_type = get_args(type_val)
+
+        try:
+            return _typecheck_dict(value, expected_key_type, expected_value_type)
         except Exception as e:
             raise TypedYAMLLoadInvalidTypeError(type_val, value) from e
     elif origin is Union:
@@ -211,15 +220,26 @@ def _unpack_generic(type_val: TypingGeneric, value: Any) -> Any:
 
 
 def _typecheck_list(the_list: List[Any], expected_type: Type[Construct]) -> List[Construct]:
-    checked_list: List[Any] = []
+    checked_list: List[Construct] = []
     for item in the_list:
-        if is_primitive_type(expected_type):
-            if not isinstance(item, expected_type):
-                raise TypedYAMLLoadInvalidTypeError(expected_type, item)
-        else:
-            item = load_from_config_object(item, construct=expected_type)
+        item = load_from_config_object(item, construct=expected_type)
         checked_list.append(item)
     return checked_list
+
+
+TKey = TypeVar("TKey")
+TValue = TypeVar("TValue")
+
+
+def _typecheck_dict(
+    the_dict: Dict[Any, Any], expected_key_type: Type[TKey], expected_value_type: Type[TValue]
+) -> Dict[TKey, TValue]:
+    checked_dict: Dict[TKey, TValue] = {}
+    for key, value in the_dict.items():
+        loaded_key = load_from_config_object(key, construct=expected_key_type)
+        loaded_value = load_from_config_object(value, construct=expected_value_type)
+        checked_dict[loaded_key] = loaded_value
+    return checked_dict
 
 
 class TypedYAMLLoadMissingError(Exception):
