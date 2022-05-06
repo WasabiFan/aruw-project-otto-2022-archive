@@ -2,6 +2,7 @@ logging:
   root_dir: /media/aruw/Data/project_otto_match_data/
   prefix: session
   minimum_index_digits: 4
+  symlink_name: "latest"
 
 video_dumper:
   num_frames_per_video_chunk: 600
