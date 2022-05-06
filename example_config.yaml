@@ -51,7 +51,7 @@ detector:
   model_architecture_name: "CenterNetSimple"
 
   # Path to weights
-  weights_path: "../model-weights/7579511900b978d38411ac99d89a4b23"
+  weights_path: "../model-weights/e489d3dba947361aba017930aee080a4"
 
   # Number of gpus to use
   gpus: 1
