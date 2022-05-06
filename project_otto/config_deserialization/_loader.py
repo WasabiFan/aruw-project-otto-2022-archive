@@ -7,6 +7,9 @@ import numpy as np
 import numpy.typing as npt
 import yaml
 
+# See https://github.com/clarketm/mergedeep/issues/2
+from mergedeep import Strategy, merge  # type: ignore
+
 from ._custom_parse import CustomParseFromConfigPrimitive
 from ._type_categories import is_primitive_type, is_special_type
 
@@ -49,6 +52,26 @@ def load_yaml_from_str(yaml_str: str, construct: Type[Construct]) -> Construct:
     except yaml.YAMLError as e:
         raise TypedYAMLLoadSyntaxError() from e
     return load_from_config_object(yaml_parsed, construct)
+
+
+def load_merged_yaml_from_files(file_paths: List[str], construct: Type[Construct]) -> Construct:
+    """
+    Loads, parses, and typechecks the given YAML files, building the given Python construct.
+
+    Behaves like `load_yaml_from_file` except multiple config files can be passed in, in descending
+    order of precedence. The first config file will override the second, which will override the
+    third, etc.
+    """
+    yamls: List[Any] = []
+    for file_path in file_paths:
+        with open(file_path, "r") as the_file:
+            try:
+                yamls.append(yaml.full_load(the_file))
+            except yaml.YAMLError as e:
+                raise TypedYAMLLoadSyntaxError() from e
+    merged_yaml: Any = merge({}, *(yamls[::-1]), strategy=Strategy.REPLACE)
+    result = load_from_config_object(merged_yaml, construct)
+    return result
 
 
 def load_yaml_from_file(file_path: str, construct: Type[Construct]) -> Construct:

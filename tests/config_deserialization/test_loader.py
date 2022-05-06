@@ -12,6 +12,7 @@ from project_otto.config_deserialization import (
     TypedYAMLLoadMissingError,
     TypedYAMLLoadSyntaxError,
     load_from_config_object,
+    load_merged_yaml_from_files,
     load_yaml_from_file,
 )
 from tests._test_utils.exception_chains import assert_cause_chain_equals
@@ -680,6 +681,172 @@ def test__load__custom_parse_implementation_used(
             },
         ),
     )
+
+
+def test__load_merged__missing_config_fails(tmp_path: str):
+    file_path_1 = os.path.join(tmp_path, "test_config_1.yaml")
+    make_config_path_1 = TemporaryConfigFile(file_path_1)
+    config_path1 = make_config_path_1(
+        """
+        test:
+            foo: 42
+            bar: 1.54
+            baz: False
+            whatever: whatever
+        """
+    )
+    with pytest.raises(Exception) as exception:
+        _ = load_merged_yaml_from_files(
+            [config_path1, "/thisdirdoesntexist"], BasicTestApplicationConfiguration
+        )
+    assert exception.type is FileNotFoundError
+
+
+def test__load_merged__valid_config_succeeds(tmp_path: str):
+    file_path_1 = os.path.join(tmp_path, "test_config_1.yaml")
+    make_config_path_1 = TemporaryConfigFile(file_path_1)
+    file_path_2 = os.path.join(tmp_path, "test_config_2.yaml")
+    make_config_path_2 = TemporaryConfigFile(file_path_2)
+
+    config_path1 = make_config_path_1(
+        """
+        test:
+            foo: 42
+            bar: 1.54
+            whatever: whatever
+        """
+    )
+    config_path2 = make_config_path_2(
+        """
+        test:
+            foo: 69
+            baz: True
+        """
+    )
+    expected_configuration = BasicTestApplicationConfiguration(
+        BasicTestConfiguration(42, 1.54, True, "whatever")
+    )
+    f = load_merged_yaml_from_files([config_path1, config_path2], BasicTestApplicationConfiguration)
+    assert type(f) == BasicTestApplicationConfiguration
+    assert f == expected_configuration
+
+
+def test__load_merged__list_replaced(tmp_path: str):
+    file_path_1 = os.path.join(tmp_path, "test_config_1.yaml")
+    make_config_path_1 = TemporaryConfigFile(file_path_1)
+    file_path_2 = os.path.join(tmp_path, "test_config_2.yaml")
+    make_config_path_2 = TemporaryConfigFile(file_path_2)
+
+    config_path1 = make_config_path_1(
+        """
+        test:
+            a_list: [1, 3, 5]
+        """
+    )
+    config_path2 = make_config_path_2(
+        """
+        test:
+            a_list: [2, 4, 5]
+        """
+    )
+
+    expected_configuration = ListTestApplicationConfiguration(ListTestConfiguration([1, 3, 5]))
+    f = load_merged_yaml_from_files([config_path1, config_path2], ListTestApplicationConfiguration)
+    assert type(f) == ListTestApplicationConfiguration
+    assert f == expected_configuration
+
+
+def test__load_merged__nested_config_keeps_only_one_list(tmp_path: str):
+    file_path_1 = os.path.join(tmp_path, "test_config_1.yaml")
+    make_config_path_1 = TemporaryConfigFile(file_path_1)
+    file_path_2 = os.path.join(tmp_path, "test_config_2.yaml")
+    make_config_path_2 = TemporaryConfigFile(file_path_2)
+
+    config_path_1 = make_config_path_1(
+        """
+        test:
+            things:
+                - foo: 1
+        """
+    )
+    config_path_2 = make_config_path_2(
+        """
+        test:
+            things:
+                - foo: 5
+                - foo: 4
+        """
+    )
+    assert load_merged_yaml_from_files(
+        [config_path_1, config_path_2], NestedTestAppConfig
+    ) == NestedTestAppConfig(NestedTestConfigB([NestedTestConfigA(1)]))
+
+
+@dataclass
+class NestedDictTestConfiguration:
+    a: Dict[str, Dict[str, int]]
+
+
+def test__load__nested_dicts(
+    make_temporary_config_file: TemporaryConfigFile,
+):
+    config_path = make_temporary_config_file(
+        """
+            a:
+                a2:
+                    a3: 1
+                b2:
+                    b3: 2
+                    c3: 3
+                d2:
+                    d3: 4
+            """
+    )
+    assert load_yaml_from_file(
+        config_path, NestedDictTestConfiguration
+    ) == NestedDictTestConfiguration({"a2": {"a3": 1}, "b2": {"b3": 2, "c3": 3}, "d2": {"d3": 4}})
+
+
+def test__load_merged__nested_dicts_added(tmp_path: str):
+    file_path_1 = os.path.join(tmp_path, "test_config_1.yaml")
+    make_config_path_1 = TemporaryConfigFile(file_path_1)
+    file_path_2 = os.path.join(tmp_path, "test_config_2.yaml")
+    make_config_path_2 = TemporaryConfigFile(file_path_2)
+
+    config_path_1 = make_config_path_1(
+        """
+        a:
+            a2:
+                a3: 1
+            b2:
+                b3: 2
+            e2:
+                e3: 5
+        """
+    )
+    config_path_2 = make_config_path_2(
+        """
+        a:
+            c2:
+                c3: 3
+            d2:
+                d3: 4
+            e2:
+                e3_2: 6
+        """
+    )
+    expected_configuration = NestedDictTestConfiguration(
+        {
+            "a2": {"a3": 1},
+            "b2": {"b3": 2},
+            "c2": {"c3": 3},
+            "d2": {"d3": 4},
+            "e2": {"e3": 5, "e3_2": 6},
+        }
+    )
+    f = load_merged_yaml_from_files([config_path_1, config_path_2], NestedDictTestConfiguration)
+    assert type(f) == NestedDictTestConfiguration
+    assert f == expected_configuration
 
 
 def test__load__accepts_bare_custom_parse_type(
