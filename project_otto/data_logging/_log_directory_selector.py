@@ -48,6 +48,17 @@ class LogDirectorySelector:
         except OSError as e:
             logging.error("Failed to create log save directory", exc_info=e)
             return None
+
+        symlink_path = os.path.join(self._config.root_dir, self._config.symlink_name)
+        try:
+            os.unlink(symlink_path)
+        except FileNotFoundError:
+            pass  # first time creating symlink
+        try:
+            os.symlink(save_path, symlink_path)
+        except OSError as e:
+            logging.error("Failed to symlink new log save directory", exc_info=e)
+
         return save_path
 
     def get_save_dir_path(self) -> str:
