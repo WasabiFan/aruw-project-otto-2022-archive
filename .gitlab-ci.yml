@@ -16,7 +16,8 @@ default:
 .install-deps-template: &install-deps
   before_script:
     - poetry config virtualenvs.in-project true
-    - poetry install -vv
+    - poetry install -vv | tee install.out
+    - install_output="$(< install.out)" && rm install.out
     - poetry run pip install setuptools==59.5.0
     - npm install
 
@@ -29,6 +30,14 @@ quality:
   <<: *install-deps
   <<: *only-mrs
   script:
+    - |
+      if [[ -z $(echo $install_output | grep 'Warning: The lock file is not up to date') ]]; then
+        echo '✅ poetry.lock is in sync'
+      else
+        echo '❌ poetry.lock is inconsistent'
+        echo '\t> Consider running poetry run relock?'
+        exit 1
+      fi
     - poetry run test
     - poetry run ui-test
     - poetry run typecheck
