@@ -1,7 +1,7 @@
 variables:
   PIP_CACHE_DIR: "${CI_PROJECT_DIR}/.cache/pip"
   GIT_SUBMODULE_STRATEGY: recursive
-
+  FF_USE_FASTZIP: 1
 cache:
   key: "${CI_JOB_NAME}"
   paths:
@@ -11,7 +11,7 @@ cache:
 #    - .venv
 
 default:
-  image: aruw/project-otto-ci:2022-02-01.1
+  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/aruw/project-otto-ci:2022-02-01.1
 
 .install-deps-template: &install-deps
   before_script:
@@ -26,7 +26,7 @@ default:
     - main
     - merge_requests
 
-quality:
+test:
   <<: *install-deps
   <<: *only-mrs
   script:
@@ -40,27 +40,17 @@ quality:
       fi
     - poetry run test
     - poetry run ui-test
-    - poetry run typecheck
-    - poetry run lint
+    # - poetry run pytorch-model-test
 
-# Note: temporarily combined jobs to save on CI minutes. Most of the pipeline time is spent preparing and tearing down the environment.
-# test:
-#   <<: *install-deps
-#   <<: *only-mrs
-#   script:
-#     - poetry run test
-#     - poetry run ui-test
-#     - poetry run pytorch-model-test
+lint:
+  <<: *install-deps
+  <<: *only-mrs
+  script: poetry run lint
 
-# lint:
-#   <<: *install-deps
-#   <<: *only-mrs
-#   script: poetry run lint
-
-# typecheck:
-#   <<: *install-deps
-#   <<: *only-mrs
-#   script: poetry run typecheck
+typecheck:
+  <<: *install-deps
+  <<: *only-mrs
+  script: poetry run typecheck
 
 # docs build
 docs:
