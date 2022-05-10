@@ -1,0 +1,12 @@
+identity:
+# Mk 3 Standard firing system
+  turret_reference_to_camera_transform:
+    translation: [ 0.1209, 0.0325, 0.0473 ]
+    rotation: [ 0., 0., 0. ]
+
+  turret_reference_to_launcher_transform:
+    translation: [ 0., 0., 0.]
+    rotation: [ 0., 0., 0. ]
+
+  yaw_reference_to_pitch_reference_transform: [ 0., 0., 0.]
+
