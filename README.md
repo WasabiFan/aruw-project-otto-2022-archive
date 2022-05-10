@@ -123,7 +123,7 @@ Note: this only applies to running on a Jetson. We do not currently support the 
 1. Run `sudo nvpmodel -m 0 && sudo jetson_clocks --fan`. You need to do this
    **every time you reboot**.
 1. `cd ~/project-otto`
-1. `poetry run main example_config.yaml`
+1. `poetry run main ../local_config.yaml example_config.yaml`
 
 It will run until killed with <kbd>Ctrl</kbd>+<kbd>C</kbd>.
 
