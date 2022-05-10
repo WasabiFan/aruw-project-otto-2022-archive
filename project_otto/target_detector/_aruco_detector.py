@@ -4,7 +4,7 @@ import numpy as np
 import numpy.typing as npt
 from cv2 import cv2  # type: ignore
 
-from project_otto.geometry import Rectangle
+from project_otto.geometry import IntPoint, Rectangle
 from project_otto.image import Frameset
 from project_otto.robomaster import TeamColor
 from project_otto.spatial import Frame
@@ -77,9 +77,25 @@ class ArucoDetector(TargetDetector):
 
             detected_target_regions: List[DetectedTargetRegion] = []
             for corner in aruco_corners:
-                y = int(corner[0, 0, 1])
-                x = int(corner[0, 0, 0])
-                rectangle = Rectangle(x, y, x + 1, y + 1)
+                # ul = IntPoint(int(corner[0, 0, 0]), int(corner[0, 0, 1]))
+                # ur = IntPoint(int(corner[0, 1, 0]), int(corner[0, 1, 1]))
+                # br = IntPoint(int(corner[0, 2, 0]), int(corner[0, 2, 1]))
+                # bl = IntPoint(int(corner[0, 3, 0]), int(corner[0, 3, 1]))
+
+                mean_x = np.mean(corner[0, :, 0])
+                mean_y = np.mean(corner[0, :, 1])
+
+                width: float = np.max(corner[0, :, 0]) - np.min(corner[0, :, 0])
+                height: float = np.max(corner[0, :, 1]) - np.min(corner[0, :, 1])
+
+                half_width = width / 2
+                half_height = height / 2
+
+                rectangle = Rectangle.from_point(
+                    IntPoint(int(mean_x - half_width), int(mean_y - half_height)),
+                    int(width),
+                    int(height),
+                )
                 detected_target_regions.append(
                     DetectedTargetRegion(1.0, TeamColor.flip(self.team_color), rectangle)
                 )
