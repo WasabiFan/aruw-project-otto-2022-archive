@@ -28,7 +28,7 @@ runuser -l aruw -c '
     cd /home/aruw/project-otto/
     while [ 1 ]; do
         # Silent mode, log errors only
-        poetry run main /home/aruw/local_config.yaml example_config.yaml --silent -v ERROR || true
+        poetry run main /home/aruw/local_config.yaml example_config.yaml --silent || true
         echo "Vision process exited; restarting..."
     done
     '
