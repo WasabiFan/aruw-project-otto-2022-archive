@@ -1,3 +1,4 @@
+import warnings
 from dataclasses import dataclass
 from typing import Any, Collection, Generic, Tuple, Type, TypeVar
 
@@ -187,9 +188,13 @@ class Orientation(Generic[InFrame]):
             angle of rotation around vector to Quaternions. Return Tuple is of size 4 in the
             (w, x, y, z) format.
         """
-        quat_array: NpArray = transforms3d.quaternions.axangle2quat(vector, theta_angle)
-        array_has_nan: bool = np.isnan(np.sum(quat_array))
-        if array_has_nan:
+        # Divide-by-zero is manually caught and triggers a ValueError below.
+        # Suppressing the warning for clarity.
+        # https://docs.python.org/3/library/warnings.html#temporarily-suppressing-warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            quat_array: NpArray = transforms3d.quaternions.axangle2quat(vector, theta_angle)
+        if not np.all(np.isfinite(quat_array)):
             raise ValueError(
                 f"Axis-angle form with axis vector {vector} and angle {theta_angle} describes "
                 + "undefined orientation"
