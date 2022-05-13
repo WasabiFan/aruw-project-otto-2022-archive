@@ -1,7 +1,7 @@
 import bisect
 from dataclasses import dataclass
 from threading import Lock
-from typing import Any, Callable, Collection, Generic, Optional, OrderedDict, TypeVar
+from typing import Any, Callable, Collection, Generic, List, Optional, TypeVar
 
 from ._duration import Duration
 from ._time_domain import TimeDomain
@@ -61,7 +61,8 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
         self._max_entries = max_entries
         self._maximum_entry_age = maximum_entry_age
 
-        self._data: OrderedDict[Key, Value] = OrderedDict()
+        self._keys: List[Key] = []
+        self._data: List[Value] = []
         self._lock = Lock()
 
     @classmethod
@@ -93,7 +94,8 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
             if latest_timestamp is not None and timestamp <= latest_timestamp:
                 raise BufferEntryTooOldError(timestamp, latest_timestamp)
 
-            self._data[timestamp] = value
+            self._keys.append(timestamp)
+            self._data.append(value)
             self._remove_expired_items(timestamp)
 
     def clear(self):
@@ -130,20 +132,19 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
             if timestamp < oldest_timestamp or timestamp > latest_timestamp:
                 return None
 
-            key_list = list(self._data.keys())
-            pos = bisect.bisect_left(key_list, timestamp)
+            pos = bisect.bisect_left(self._keys, timestamp)
 
             if pos == 0:
-                return self._data[key_list[0]]
-            elif pos == len(key_list):
-                return self._data[key_list[-1]]
+                return self._data[pos]
+            elif pos == len(self._keys):
+                return self._data[-1]
             else:
-                earlier_t = key_list[pos - 1]
-                later_t = key_list[pos]
-                closest_key = (
-                    earlier_t if abs(earlier_t - timestamp) < abs(later_t - timestamp) else later_t
+                earlier_t = self._keys[pos - 1]
+                later_t = self._keys[pos]
+                closest_pos = (
+                    pos - 1 if abs(earlier_t - timestamp) < abs(later_t - timestamp) else pos
                 )
-                return self._data[closest_key]
+                return self._data[closest_pos]
 
     def apply(self, func: Callable[[Key], Any]) -> Collection[Any]:
         """
@@ -152,7 +153,7 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
         Returns: a collection of the result of the lambda function
         """
         with self._lock:
-            return_collection = [func(key) for key in self._data]
+            return_collection = [func(key) for key in self._keys]
             return return_collection
 
     @property
@@ -169,7 +170,7 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
         """
         if len(self._data) == 0:
             return None
-        return next(iter(self._data))
+        return self._keys[0]
 
     @property
     def latest_timestamp(self) -> Optional[Key]:
@@ -178,7 +179,7 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
         """
         if len(self._data) == 0:
             return None
-        return next(reversed(self._data))
+        return self._keys[-1]
 
     # Helper method to remove all expired timestamps
     def _remove_expired_items(self, latest_timestamp: Key):
@@ -186,7 +187,8 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
             (oldest_timestamp := self.oldest_timestamp)
             and abs(latest_timestamp - oldest_timestamp) > self._maximum_entry_age
         ):
-            _, _ = self._data.popitem(last=False)
+            _ = self._keys.pop(0)
+            _ = self._data.pop(0)
 
     @property
     def max_entries(self) -> int:

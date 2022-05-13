@@ -30,7 +30,7 @@ persevering_receiver:
 # Queue which stores odometry for a short period while waiting for associated frames
 odometry_buffer:
   # Maximum number of entries total before the oldest are dropped
-  max_entries: 1000
+  max_entries: 50
   # Age beyond which odometry should be thrown out
   maximum_entry_age: 1s
 
