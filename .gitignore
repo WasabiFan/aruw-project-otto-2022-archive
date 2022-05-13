@@ -9,3 +9,5 @@ node_modules/
 .pytest_cache
 
 flakehell.json
+
+.DS_Store
