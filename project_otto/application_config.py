@@ -11,6 +11,7 @@ from project_otto.frames import (
     TurretReferencePointFrame,
     TurretYawReferencePointFrame,
 )
+from project_otto.graphics import DebugRendererConfiguration
 from project_otto.robot_clustering import RobotClustererConfiguration
 from project_otto.spatial import Position, Transform
 from project_otto.target_detector import (
@@ -114,6 +115,7 @@ class ApplicationConfiguration:
     persevering_receiver: PerseveringReceiverConfiguration
     core: CoreConfiguration
     server: ServerConfiguration
+    debug_frame: DebugRendererConfiguration
 
     # "frontend"
     realsense_reset: RealSenseResetConfiguration
