@@ -478,7 +478,10 @@ class MainApplication:
 
             if self._streaming_handler.has_client:
                 graphics = DebugRenderer(
-                    frameset, transform_provider.camera_frame_to_world_frame_transform.get_inverse()
+                    self._config.debug_frame,
+                    frameset,
+                    transform_provider.camera_frame_to_world_frame_transform.get_inverse(),
+                    odometry.position,
                 )
 
                 # Plate detections
@@ -486,6 +489,9 @@ class MainApplication:
                 graphics.render_rejected_detected_plates(
                     detected_plates.plates.difference(filtered_plates.plates)
                 )
+
+                # Create point representing self on top down debug renderer
+                graphics.render_self_position()
 
                 # Robot tracking
                 graphics.render_estimated_target_positions(
@@ -502,6 +508,9 @@ class MainApplication:
                         self._target_selector.target is self._target_selector.robot_target
                     ),
                     is_robot=True,
+                )
+                graphics.render_robot_to_plate_radius(
+                    self._config.robot_clusterer.max_radius, self._robot_tracker.all_tracked_targets
                 )
 
                 # Plate tracking
@@ -524,8 +533,8 @@ class MainApplication:
                 )
 
                 # TODO: graphics.render_plate_selector_scores()
-
-                self._streaming_handler.on_receive_frame(graphics.debug_frame)
+                combo_frame = graphics.combo_frame
+                self._streaming_handler.on_receive_frame(combo_frame)
 
             # Send updated target data to MCB
             self._send_auto_aim_update_to_host(odometry.timestamp)
