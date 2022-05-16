@@ -5,7 +5,7 @@ from typing import List
 import numpy as np
 
 from project_otto.frames import WorldFrame
-from project_otto.robot_clustering import RobotClusterer, RobotClustererConfiguration
+from project_otto.robot_clustering import ObserverState, RobotClusterer, RobotClustererConfiguration
 from project_otto.spatial import MeasuredPosition, Position, Vector
 from project_otto.target_tracker import TrackedTarget
 from project_otto.time import Duration
@@ -60,30 +60,48 @@ def one_second_interval_jetson_timestamp_generator() -> IntervalTimestampGenerat
     )
 
 
+def visible_plate_positions(
+    observer_state: ObserverState[WorldFrame],
+    true_center: Position[WorldFrame],
+    true_radius: float,
+    step: int,
+    total_steps: int,
+    revolutions: int = 8,
+) -> List[Position[WorldFrame]]:
+    t: float = (step / total_steps) * revolutions * math.pi
+
+    def plate_from_offset(offset: float) -> Position[WorldFrame]:
+        return true_center + true_radius * Vector[WorldFrame](
+            math.cos(t + offset), math.sin(t + offset), 0.0
+        )
+
+    plates = [
+        plate_from_offset(offset=0.0 * math.pi),
+        plate_from_offset(offset=0.5 * math.pi),
+        plate_from_offset(offset=1.0 * math.pi),
+        plate_from_offset(offset=1.5 * math.pi),
+    ]
+
+    p0, p1, _, _ = sorted(plates, key=lambda x: Position.distance(x, observer_state.position))
+    return [p0, p1]
+
+
 def test__full_integration__finds_centers_two_spinning():
     # Given
     rand = random.Random(42)
-    steps = 100
+    steps = 1024
 
+    observer_state = ObserverState(Position[WorldFrame].of_origin())
     zero_velocity: Vector[WorldFrame] = Vector(0.0, 0.0, 0.0)
     generator = one_second_interval_jetson_timestamp_generator()
 
     a_center: Position[WorldFrame] = Position(3.0, 3.0, 1.0)
     b_center: Position[WorldFrame] = Position(-3.0, -3.0, 1.0)
-
-    a: List[Position[WorldFrame]] = []
-    b0: List[Position[WorldFrame]] = []
-    b1: List[Position[WorldFrame]] = []
-
-    for i in range(steps):
-        t: float = (i / steps) * 4 * math.pi
-        a.append(a_center + 0.25 * Vector[WorldFrame](math.cos(t), math.sin(t), 0.0))
-
-        b0.append(b_center + 0.25 * Vector[WorldFrame](math.cos(-t), math.sin(-t), 0.0))
-        b1.append(b_center + 0.25 * Vector[WorldFrame](math.sin(-t), -math.cos(-t), 0.0))
+    radius = 0.25
 
     center_tracker = RobotClusterer[FakeTrackedTarget].from_config(
         RobotClustererConfiguration(
+            radius_prior=0.3,
             min_radius=0.05,
             max_radius=1.0,
             age_limit=Duration(2_000_000),
@@ -91,30 +109,38 @@ def test__full_integration__finds_centers_two_spinning():
         )
     )
 
-    for a_i, b0_i, b1_i in zip(a, b0, b1):
+    for step in range(steps):
         current_time: JetsonTimestamp = generator.next_timestamp()
 
+        a0, a1 = visible_plate_positions(observer_state, a_center, radius, step, steps)
+        b0, b1 = visible_plate_positions(observer_state, b_center, radius, step, steps)
+
         targets = [
-            FakeTrackedTarget(current_time, 0, a_i, zero_velocity),
-            FakeTrackedTarget(current_time, 1, b0_i, zero_velocity),
-            FakeTrackedTarget(current_time, 2, b1_i, zero_velocity),
+            FakeTrackedTarget(current_time, 0, a0, zero_velocity),
+            FakeTrackedTarget(current_time, 1, a1, zero_velocity),
+            FakeTrackedTarget(current_time, 2, b0, zero_velocity),
+            FakeTrackedTarget(current_time, 3, b1, zero_velocity),
         ]
 
         rand.shuffle(targets)
 
-        center_tracker.update(targets, current_time)
+        center_tracker.update(observer_state, targets, current_time)
 
         # Then
         assert len(center_tracker.centers) == 2
 
-    c0, c1 = center_tracker.centers
+    s0, s1 = center_tracker.orbits
+    t0, t1 = center_tracker.targets(observer_state)
 
-    absolute_epsilon = 0.1
+    assert t0 == s0.nearest(observer_state.position)
+    assert t1 == s1.nearest(observer_state.position)
+
+    assert np.allclose(radius, s0.radius) and np.allclose(radius, s1.radius)
 
     assert (
-        np.allclose(c0.as_tuple(), a_center.as_tuple(), atol=absolute_epsilon)
-        and np.allclose(c1.as_tuple(), b_center.as_tuple(), atol=absolute_epsilon)
+        np.allclose(s0.center.as_tuple(), a_center.as_tuple())
+        and np.allclose(s1.center.as_tuple(), b_center.as_tuple())
     ) or (
-        np.allclose(c0.as_tuple(), b_center.as_tuple(), atol=absolute_epsilon)
-        and np.allclose(c1.as_tuple(), a_center.as_tuple(), atol=absolute_epsilon)
+        np.allclose(s0.center.as_tuple(), b_center.as_tuple())
+        and np.allclose(s1.center.as_tuple(), a_center.as_tuple())
     )

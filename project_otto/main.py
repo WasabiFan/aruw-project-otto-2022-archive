@@ -42,7 +42,7 @@ from project_otto.host_communications import RobotIdentityManager, SelectNewTarg
 from project_otto.messages import AutoAimTargetUpdateMessage
 from project_otto.odometry import OdometryState
 from project_otto.robomaster import TeamColor
-from project_otto.robot_clustering import RobotClusterer
+from project_otto.robot_clustering import ObserverState, RobotClusterer
 from project_otto.spatial import (
     LinearUncertainty,
     MeasuredPosition,
@@ -427,7 +427,9 @@ class MainApplication:
             # Correlate and update trackers
             self._plate_tracker.update(world_relative_detected_targets)
 
+            observer_state = ObserverState(odometry.position)
             self._robot_clusterer.update(
+                observer_state=observer_state,
                 targets=self._plate_tracker.all_tracked_targets,
                 current_time=camera_relative_detected_targets.timestamp,
             )
@@ -440,7 +442,7 @@ class MainApplication:
                 uncertainty=LinearUncertainty[WorldFrame].from_variances(
                     *[self._config.robot_uncertainty.robot_position_variance] * 3
                 ),
-                positions=self._robot_clusterer.centers,
+                positions=self._robot_clusterer.targets(observer_state),
             )
 
             self._robot_tracker.update(

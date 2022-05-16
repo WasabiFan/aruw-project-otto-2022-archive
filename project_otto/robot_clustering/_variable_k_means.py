@@ -6,9 +6,10 @@ from project_otto.spatial import Position
 from project_otto.time import Duration
 from project_otto.timestamps import JetsonTimestamp
 
-from ._timestamped_position import TimestampedPosition
+from ._plate_orbit import PlateOrbit
+from ._timestamped_plate_orbit import TimestampedPlateOrbit
 
-FilterType = LowPassFilter[Position[WorldFrame], JetsonTimestamp]
+FilterType = LowPassFilter[PlateOrbit[WorldFrame], JetsonTimestamp]
 
 
 class VariableKMeans:
@@ -52,11 +53,18 @@ class VariableKMeans:
     @property
     def centers(self) -> List[Position[WorldFrame]]:
         """
-        Returns: the current tracked center estimates.
+        Returns: the current center estimates.
+        """
+        return [x.value.center for x in self._tracked_centers]
+
+    @property
+    def orbits(self) -> List[PlateOrbit[WorldFrame]]:
+        """
+        Returns: the current orbit estimates.
         """
         return [x.value for x in self._tracked_centers]
 
-    def update(self, observed_targets: List[TimestampedPosition], current_time: JetsonTimestamp):
+    def update(self, observed_targets: List[TimestampedPlateOrbit], current_time: JetsonTimestamp):
         """
         Updates the tracked centers using the provided new center estimates.
 
@@ -78,23 +86,23 @@ class VariableKMeans:
             best_center = min(
                 available_centers,
                 default=None,
-                key=lambda x: Position.distance(x.value, target.position),
+                key=lambda x: PlateOrbit.distance(x.value, target.orbit),
             )
 
             if (
                 best_center is None
-                or Position.distance(best_center.value, target.position) > self._max_radius
+                or PlateOrbit.distance(best_center.value, target.orbit) > self._max_radius
             ):
                 filter = LowPassFilter(
-                    target.position,
+                    target.orbit,
                     target.timestamp,
                     self._interpolation_coefficient,
-                    Position[WorldFrame].interpolate,
+                    PlateOrbit[WorldFrame].interpolate,
                 )
                 new_centers.append(filter)
             else:
                 available_centers.remove(best_center)
-                best_center.update(target.position, target.timestamp)
+                best_center.update(target.orbit, target.timestamp)
 
         self._tracked_centers = [
             x

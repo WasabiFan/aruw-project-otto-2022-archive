@@ -9,6 +9,7 @@ class RobotClustererConfiguration:
     Represents the RobotClusterer configuration state.
 
     Args:
+        radius_prior: the expected enemy robot plate orbit radius whilst beyblading.
         min_radius: the minimum radius between two plates targets for which the plate targets are
             grouped by the target grouper.
         max_radius: the maximum radius between two plates targets for which the plate targets are
@@ -21,6 +22,7 @@ class RobotClustererConfiguration:
             clustered robot position low pass filter states.
     """
 
+    radius_prior: float
     min_radius: float
     max_radius: float
     age_limit: Duration
