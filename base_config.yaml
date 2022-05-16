@@ -80,14 +80,15 @@ target_selector:
   max_radius: 0.4
 
 robot_clusterer:
+  radius_prior: 0.3
   min_radius: 0.0
   max_radius: 0.5
   age_limit: 150ms
-  interpolation_coefficient: 0.95
+  interpolation_coefficient: 0.97
 
 beyblade_identifier:
-  max_radius: 0.5
-  relative_velocity_magnitude_threshold: 0.7
+  max_radius: 0.4
+  relative_velocity_magnitude_threshold: 0.5
   enter_interpolation_coefficient: 0.75
   exit_interpolation_coefficient: 0.85
   indicator_threshold: 0.5

@@ -14,8 +14,8 @@ from project_otto.frames import WorldFrame
 from project_otto.framesets import RealsenseFrameset
 from project_otto.framesources import RealsenseConfig, RealsenseFramesetSource
 from project_otto.robomaster import TeamColor
-from project_otto.robot_clustering import RobotClusterer, RobotClustererConfiguration
-from project_otto.spatial import LinearUncertainty, MeasuredPosition
+from project_otto.robot_clustering import ObserverState, RobotClusterer, RobotClustererConfiguration
+from project_otto.spatial import LinearUncertainty, MeasuredPosition, Position
 from project_otto.target_detector import (
     CameraRelativeDetectedTargetSet,
     DetectedTargetPosition,
@@ -39,6 +39,7 @@ def main():
 
     clustering = RobotClusterer[OpenCVKalmanTrackedTarget].from_config(
         RobotClustererConfiguration(
+            radius_prior=0.3,
             min_radius=0.0,
             max_radius=0.5,
             age_limit=Duration(150_000),
@@ -94,7 +95,10 @@ def main():
             WorldDetectedTargetSet(set(plate_positions), target_set.timestamp, OdometryTimestamp(0))
         )
 
-        clustering.update(plate_tracker.all_tracked_targets, JetsonTimestamp.get_current_time())
+        observer = ObserverState(Position[WorldFrame].of_origin())
+        clustering.update(
+            observer, plate_tracker.all_tracked_targets, JetsonTimestamp.get_current_time()
+        )
 
         robot_positions = [
             DetectedTargetPosition[WorldFrame](

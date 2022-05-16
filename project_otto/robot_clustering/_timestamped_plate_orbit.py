@@ -1,15 +1,16 @@
 from dataclasses import dataclass
 
 from project_otto.frames import WorldFrame
-from project_otto.spatial import Position
 from project_otto.timestamps import JetsonTimestamp
+
+from ._plate_orbit import PlateOrbit
 
 
 @dataclass(frozen=True)
-class TimestampedPosition:
+class TimestampedPlateOrbit:
     """
-    Represents a timestamp, position pair.
+    Represents a timestamp, plate orbit pair.
     """
 
     timestamp: JetsonTimestamp
-    position: Position[WorldFrame]
+    orbit: PlateOrbit[WorldFrame]

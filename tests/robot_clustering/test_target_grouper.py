@@ -1,8 +1,15 @@
 from project_otto.frames import WorldFrame
-from project_otto.robot_clustering import TargetGrouper, TimestampedPosition
+from project_otto.robot_clustering import (
+    ObserverState,
+    PlateOrbitBuilder,
+    TargetGrouper,
+    TimestampedPlateOrbit,
+)
 from project_otto.spatial import MeasuredPosition, Position, Vector
 from project_otto.target_tracker import TrackedTarget
 from project_otto.timestamps import JetsonTimestamp
+
+RADIUS_PRIOR = 0.3
 
 
 class FakeTrackedTarget(TrackedTarget):
@@ -18,6 +25,11 @@ class FakeTrackedTarget(TrackedTarget):
         self._velocity = velocity
         self._position = position
 
+    def timestamped_orbit(self, builder: PlateOrbitBuilder[WorldFrame]) -> TimestampedPlateOrbit:
+        return TimestampedPlateOrbit(
+            self._latest_update_timestamp, builder.from_one_plate(self._position)
+        )
+
     @property
     def latest_estimated_position(self) -> Position[WorldFrame]:
         return self._position
@@ -29,10 +41,6 @@ class FakeTrackedTarget(TrackedTarget):
     @property
     def latest_update_timestamp(self) -> JetsonTimestamp:
         return self._latest_update_timestamp
-
-    @property
-    def timestamped_position(self) -> TimestampedPosition:
-        return TimestampedPosition(self._latest_update_timestamp, self._position)
 
     def set_latest_update_timestamp(self, timestamp: JetsonTimestamp) -> "FakeTrackedTarget":
         self._latest_update_timestamp = timestamp
@@ -55,6 +63,18 @@ class FakeTrackedTarget(TrackedTarget):
         raise NotImplementedError
 
 
+def get_observer_state() -> ObserverState[WorldFrame]:
+    return ObserverState(Position[WorldFrame].of_origin())
+
+
+def get_target_grouper() -> TargetGrouper[FakeTrackedTarget]:
+    return TargetGrouper[FakeTrackedTarget](RADIUS_PRIOR, radius_range=(0.1, 1.0))
+
+
+def get_orbit_builder() -> PlateOrbitBuilder[WorldFrame]:
+    return PlateOrbitBuilder(get_observer_state(), radius_prior=RADIUS_PRIOR)
+
+
 def test__group_targets__splits_gt_max_radius():
     # Given
     targets = [
@@ -62,10 +82,13 @@ def test__group_targets__splits_gt_max_radius():
         FakeTrackedTarget.from_position(Position(3.0, 2.0, 1.0)),
     ]
 
-    grouper: TargetGrouper[FakeTrackedTarget] = TargetGrouper(min_radius=0.1, max_radius=1.0)
+    builder = get_orbit_builder()
+    grouper = get_target_grouper()
 
     # Then
-    assert set(grouper.group_targets(targets)) == set([x.timestamped_position for x in targets])
+    assert set(grouper.group_targets(get_observer_state(), targets)) == set(
+        [x.timestamped_orbit(builder) for x in targets]
+    )
 
 
 def test__group_targets__splits_lt_min_radius():
@@ -75,13 +98,16 @@ def test__group_targets__splits_lt_min_radius():
         FakeTrackedTarget.from_position(Position(1.0, 2.01, 3.0)),
     ]
 
-    grouper: TargetGrouper[FakeTrackedTarget] = TargetGrouper(min_radius=0.1, max_radius=1.0)
+    builder = get_orbit_builder()
+    grouper = get_target_grouper()
 
     # Then
-    assert set(grouper.group_targets(targets)) == set([x.timestamped_position for x in targets])
+    assert set(grouper.group_targets(get_observer_state(), targets)) == set(
+        [x.timestamped_orbit(builder) for x in targets]
+    )
 
 
-def test__group_targets__means_satisfying_pair():
+def test__group_targets__joins_satisfying_pair():
     # Given
 
     a: Position[WorldFrame] = Position(3.0, 2.0, 1.0)
@@ -94,13 +120,16 @@ def test__group_targets__means_satisfying_pair():
         FakeTrackedTarget.from_position(c),
     ]
 
-    grouper: TargetGrouper[FakeTrackedTarget] = TargetGrouper(min_radius=0.1, max_radius=1.0)
+    builder = get_orbit_builder()
+    grouper = get_target_grouper()
 
     # Then
-    assert set(x.position for x in grouper.group_targets(targets)) == set([Position.mean(a, b), c])
+    assert set(x.orbit for x in grouper.group_targets(get_observer_state(), targets)) == set(
+        [builder.from_two_plates(a, b), builder.from_one_plate(c)]
+    )
 
 
-def test__group_targets__means_only_one_satisfying_pair():
+def test__group_targets__joins_only_one_satisfying_pair():
     # Given
 
     a: Position[WorldFrame] = Position(3.0, 2.0, 1.0)
@@ -113,17 +142,22 @@ def test__group_targets__means_only_one_satisfying_pair():
         FakeTrackedTarget.from_position(c),
     ]
 
-    grouper: TargetGrouper[FakeTrackedTarget] = TargetGrouper(min_radius=0.1, max_radius=1.0)
+    observer = get_observer_state()
+    builder = get_orbit_builder()
+    grouper = get_target_grouper()
 
     # Then
     assert (
-        set(x.position for x in grouper.group_targets(targets)) == set([Position.mean(a, b), c])
-        or set(x.position for x in grouper.group_targets(targets)) == set([Position.mean(a, c), b])
-        or set(x.position for x in grouper.group_targets(targets)) == set([Position.mean(b, c), a])
+        set(x.orbit for x in grouper.group_targets(observer, targets))
+        == set([builder.from_two_plates(a, b), builder.from_one_plate(c)])
+        or set(x.orbit for x in grouper.group_targets(observer, targets))
+        == set([builder.from_two_plates(a, c), builder.from_one_plate(b)])
+        or set(x.orbit for x in grouper.group_targets(observer, targets))
+        == set([builder.from_two_plates(b, c), builder.from_one_plate(a)])
     )
 
 
-def test__group_targets__means_two_satisfying_pairs():
+def test__group_targets__joins_two_satisfying_pairs():
     # Given
 
     a: Position[WorldFrame] = Position(3.0, 2.0, 1.0)
@@ -138,9 +172,9 @@ def test__group_targets__means_two_satisfying_pairs():
         FakeTrackedTarget.from_position(d),
     ]
 
-    grouper: TargetGrouper[FakeTrackedTarget] = TargetGrouper(min_radius=0.1, max_radius=1.0)
-
+    builder = get_orbit_builder()
+    grouper = get_target_grouper()
     # Then
-    assert set(x.position for x in grouper.group_targets(targets)) == set(
-        [Position.mean(a, b), Position.mean(c, d)]
+    assert set(x.orbit for x in grouper.group_targets(get_observer_state(), targets)) == set(
+        [builder.from_two_plates(a, b), builder.from_two_plates(c, d)]
     )

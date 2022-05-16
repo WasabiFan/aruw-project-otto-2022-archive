@@ -133,3 +133,9 @@ class Vector(Generic[InFrame]):
         Returns the magnitude of this vector.
         """
         return math.sqrt(self.x ** 2 + self.y ** 2 + self.z ** 2)
+
+    def unit(self) -> "Vector[InFrame]":
+        """
+        Returns the unit vector in the direction of self.
+        """
+        return self / self.magnitude()
