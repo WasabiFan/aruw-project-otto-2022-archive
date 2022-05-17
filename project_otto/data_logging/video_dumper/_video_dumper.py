@@ -80,6 +80,7 @@ class VideoDumper(Generic[FramesetType], metaclass=abc.ABCMeta):
                 self._dims,
                 self._config.frame_rate,
             )
+
             self._video_index += 1
             self._frame_list = []
 

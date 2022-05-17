@@ -17,7 +17,11 @@ import torch
 from project_otto.application_config import ApplicationConfiguration
 from project_otto.beyblade_identification import BeybladeIdentifier
 from project_otto.config_deserialization import load_merged_yaml_from_files
-from project_otto.data_logging import DiskVideoDumper, LogDirectorySelector, configure_global_logger
+from project_otto.data_logging import (
+    LogDirectorySelector,
+    SpaceAwareDiskVideoDumper,
+    configure_global_logger,
+)
 from project_otto.frames import (
     TurretBaseReferencePointFrame,
     TurretPitchReferencePointFrame,
@@ -171,7 +175,7 @@ class MainApplication:
         )
 
         if self._log_dir:
-            self._video_dumper = DiskVideoDumper(self._log_dir, self._config.video_dumper)
+            self._video_dumper = SpaceAwareDiskVideoDumper(self._log_dir, self._config.video_dumper)
         else:
             logging.error("Failed to create logging dir, video dumper will not be enabled")
             self._video_dumper = None
