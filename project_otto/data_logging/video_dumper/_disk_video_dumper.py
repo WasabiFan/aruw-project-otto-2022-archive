@@ -92,3 +92,9 @@ class DiskVideoDumper(VideoDumper[FramesetType]):
             f"Finished save video chunk after {time_taken:.2f}s:"
             + f" {color_video_path} and {depth_video_path}"
         )
+
+    def get_job_number(self) -> int:
+        """
+        Return the current job number, which is valid video number.
+        """
+        return self._job_number

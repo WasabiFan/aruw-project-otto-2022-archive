@@ -1,11 +1,18 @@
+import logging
 import os
+from dataclasses import dataclass
 from unittest.mock import patch
 
 import numpy as np
 import numpy.typing as npt
 from dummy_video_dumper import DummyFrameset, DummyTimestamp, DummyVideoDumper
+from pytest import LogCaptureFixture
 
-from project_otto.data_logging import VideoDumperConfiguration
+from project_otto.data_logging import (
+    SpaceAwareDiskVideoDumper,
+    SpaceAwareDiskVideoDumperConfiguration,
+    VideoDumperConfiguration,
+)
 
 
 def test__video_dumper__write_frames_calls_save_frames():
@@ -39,6 +46,71 @@ def test__video_dumper__write_frames_calls_save_frames():
         assert dims == (color_arr.shape[1], color_arr.shape[0])
         assert len(color_frames) == 900
         assert frame_rate == 30
+
+
+def test__space_aware_disk_video_dumper__dump_video_when_disk_is_not_full(
+    caplog: LogCaptureFixture,
+):
+    with patch.object(
+        SpaceAwareDiskVideoDumper.__base__, "_dispatch_save_chunk_job"
+    ) as _dispatch_save_chuck_mocked:
+        with patch.object(os, "statvfs", return_value=DummyDiskStat(1001, 1024)):
+
+            # Given
+            color_arr: npt.NDArray[np.uint8] = np.ones(shape=(3, 3), dtype=np.uint8)
+            depth_arr: npt.NDArray[np.uint16] = np.ones(shape=(3, 3), dtype=np.uint16)
+            frame = DummyFrameset(color_arr, depth_arr, DummyTimestamp(1), "intrinsics")
+            config = SpaceAwareDiskVideoDumperConfiguration(30 * 30, 30, 3, 1000)
+            video_dumper = SpaceAwareDiskVideoDumper[DummyFrameset]("testpath", config)
+
+            # When
+            for _ in range(1800):
+                video_dumper.add_frame(frame)
+
+            # Then
+            assert _dispatch_save_chuck_mocked.call_count == 2
+            assert caplog.record_tuples == []
+
+
+def test__space_aware_disk_video_dumper__degrade_when_disk_is_full(caplog: LogCaptureFixture):
+    with patch.object(
+        SpaceAwareDiskVideoDumper.__base__, "_dispatch_save_chunk_job"
+    ) as _dispatch_save_chunk_mocked:
+        with patch.object(os, "statvfs", return_value=DummyDiskStat(1000, 1024)):
+            color_arr: npt.NDArray[np.uint8] = np.ones(shape=(3, 3), dtype=np.uint8)
+            depth_arr: npt.NDArray[np.uint16] = np.ones(shape=(3, 3), dtype=np.uint16)
+            frame = DummyFrameset(color_arr, depth_arr, DummyTimestamp(1), "intrinsics")
+            config = SpaceAwareDiskVideoDumperConfiguration(30 * 30, 30, 3, 10000)
+            video_dumper = SpaceAwareDiskVideoDumper[DummyFrameset]("testpath", config)
+
+            # When
+            for _ in range(1800):
+                video_dumper.add_frame(frame)
+
+            # Then
+            assert _dispatch_save_chunk_mocked.call_count == 0
+            assert caplog.record_tuples == [
+                (
+                    "root",
+                    logging.WARNING,
+                    "Stopped dumping video: 1."
+                    + " Disk does not have enough space."
+                    + " The current disk space is 1000 kbyte.",
+                ),
+                (
+                    "root",
+                    logging.WARNING,
+                    "Stopped dumping video: 2."
+                    + " Disk does not have enough space."
+                    + " The current disk space is 1000 kbyte.",
+                ),
+            ]
+
+
+@dataclass
+class DummyDiskStat:
+    f_bavail: int
+    f_frsize: int
 
 
 def test__video_dumper__names_gracefully_overflow_padding():

@@ -8,6 +8,7 @@ video_dumper:
   num_frames_per_video_chunk: 600
   frame_rate: 60
   minimum_index_digits: 4
+  reserved_free_disk_space_kbyte: 1_000_000
 
 plate_projection_uncertainty:
   depth_stddev_per_meter: 0.045
