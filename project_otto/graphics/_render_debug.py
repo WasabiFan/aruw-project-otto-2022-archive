@@ -185,6 +185,23 @@ class DebugRenderer:
                     color=COLORS.ORANGE,
                 )
 
+    def render_fps(self, fps: float):
+        """
+        Renders the fps in the top left corner of the image.
+
+        Args:
+            fps: the current fps
+        """
+        draw_text(
+            self.perspective_debug_frame,
+            f"{fps:.0f}",
+            IntPoint(0, 0),
+            (20, 40),
+            2,
+            COLORS.GREEN,
+            2,
+        )
+
     def render_self_position(self):
         """
         Plots a point that marks the center of the top down frame.
