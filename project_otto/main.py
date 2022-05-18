@@ -539,6 +539,13 @@ class MainApplication:
                 )
 
                 # TODO: graphics.render_plate_selector_scores()
+
+                # draw FPS in corner
+                if self._update_rate_monitor.average_update_period is not None:
+                    graphics.render_fps(
+                        self._update_rate_monitor.average_update_period.frequency_hz
+                    )
+
                 combo_frame = graphics.combo_frame
                 self._streaming_handler.on_receive_frame(combo_frame)
 
