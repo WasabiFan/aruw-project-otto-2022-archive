@@ -72,7 +72,8 @@ def typecheck():
 
 
 def relock():
-    _command(["poetry", "lock", "--no-update"])
+    forwarded_args = get_additional_args()
+    _command(["poetry", "lock", "--no-update", *forwarded_args])
 
 
 def gen_docs():

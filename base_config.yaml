@@ -23,6 +23,8 @@ mcb_comms:
   port_name: "/dev/ttyTHS0"
   # Baud rate (bits per second) to communicate at
   baud_rate: 1_000_000
+  # Number of bytes to allow queued on receipt before flushing the buffer
+  incoming_buffer_length: 1024
 
 persevering_receiver:
   # Maximum number of times a parse error can occur before the transceiver crashes

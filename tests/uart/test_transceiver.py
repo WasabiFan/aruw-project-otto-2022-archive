@@ -9,6 +9,7 @@ from project_otto.uart import (
     MessageParseUnhandledError,
     ReadableMessage,
     RxHandler,
+    SerialBufferBytesDroppedError,
     SerializableMessage,
     Transceiver,
     TransceiverConfiguration,
@@ -611,3 +612,77 @@ def test__init__raises_error_on_handler_type_collision():
 
     # Then
     assert str(exc_info.value) == "Given handlers H1 and H1 share a msg type 1."
+
+
+#################
+# Dropped bytes #
+#################
+
+
+class OverflowingMockSerial(AbstractSerial):
+    raised_overflow_error = False
+    fake_in_waiting = 0
+
+    def __init__(self):
+        self.buffer_in = bytearray()
+        self.buffer_out = bytearray()
+
+    @property
+    def in_waiting(self) -> int:
+        return self.fake_in_waiting
+
+    def read(self, size: int = 1) -> bytes:
+        if size > len(self.buffer_in):
+            # at end of buffer, raise a drop error to simulate an interrupted stream
+            self.raised_overflow_error = True
+            raise SerialBufferBytesDroppedError()
+
+        b = bytes(self.buffer_in[:size])
+        del self.buffer_in[:size]
+        self.fake_in_waiting -= size
+        return b
+
+    def write(self, data: bytes):
+        raise NotImplementedError()
+
+    def close(self):
+        pass
+
+    def fake_receive(self, data: bytes):
+        self.buffer_in.extend(data)
+        self.fake_in_waiting += len(data)
+
+
+@pytest.mark.parametrize(
+    "truncated_data_before_message",
+    [
+        "",  # Overflow when reading start byte
+        "A501",  # Overflow when reading header
+        "A501000068010000",  # Overflow when reading body
+    ],
+)
+def test__process_in__lost_bytes_trigger_scanning_restart(
+    truncated_data_before_message: str,
+):
+    # Given
+    valid_message = "A501000068010000CA2F"
+
+    config = TransceiverConfiguration(100)
+    handler = H1()
+    serial = OverflowingMockSerial()
+    uart = Transceiver(config, [handler], serial, lambda: FakeTimestamp(123))
+
+    initial_received_bytes = bytes.fromhex(truncated_data_before_message)
+    serial.fake_receive(initial_received_bytes)
+    serial.fake_in_waiting = len(truncated_data_before_message) + len(valid_message)
+
+    # When an overflow is encountered
+    uart.process_in(max_packets=1)
+    # and when a valid message immediately follows
+    valid_received_bytes = bytes.fromhex(valid_message)
+    serial.fake_receive(valid_received_bytes)
+    uart.process_in(max_packets=1)
+
+    # Then the valid message was received
+    assert serial.raised_overflow_error
+    assert handler.payload_history == [b"\00"]

@@ -10,7 +10,14 @@ from ._crc import compute_table, crc8, crc16
 from ._handler import RxHandler
 from ._message import Message, ReadableMessage, SerializableMessage
 from ._perservering_receiver import PerseveringReceiver
-from ._serial import AbstractSerial, Serial, SerialConfiguration
+from ._serial import (
+    AbstractSerial,
+    BufferedSerialConfiguration,
+    CppSerialSerial,
+    PyserialSerial,
+    SerialBufferBytesDroppedError,
+    SerialConfiguration,
+)
 from ._transceiver import MessageParseUnhandledError, Transceiver
 from ._transceiver_config import TransceiverConfiguration
 
@@ -21,8 +28,11 @@ __all__ = [
     "ReadableMessage",
     "RxHandler",
     "AbstractSerial",
-    "Serial",
+    "PyserialSerial",
+    "CppSerialSerial",
     "SerialConfiguration",
+    "BufferedSerialConfiguration",
+    "SerialBufferBytesDroppedError",
     "crc8",
     "crc16",
     "compute_table",

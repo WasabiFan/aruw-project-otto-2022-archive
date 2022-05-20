@@ -10,9 +10,9 @@ from project_otto.timestamps import JetsonTimestamp
 from project_otto.uart import (
     AbstractSerial,
     Message,
+    PyserialSerial,
     ReadableMessage,
     RxHandler,
-    Serial,
     SerializableMessage,
     Transceiver,
     TransceiverConfiguration,
@@ -82,7 +82,9 @@ def main():
 
     port_name, port_baud_rate = _parse_args()
     # Special port name "dummy" avoids actual hardware to support a spot-check of this app
-    serial_port = DummySerialPort() if port_name == "dummy" else Serial(port_name, port_baud_rate)
+    serial_port = (
+        DummySerialPort() if port_name == "dummy" else PyserialSerial(port_name, port_baud_rate)
+    )
 
     message_handlers: List[RxHandler[Any, JetsonTimestamp]] = [
         GenericMessageHandler(cls) for cls in all_readable_message_types

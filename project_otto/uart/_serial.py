@@ -2,14 +2,22 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
 import serial  # type: ignore
+from cpp_serial import BufferedSerialByteProvider
 
 
 @dataclass
 class SerialConfiguration:
-    """Configuration for the uart module."""
+    """Configuration for plain serial devices."""
 
     port_name: str
     baud_rate: int
+
+
+@dataclass
+class BufferedSerialConfiguration(SerialConfiguration):
+    """Configuration for buffered serial devices."""
+
+    incoming_buffer_length: int
 
 
 class SerialPortOpenException(RuntimeError):
@@ -24,6 +32,17 @@ class SerialPortOpenException(RuntimeError):
     def __init__(self, port_name: str, baud_rate: int):
         super(SerialPortOpenException, self).__init__(
             f"Failed to open serial port {port_name} for baud rate {baud_rate}"
+        )
+
+
+class SerialBufferBytesDroppedError(RuntimeError):
+    """
+    Error raised when a read would be serviced incorrectly due to overflow.
+    """
+
+    def __init__(self):
+        super(SerialBufferBytesDroppedError, self).__init__(
+            "Bytes have overflowed internal buffer and been dropped since last read"
         )
 
 
@@ -44,6 +63,11 @@ class AbstractSerial(ABC):
     def read(self, size: int = 1) -> bytes:
         """
         Returns size bytes from port.
+
+        Raises:
+            SerialBufferBytesDroppedError:
+                If bytes have been lost due to overflow since the last read
+        since
         """
         pass
 
@@ -62,7 +86,7 @@ class AbstractSerial(ABC):
         pass
 
 
-class Serial(AbstractSerial):
+class PyserialSerial(AbstractSerial):
     """
     Simple type-explicit wrapper for serial.Serial library object.
 
@@ -119,3 +143,61 @@ class Serial(AbstractSerial):
         Closes port.
         """
         self.port.close()
+
+
+class CppSerialSerial(AbstractSerial):
+    """
+    Serial implementation for custom cpp_serial library.
+
+    Raises:
+        SerialPortOpenException: if the port was not opened successfully
+    """
+
+    def __init__(self, port_name: str, baud_rate: int, incoming_buffer_length: int):
+
+        try:
+            self.port = BufferedSerialByteProvider(incoming_buffer_length, port_name, baud_rate)
+        except Exception as e:
+            raise SerialPortOpenException(port_name, baud_rate) from e
+
+    @classmethod
+    def from_config(cls, config: BufferedSerialConfiguration):
+        """
+        Creates a Serial from the provided config parameters.
+        """
+        return cls(
+            port_name=config.port_name,
+            baud_rate=config.baud_rate,
+            incoming_buffer_length=config.incoming_buffer_length,
+        )
+
+    @property
+    def in_waiting(self) -> int:
+        """
+        Returns number of bytes in receiving buffer.
+        """
+        return self.port.in_waiting()
+
+    def read(self, size: int = 1) -> bytes:
+        """
+        Returns size bytes from buffer.
+
+        Raises:
+            SerialBufferBytesDroppedError:
+                If bytes have been lost due to overflow since the last read
+        """
+        if self.port.consume_overflow_status():
+            raise SerialBufferBytesDroppedError()
+        return bytearray(self.port.read_bytes(size))
+
+    def write(self, data: bytes):
+        """
+        Sends bytes through port.
+        """
+        self.port.write_bytes(bytearray(data))
+
+    def close(self):
+        """
+        Closes port.
+        """
+        pass
