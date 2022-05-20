@@ -74,7 +74,7 @@ from project_otto.target_tracker import OpenCVKalmanTrackedTarget, TargetTracker
 from project_otto.time import TimestampedHistoryBuffer
 from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
 from project_otto.transform_providers import ApplicationTransformProvider
-from project_otto.uart import PerseveringReceiver, RxHandler, Serial, Transceiver
+from project_otto.uart import CppSerialSerial, PerseveringReceiver, RxHandler, Transceiver
 from project_otto.update_rate_monitor import UpdateRateMonitor
 from project_otto.webserver import StreamingHandler
 
@@ -190,7 +190,7 @@ class MainApplication:
         self._frameset_source = RealsenseFramesetSource(self._realsense_config)
 
         logging.info("Opening MCB UART port...")
-        self._mcb_comms_serial = Serial.from_config(self._config.mcb_comms)
+        self._mcb_comms_serial = CppSerialSerial.from_config(self._config.mcb_comms)
         self._mcb_comms = Transceiver(
             self._config.mcb_comms,
             self._build_message_handlers(),

@@ -26,8 +26,8 @@ from project_otto.target_selection import TargetSelectorConfiguration
 from project_otto.target_tracker import TargetConfiguration, TrackerConfiguration
 from project_otto.time import Duration, TimestampedHistoryBufferConfiguration
 from project_otto.uart import (
+    BufferedSerialConfiguration,
     PerseveringReceiverConfiguration,
-    SerialConfiguration,
     TransceiverConfiguration,
 )
 from project_otto.webserver import ServerConfiguration
@@ -56,7 +56,7 @@ class CoreConfiguration:
 
 
 @dataclass
-class McbCommsConfiguration(TransceiverConfiguration, SerialConfiguration):
+class McbCommsConfiguration(TransceiverConfiguration, BufferedSerialConfiguration):
     """
     Options for MCB comms, covering the serial link and transceiver.
 

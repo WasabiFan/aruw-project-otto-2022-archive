@@ -11,7 +11,7 @@ from ._handler import RxHandler
 from ._message import SerializableMessage
 from ._message_receiver import HostMessageReceiver
 from ._message_transmitter import HostMessageTransmitter
-from ._serial import AbstractSerial
+from ._serial import AbstractSerial, SerialBufferBytesDroppedError
 from ._transceiver_config import TransceiverConfiguration
 
 # Consts
@@ -125,6 +125,12 @@ class Transceiver(Generic[TimestampType], HostMessageReceiver, HostMessageTransm
         package = header + body
         self.serial.write(package)
 
+    class _MessageProcessingWouldBlockError(Exception):
+        pass
+
+    class _HeaderScanSkippedByteError(Exception):
+        pass
+
     def process_in(self, max_packets: Optional[int] = None):
         """
         Main receiver method. Attempts to process up to `max_packets` packets.
@@ -142,127 +148,138 @@ class Transceiver(Generic[TimestampType], HostMessageReceiver, HostMessageTransm
             self.serial.in_waiting != 0 and num_processed_packets < max_packets
         ):
 
-            # Reached max iterations?
             if max_packets is not None:
+                # Reached max iterations?
                 if num_processed_packets > max_packets:
                     break
 
-            # Waiting for start of frame
-            if self._state == States.WAITING_FOR_HEADER:
-                if max_packets is not None and self.serial.in_waiting < 1:
-                    break
-
-                if self.serial.read() == HEADER_START:
-                    self._state = States.READING_HEADER
-                    self.last_header_receipt_timestamp = self._get_current_time()
-
-                    # Print out warning if bytes have been thrown away
-                    # when header is found
-                    if self._bytes_thrown_away_since_last_message > 0:
-                        discarded_bytes = self._bytes_thrown_away_since_last_message
-                        logging.warning(
-                            f"Incoming UART header found after scanning {discarded_bytes} bytes."
-                        )
-                        self._bytes_thrown_away_since_last_message = 0
-                else:
-                    self._bytes_thrown_away_since_last_message += 1
-                    self._bytes_thrown_away_since_last_log += 1
-
-                # Over some threshold of bytes have been thrown out
-                if (
-                    self._bytes_thrown_away_since_last_log
-                    > self._config.discarded_bytes_warning_threshold
-                ):
-                    discarded_bytes = self._bytes_thrown_away_since_last_log
-                    logging.warning(
-                        f"Threw out {discarded_bytes} bytes waiting for next UART header"
-                    )
-
-                    self._bytes_thrown_away_since_last_log = 0
-
-            # Block-process frame header
-            if self._state == States.READING_HEADER:
-
-                # Eagerly return if we don't yet have sufficient data queued
-                if max_packets is not None and self.serial.in_waiting < HEADER_SIZE:
-                    break
-
-                # Read header (blocking if necessary)
-                header_bytes = self.serial.read(HEADER_SIZE)
-                header = struct.unpack("<HBB", header_bytes)
-
-                self._msg_len = header[0]
-                received_crc8 = header[2]
-
-                # Validate header checksum; if fail, reject and drop frame
-                calculated_crc8 = crc8(HEADER_START + header_bytes[:3])
-                if calculated_crc8 != received_crc8:
-                    logging.warning(
-                        "Incoming UART header failed CRC check!"
-                        + f" Computed {calculated_crc8}, was sent {received_crc8}."
-                        + f" Header data: {repr(list(map(hex, header_bytes)))}"
-                    )
-                    self._state = States.WAITING_FOR_HEADER
-                    num_processed_packets += 1
-                    continue
-
-                # For memory convenience
-                self._msg_running_crc16 = crc16(HEADER_START + header_bytes)
-
-                self._state = States.READING_BODY
-
-            # Block-process message type, message data, and footer
-            if self._state == States.READING_BODY:
-
-                # Read message type, data, and footer (blocking if necessary)
-
-                body_size = MSG_TYPE_SIZE + self._msg_len + FOOTER_SIZE
-                if max_packets is not None and self.serial.in_waiting < body_size:
-                    break
-
-                msg_type_raw = self.serial.read(MSG_TYPE_SIZE)
-                msg_data = self.serial.read(self._msg_len)
-                received_crc16_raw = self.serial.read(FOOTER_SIZE)
-
-                msg_type = struct.unpack("<H", msg_type_raw)[0]
-                received_crc16 = struct.unpack("<H", received_crc16_raw)[0]
-
-                # Validate footer checksum; if fail, reject and drop frame
-                self._msg_running_crc16 = crc16(msg_type_raw + msg_data, self._msg_running_crc16)
-                if self._msg_running_crc16 != received_crc16:
-                    logging.warning(
-                        "Incoming UART body failed CRC check!"
-                        + f" Computed {self._msg_running_crc16}, was sent {received_crc16}."
-                        + f" Dropping {self._msg_len} body bytes."
-                    )
-                    self._state = States.WAITING_FOR_HEADER
-                    num_processed_packets += 1
-                    continue
-
-                # Execute appropriate handler
-                handler = self._handler_dict.get(msg_type)
-                if handler is None:
-                    warnings.warn(
-                        f"No handler for message of type {msg_type}, data {msg_data}.",
-                        RuntimeWarning,
-                    )
-                else:
-                    # Attempt to parse the message
-                    try:
-                        handler.msg_class.parse(msg_data)
-                    # If failed, reset the state of the parser and raise a message parse error
-                    # exception
-                    except Exception as e:
-                        self.reset_states()
-                        num_processed_packets += 1
-                        raise MessageParseUnhandledError("Unable to parse message.") from e
-
-                    handler.handle(
-                        handler.msg_class.parse(msg_data), self.last_header_receipt_timestamp
-                    )
-
+            try:
+                self._process_next_packet(block_until_finished=max_packets is None)
+            except Transceiver._MessageProcessingWouldBlockError:
+                return
+            except Transceiver._HeaderScanSkippedByteError:
+                continue
+            except SerialBufferBytesDroppedError:
                 self.reset_states()
-                num_processed_packets += 1
+
+            num_processed_packets += 1
+
+    def _process_next_packet(self, block_until_finished: bool):
+        # Waiting for start of frame
+        if self._state == States.WAITING_FOR_HEADER:
+            self._try_read_sentinel_byte(block_until_finished)
+
+        # Block-process frame header
+        if self._state == States.READING_HEADER:
+            self._try_read_header(block_until_finished)
+
+        # Block-process message type, message data, and footer
+        if self._state == States.READING_BODY:
+            self._try_read_body(block_until_finished)
+
+    def _try_read_sentinel_byte(self, block_until_finished: bool):
+        if not block_until_finished and self.serial.in_waiting < 1:
+            raise Transceiver._MessageProcessingWouldBlockError()
+
+        if self.serial.read() == HEADER_START:
+            self._state = States.READING_HEADER
+            self.last_header_receipt_timestamp = self._get_current_time()
+
+            # Print out warning if bytes have been thrown away
+            # when header is found
+            if self._bytes_thrown_away_since_last_message > 0:
+                discarded_bytes = self._bytes_thrown_away_since_last_message
+                logging.warning(
+                    f"Incoming UART header found after scanning {discarded_bytes} bytes."
+                )
+                self._bytes_thrown_away_since_last_message = 0
+        else:
+            self._increment_discarded_byte_counter()
+            raise Transceiver._HeaderScanSkippedByteError()
+
+    def _try_read_header(self, block_until_finished: bool):
+        # Eagerly return if we don't yet have sufficient data queued
+        if not block_until_finished and self.serial.in_waiting < HEADER_SIZE:
+            raise Transceiver._MessageProcessingWouldBlockError()
+
+        # Read header (blocking if necessary)
+        header_bytes = self.serial.read(HEADER_SIZE)
+        header = struct.unpack("<HBB", header_bytes)
+
+        self._msg_len = header[0]
+        received_crc8 = header[2]
+
+        # Validate header checksum; if fail, reject and drop frame
+        calculated_crc8 = crc8(HEADER_START + header_bytes[:3])
+        if calculated_crc8 != received_crc8:
+            logging.warning(
+                "Incoming UART header failed CRC check!"
+                + f" Computed {calculated_crc8}, was sent {received_crc8}."
+                + f" Header data: {repr(list(map(hex, header_bytes)))}"
+            )
+            self._state = States.WAITING_FOR_HEADER
+            return
+
+        # For memory convenience
+        self._msg_running_crc16 = crc16(HEADER_START + header_bytes)
+
+        self._state = States.READING_BODY
+
+    def _try_read_body(self, block_until_finished: bool):
+        # Read message type, data, and footer (blocking if necessary)
+        body_size = MSG_TYPE_SIZE + self._msg_len + FOOTER_SIZE
+        if not block_until_finished and self.serial.in_waiting < body_size:
+            raise Transceiver._MessageProcessingWouldBlockError()
+
+        msg_type_raw = self.serial.read(MSG_TYPE_SIZE)
+        msg_data = self.serial.read(self._msg_len)
+        received_crc16_raw = self.serial.read(FOOTER_SIZE)
+
+        msg_type = struct.unpack("<H", msg_type_raw)[0]
+        received_crc16 = struct.unpack("<H", received_crc16_raw)[0]
+
+        # Validate footer checksum; if fail, reject and drop frame
+        self._msg_running_crc16 = crc16(msg_type_raw + msg_data, self._msg_running_crc16)
+        if self._msg_running_crc16 != received_crc16:
+            logging.warning(
+                "Incoming UART body failed CRC check!"
+                + f" Computed {self._msg_running_crc16}, was sent {received_crc16}."
+                + f" Dropping {self._msg_len} body bytes."
+            )
+            self._state = States.WAITING_FOR_HEADER
+            return
+
+        # Execute appropriate handler
+        handler = self._handler_dict.get(msg_type)
+        if handler is None:
+            warnings.warn(
+                f"No handler for message of type {msg_type}, data {msg_data}.",
+                RuntimeWarning,
+            )
+        else:
+            # Attempt to parse the message
+            try:
+                handler.msg_class.parse(msg_data)
+            # If failed, reset the state of the parser and raise a message parse error
+            # exception
+            except Exception as e:
+                self.reset_states()
+                raise MessageParseUnhandledError("Unable to parse message.") from e
+
+            handler.handle(handler.msg_class.parse(msg_data), self.last_header_receipt_timestamp)
+
+        self.reset_states()
+
+    def _increment_discarded_byte_counter(self):
+        self._bytes_thrown_away_since_last_message += 1
+        self._bytes_thrown_away_since_last_log += 1
+
+        # Over some threshold of bytes have been thrown out
+        if self._bytes_thrown_away_since_last_log > self._config.discarded_bytes_warning_threshold:
+            discarded_bytes = self._bytes_thrown_away_since_last_log
+            logging.warning(f"Threw out {discarded_bytes} bytes waiting for next UART header")
+
+            self._bytes_thrown_away_since_last_log = 0
 
     def reset_states(self):
         """
