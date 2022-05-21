@@ -4,10 +4,7 @@ Configurations used in Project Otto.
 from dataclasses import dataclass
 
 from project_otto.beyblade_identification import BeybladeIdentifierConfiguration
-from project_otto.data_logging import (
-    LogDirectorySelectorConfig,
-    SpaceAwareDiskVideoDumperConfiguration,
-)
+from project_otto.data_logging import LogDirectorySelectorConfig, VideoDumperConfiguration
 from project_otto.frames import (
     ColorCameraFrame,
     LauncherFrame,
@@ -112,7 +109,7 @@ class ApplicationConfiguration:
 
     # Meta:
     logging: LogDirectorySelectorConfig
-    video_dumper: SpaceAwareDiskVideoDumperConfiguration
+    video_dumper: VideoDumperConfiguration
     mcb_comms: McbCommsConfiguration
     identity: RobotIdentityConfiguration
     persevering_receiver: PerseveringReceiverConfiguration

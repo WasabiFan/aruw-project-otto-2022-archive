@@ -4,18 +4,20 @@ from dataclasses import dataclass
 @dataclass
 class VideoDumperConfiguration:
     """
-    Configuration for VideoDumper.
+    Configuration for BatchVideoDumper.
 
     Args:
-        num_frames_per_video_chunk: Number of frames to be saved in each video chunk
-        frame_rate: FPS of input frames and output video
-        minimum_index_digits: Number of zeroes to pad the index of each video. For example,
-            minimum_index_digits = 4 will yield videos titled "videoname0001", "videoname 0002",
-            etc. If the video index exceeds minimum_index, the index width will increase
-            accordingly, for example "videoname123456."
+        color_vid_name: Name of the color video. Should have mkv extension.
+        depth_vid_name: Name of the depth video. Should have mkv extension.
+        image_height: Height of video frames. Depth and color videos have identical dimensions.
+        image_width: Width of video frames.
+        max_frames_in_buffer: Number of queued frames allowed before warning.
+        reserved_free_disk_space_kbyte: minimum avaible disk space to dump next video chunk.
     """
 
-    # Seconds x Frame rate
-    num_frames_per_video_chunk: int
-    frame_rate: int
-    minimum_index_digits: int
+    color_vid_name: str
+    depth_vid_name: str
+    image_height: int
+    image_width: int
+    max_frames_in_buffer: int
+    reserved_free_disk_space_kbyte: int

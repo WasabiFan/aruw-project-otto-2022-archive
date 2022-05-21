@@ -1,5 +1,5 @@
 import abc
-from typing import Any, List, Tuple
+from typing import Any
 
 import numpy as np
 import numpy.typing as npt
@@ -60,14 +60,11 @@ class DummyVideoDumper(VideoDumper[DummyFrameset]):
     frames to disk.
     """
 
-    def _dispatch_save_chunk_job(
+    def _save_frame(
         self,
-        depth_video_path: str,
-        color_video_path: str,
-        color_frames: List[npt.NDArray[np.uint8]],
-        depth_frames: List[npt.NDArray[np.uint16]],
-        dims: Tuple[int, int],
-        frame_rate: int,
+        color_frame: npt.NDArray[np.uint8],
+        depth_frame: npt.NDArray[np.uint16],
+        timestamp: Timestamp[TimeDomain],
     ):
         """
         Stub for saving frames to a video chunk.
