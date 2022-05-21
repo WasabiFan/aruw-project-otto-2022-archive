@@ -18,8 +18,8 @@ from project_otto.application_config import ApplicationConfiguration
 from project_otto.beyblade_identification import BeybladeIdentifier
 from project_otto.config_deserialization import load_merged_yaml_from_files
 from project_otto.data_logging import (
+    HWAccelVideoDumper,
     LogDirectorySelector,
-    SpaceAwareDiskVideoDumper,
     configure_global_logger,
 )
 from project_otto.frames import (
@@ -175,7 +175,7 @@ class MainApplication:
         )
 
         if self._log_dir:
-            self._video_dumper = SpaceAwareDiskVideoDumper(self._log_dir, self._config.video_dumper)
+            self._video_dumper = HWAccelVideoDumper(self._log_dir, self._config.video_dumper)
         else:
             logging.error("Failed to create logging dir, video dumper will not be enabled")
             self._video_dumper = None
@@ -254,6 +254,8 @@ class MainApplication:
         """
         Releases resources that the application is using and prepares for exit.
         """
+        if self._video_dumper is not None:
+            self._video_dumper.stop()
         self._mcb_comms_serial.close()
         self._webserver.shutdown()
         self._webserver.server_close()
@@ -388,6 +390,8 @@ class MainApplication:
             # Save new frame to recording
             if self._video_dumper:
                 self._video_dumper.add_frame(frameset)
+                self._video_dumper.check_for_messages()
+                self._video_dumper.stop_if_out_of_disk_space()
 
             # Detect plates
             (detected_plates,) = self._detector.detect_targets([frameset])

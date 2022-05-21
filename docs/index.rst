@@ -13,6 +13,7 @@ Welcome to project-otto's documentation!
     library_infrastructure
     controller_communication_protocol
     experiments
+    video_dumper
 
 Where do I start?
 -----------------
