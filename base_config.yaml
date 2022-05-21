@@ -39,10 +39,10 @@ odometry_buffer:
 
 detector:
   # Model architecture name
-  model_architecture_name: "CenterNetSimple"
+  model_architecture_name: "TestNet"
 
   # Path to weights
-  weights_path: "../model-weights/e489d3dba947361aba017930aee080a4"
+  weights_path: "../model-weights/3295e7399e58d6403c457f4390c6ae15"
 
   # Number of gpus to use
   gpus: 1
