@@ -17,7 +17,7 @@ secondary = true
 python = ">=3.8,<3.11"
 # transforms3d hasn't published a release since 2017, but is still intermittently maintained on GitHub
 transforms3d = { git = "https://github.com/matthew-brett/transforms3d.git" }
-numpy = "1.21.4"
+numpy = "1.22.3"
 lightning_models = { path = "./aruw-lightning-models/", develop = true }
 pyserial = "^3.5"
 bitstruct = "^8.12.1"
@@ -25,10 +25,7 @@ PyYAML = "^6.0"
 # headless due to: https://gitlab.com/aruw/vision/project-otto/-/issues/76
 # contrib for ArUco markers used in spatial calibration
 opencv-contrib-python-headless = "^4.5.3"
-# Workaround for the below. Remove once fixed in PyTorch.
-# https://github.com/pytorch/pytorch/pull/69904
-setuptools = "59.5.0"
-torch = "1.10.0"
+torch = "1.11.0"
 # pyrealsense2 only has official builds on PyPI for x86. On other platforms (Jetson, Apple
 # Silicon), we have to manually compile and install a wheel if we want the package.
 # pyrealsense2 is unused in our tests and only required for full-system operation.
@@ -51,20 +48,21 @@ pep8-naming = "^0.12.0"
 flake8-use-fstring = "^1.1"
 flake8-docstrings = "^1.6.0"
 flake8-isort = "^4.0.0"
-flake8-black = "^0.2.3"
+flake8-black = "^0.3.3"
 flake8-bugbear = "^21.4.3"
 flake8 = "3.9.2"
 
 # docs gen
-Sphinx = "^4.1.2"
+Sphinx = "^4.5.0"
 sphinx-rtd-theme = "^0.5.2"
-sphinx-autodoc-typehints = "^1.12.0"
+sphinx-autodoc-typehints = "=1.12.0"
 myst-parser = { version = "^0.15.2", extras = ["linkify"] }
 sphinxcontrib-mermaid = "^0.7.1"
 sphinxcontrib-youtube = "^1.0.1"
 
 # profiling
-line-profiler = "^3.4.0"
+# Version 3.4.0 was found to be compatible with Apple's Rosetta 2 on M1 Macs, while newer versions were not.
+line-profiler = "3.4.0"
 
 [tool.poetry.extras]
 # Optional dependencies to install on the jetson

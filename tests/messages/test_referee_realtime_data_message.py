@@ -110,18 +110,15 @@ def test__parse__raises_error_on_invalid_data():
     power_chassis: bool = True
     power_shooter: bool = False
 
-    test_data: bytes = (
-        pack_data(
-            competition_type,
-            competition_stage,
-            remaining_round_time,
-            update_unix_time,
-            power_gimbal,
-            power_chassis,
-            power_shooter,
-        )
-        + bytes(b"\x00")
-    )
+    test_data: bytes = pack_data(
+        competition_type,
+        competition_stage,
+        remaining_round_time,
+        update_unix_time,
+        power_gimbal,
+        power_chassis,
+        power_shooter,
+    ) + bytes(b"\x00")
 
     # When
     expected_size: int = 12  # with packet format "<cHQc"

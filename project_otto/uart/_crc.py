@@ -24,7 +24,7 @@ def compute_table(poly: int) -> List[int]:
         else:
             crc = crc >> 1
         for j in range(0, 255, 2 ** (i + 1)):
-            table[(2 ** i) + j] = crc ^ table[j]
+            table[(2**i) + j] = crc ^ table[j]
 
     return table
 

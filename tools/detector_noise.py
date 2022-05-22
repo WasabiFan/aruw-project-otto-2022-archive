@@ -45,7 +45,7 @@ def main():
                 n += 1
                 pos_sum += np.array(measurement.measurement.position.as_tuple())
                 pos_sqr_sum += np.array(
-                    [x ** 2 for x in measurement.measurement.position.as_tuple()]
+                    [x**2 for x in measurement.measurement.position.as_tuple()]
                 )
                 if n == 20:
                     print(f"Position Mean: {(pos_sum / n).tolist()}")

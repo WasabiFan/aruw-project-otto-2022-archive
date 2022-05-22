@@ -2,6 +2,7 @@ variables:
   PIP_CACHE_DIR: "${CI_PROJECT_DIR}/.cache/pip"
   GIT_SUBMODULE_STRATEGY: recursive
   FF_USE_FASTZIP: 1
+  TARGET_DATE_VER: "2022-05-19.1"
 cache:
   key: "${CI_JOB_NAME}"
   paths:
@@ -10,15 +11,18 @@ cache:
 # Note: the virtualenv takes a huge amount of time to zip (just shy of two minutes) and 30+ seconds to extract.
 #    - .venv
 
-default:
-  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/aruw/project-otto-ci:2022-02-01.1
+.python-matrix-template: &python-matrix
+  parallel:
+    matrix:
+      - PYTHON_VERSION: [cp38, cp310]
+  image:
+    "registry.gitlab.com/aruw/aruw-ci-images/project-otto:${TARGET_DATE_VER}.${PYTHON_VERSION}"
 
 .install-deps-template: &install-deps
   before_script:
     - poetry config virtualenvs.in-project true
     - poetry install -vv | tee install.out
     - install_output="$(< install.out)" && rm install.out
-    - poetry run pip install setuptools==59.5.0
     - npm install
 
 .only-mrs-template: &only-mrs
@@ -29,13 +33,14 @@ default:
 test:
   <<: *install-deps
   <<: *only-mrs
+  <<: *python-matrix
   script:
     - |
       if [[ -z $(echo $install_output | grep 'Warning: The lock file is not up to date') ]]; then
         echo '✅ poetry.lock is in sync'
       else
         echo '❌ poetry.lock is inconsistent'
-        echo '\t> Consider running poetry run relock?'
+        echo -e '\t> Consider running poetry run relock?'
         exit 1
       fi
     - poetry run test
@@ -45,17 +50,22 @@ test:
 lint:
   <<: *install-deps
   <<: *only-mrs
+  <<: *python-matrix
   script: poetry run lint
 
 typecheck:
   <<: *install-deps
   <<: *only-mrs
+  <<: *python-matrix
   script: poetry run typecheck
 
 # docs build
 docs:
   <<: *install-deps
   <<: *only-mrs
+
+  image:
+    "registry.gitlab.com/aruw/aruw-ci-images/project-otto:${TARGET_DATE_VER}.cp310"
 
   script:
     - poetry run gen-docs

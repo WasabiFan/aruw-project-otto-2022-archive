@@ -60,12 +60,9 @@ def test__parse__raises_error_on_invalid_data():
     # Given
     competition_result: int = 0
 
-    test_data: bytes = (
-        pack_data(
-            competition_result,
-        )
-        + bytes(b"\x00")
-    )
+    test_data: bytes = pack_data(
+        competition_result,
+    ) + bytes(b"\x00")
 
     # When
     expected_size: int = 1  # with packet format "<B"

@@ -172,7 +172,7 @@ def test__parse__raises_error_on_extra_turrets():
 
 def test__parse__time_is_definitely_unsigned():
     # Given
-    time: int = (2 ** 32) - 1  # timestamp greater than max of u16
+    time: int = (2**32) - 1  # timestamp greater than max of u16
     pos_x: float = 234.329
     pos_y: float = 13214.345
     pos_z: float = 538.2134
@@ -180,10 +180,10 @@ def test__parse__time_is_definitely_unsigned():
     yaw: float = 69.42
     roll: float = 69.42
     num_turrets: int = 2
-    t1_time: int = (2 ** 32) - 1  # timestamp greater than max of u16
+    t1_time: int = (2**32) - 1  # timestamp greater than max of u16
     t1_pitch: float = 123.6
     t1_yaw: float = 297.1
-    t2_time: int = (2 ** 32) - 1  # timestamp greater than max of u16
+    t2_time: int = (2**32) - 1  # timestamp greater than max of u16
     t2_pitch: float = 987.6
     t2_yaw: float = 543.2
 

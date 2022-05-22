@@ -196,7 +196,10 @@ def test__create_plate_set__two_framesets():
 def test__detect_targets__pre_post_processing_one_peak_rectangle_correct():
     # Given
     frameset1 = FS1(
-        np.zeros((272, 480, 3), dtype=np.uint8), np.zeros((272, 480)), T(0), "intrinsics"
+        np.zeros((272, 480, 3), dtype=np.uint8),
+        np.zeros((272, 480), dtype=np.uint16),
+        T(0),
+        "intrinsics",
     )
     dummy_model = DummyModel()
     detector = LightningTargetDetector(test_config, dummy_model)
@@ -212,10 +215,16 @@ def test__detect_targets__pre_post_processing_one_peak_rectangle_correct():
 def test__detect_targets__two_framesets():
     # Given
     frameset1 = FS1(
-        np.zeros((272, 480, 3), dtype=np.uint8), np.zeros((272, 480)), T(0), "intrinsics"
+        np.zeros((272, 480, 3), dtype=np.uint8),
+        np.zeros((272, 480), dtype=np.uint16),
+        T(0),
+        "intrinsics",
     )
     frameset2 = FS2(
-        np.zeros((272, 480, 3), dtype=np.uint8), np.zeros((272, 480)), T(0), "intrinsics"
+        np.zeros((272, 480, 3), dtype=np.uint8),
+        np.zeros((272, 480), dtype=np.uint16),
+        T(0),
+        "intrinsics",
     )
     dummy_model = DummyModel()
     detector = LightningTargetDetector(test_config, dummy_model)
@@ -232,7 +241,12 @@ def test__detect_targets__two_framesets():
 
 def test__detect_targets__raises_error_on_wrong_color_frame_dims():
     # Given
-    frameset = FS1(np.zeros((272, 480), dtype=np.uint8), np.zeros((272, 480)), T(0), "intrinsics")
+    frameset = FS1(
+        np.zeros((272, 480), dtype=np.uint8),
+        np.zeros((272, 480), dtype=np.uint16),
+        T(0),
+        "intrinsics",
+    )
     dummy_model = DummyModel()
     detector = LightningTargetDetector(test_config, dummy_model)
 
@@ -248,7 +262,10 @@ def test__detect_targets__raises_error_on_wrong_color_frame_dims():
 def test__detect_targets__raises_error_on_wrong_color_frame_shape():
     # Given
     frameset = FS1(
-        np.zeros((272, 480, 2), dtype=np.uint8), np.zeros((272, 480)), T(0), "intrinsics"
+        np.zeros((272, 480, 2), dtype=np.uint8),
+        np.zeros((272, 480), dtype=np.uint16),
+        T(0),
+        "intrinsics",
     )
     dummy_model = DummyModel()
     detector = LightningTargetDetector(test_config, dummy_model)
@@ -267,7 +284,10 @@ def test__detect_targets__raises_error_on_wrong_color_frame_shape():
 def test__detect_targets__raises_error_on_incorrect_context():
     # Given
     frameset = FS1(
-        np.zeros((272, 480, 3), dtype=np.uint8), np.zeros((272, 480)), T(0), "intrinsics"
+        np.zeros((272, 480, 3), dtype=np.uint8),
+        np.zeros((272, 480), dtype=np.uint16),
+        T(0),
+        "intrinsics",
     )
     dummy_model = DummyModel()
     detector = LightningTargetDetector(test_config, dummy_model)
@@ -313,7 +333,7 @@ def test__detect_targets__detects_nothing_from_nothing():
     # Given
     frameset = FS1(
         np.zeros((272, 480, 3), dtype=np.uint8),
-        np.zeros((272, 480), dtype=np.uint8),
+        np.zeros((272, 480), dtype=np.uint16),
         T(0),
         "intrinsics",
     )
@@ -332,8 +352,8 @@ def test__detect_targets__detects_one_blue_plate_from_image_0007269():
     # Given
     img = Image.open("image-0007269.jpg")
     img = img.resize((480, 272))
-    color: npt.NDArray[np.uint8] = np.array(img)[:, :, [2, 1, 0]]  # Realsense sends in BGR
-    frameset = FS1(color, np.zeros((272, 480)), T(0), "intrinsics")
+    color: npt.NDArray[np.uint8] = np.array(img)[:, :, [2, 1, 0]]  # type: ignore
+    frameset = FS1(color, np.zeros((272, 480), dtype=np.uint16), T(0), "intrinsics")
     detector = LightningTargetDetector.from_weights_checkpoint(test_config)
 
     # When
@@ -350,8 +370,8 @@ def test__detect_targets__detects_two_red_plates_from_image_0010452():
     # Given
     img = Image.open("image-0010452.jpg")
     img = img.resize((480, 272))
-    color: npt.NDArray[np.uint8] = np.array(img)[:, :, [2, 1, 0]]  # Realsense sends in BGR
-    frameset = FS1(color, np.zeros((272, 480)), T(0), "intrinsics")
+    color: npt.NDArray[np.uint8] = np.array(img)[:, :, [2, 1, 0]]  # type: ignore
+    frameset = FS1(color, np.zeros((272, 480), dtype=np.uint16), T(0), "intrinsics")
     detector = LightningTargetDetector.from_weights_checkpoint(test_config)
 
     # When
@@ -375,10 +395,10 @@ def test__detect_targets__full_test_two_plates_consistent_with_separate_calls():
     img1 = img1.resize((480, 272))
     img2 = Image.open("image-0007269.jpg")
     img2 = img2.resize((480, 262))
-    color1: npt.NDArray[np.uint8] = np.array(img1)[:, :, [2, 1, 0]]  # Realsense sends in BGR
-    color2: npt.NDArray[np.uint8] = np.array(img2)[:, :, [2, 1, 0]]
-    frameset1 = FS1(color1, np.zeros((272, 480)), T(0), "intrinsics")
-    frameset2 = FS2(color2, np.zeros((272, 480)), T(0), "intrinsics")
+    color1: npt.NDArray[np.uint8] = np.array(img1)[:, :, [2, 1, 0]]  # type: ignore
+    color2: npt.NDArray[np.uint8] = np.array(img2)[:, :, [2, 1, 0]]  # type: ignore
+    frameset1 = FS1(color1, np.zeros((272, 480), dtype=np.uint16), T(0), "intrinsics")
+    frameset2 = FS2(color2, np.zeros((272, 480), dtype=np.uint16), T(0), "intrinsics")
     detector = LightningTargetDetector.from_weights_checkpoint(test_config)
 
     # When

@@ -27,13 +27,10 @@ def test__parse__raises_error_on_invalid_data():
     warning_level: int = 0
     foul_robot_id: int = 0
 
-    test_data: bytes = (
-        pack_data(
-            warning_level,
-            foul_robot_id,
-        )
-        + bytes(b"\x00")
-    )
+    test_data: bytes = pack_data(
+        warning_level,
+        foul_robot_id,
+    ) + bytes(b"\x00")
 
     # When
     expected_size: int = 2  # with packet format "<2B"

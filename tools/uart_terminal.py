@@ -9,8 +9,8 @@ import project_otto.timestamps
 from project_otto.timestamps import JetsonTimestamp
 from project_otto.uart import (
     AbstractSerial,
+    CppSerialSerial,
     Message,
-    PyserialSerial,
     ReadableMessage,
     RxHandler,
     SerializableMessage,
@@ -19,7 +19,7 @@ from project_otto.uart import (
 )
 
 DEFAULT_SERIAL_PORT_NAME = "/dev/ttyTHS0"
-DEFAULT_SERIAL_PORT_BAUD_RATE = 2000000
+DEFAULT_SERIAL_PORT_BAUD_RATE = 1000000
 
 
 class GenericMessageHandler(RxHandler[ReadableMessage, JetsonTimestamp]):
@@ -37,7 +37,7 @@ class GenericMessageHandler(RxHandler[ReadableMessage, JetsonTimestamp]):
 class DummySerialPort(AbstractSerial):
     @property
     def in_waiting(self) -> int:
-        return 10 ** 9
+        return 10**9
 
     def read(self, size: int = 1) -> bytes:
         while True:
@@ -83,7 +83,9 @@ def main():
     port_name, port_baud_rate = _parse_args()
     # Special port name "dummy" avoids actual hardware to support a spot-check of this app
     serial_port = (
-        DummySerialPort() if port_name == "dummy" else PyserialSerial(port_name, port_baud_rate)
+        DummySerialPort()
+        if port_name == "dummy"
+        else CppSerialSerial(port_name, port_baud_rate, 1024)
     )
 
     message_handlers: List[RxHandler[Any, JetsonTimestamp]] = [
