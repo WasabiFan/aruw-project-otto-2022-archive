@@ -23,9 +23,8 @@ It will guide you through learning how to work with Project Otto.
 
 ### Prerequisites
 
-- [Python 3.8](https://www.python.org/downloads/)
+- [Python 3.8 or Python 3.10](https://www.python.org/downloads/)
   - Choose the 64-bit version of Python, not the 32-bit (x86) version.
-  - We have had issues with Python 3.9 and newer interacting with some of our other dependencies
   - Check the "Add to PATH" box in the Python installer 
 - [Poetry](https://python-poetry.org/docs/). In short:
 
@@ -70,7 +69,7 @@ of the recommended extensions. Ensure that the Python interpreter in use, shown 
 says "poetry" at the end. It will look of the form:
 
 > ```
-> Python 3.8.6 64-bit ('project-otto-AAH5_ffx-py3.8': poetry)
+> Python 3.10.4 64-bit ('project-otto-AAH5_ffx-py3.10': poetry)
 > ```
 
 If this is not the selected environment, click the status bar item and select the correct one.
@@ -118,12 +117,13 @@ Note: this only applies to running on a Jetson. We do not currently support the 
 1. Connect to the Jetson in question. vscode's "Remote - SSH" feature makes this convenient.
 1. Make sure that the service isn't already running in the background. You can `disable` and `stop`
    it as shown in the section below.
-1. Activate the virtualenv. Run `source ~/cockpit/bin/activate`. You need to do this for
-   **every new terminal**.
 1. Run `sudo nvpmodel -m 0 && sudo jetson_clocks --fan`. You need to do this
    **every time you reboot**.
+1. Activate the virtualenv. Run `source ~/cockpit/bin/activate`. You need to do this for
+   **every new terminal** you wish to run poetry commands in.
+1. (Alternatively, run `source ~/dev_startup.sh` to combine the above two steps)
 1. `cd ~/project-otto`
-1. `poetry run main ../local_config.yaml base_config.yaml`
+1. `poetry run main ~/local_config.yaml base_config.yaml`
 
 It will run until killed with <kbd>Ctrl</kbd>+<kbd>C</kbd>.
 

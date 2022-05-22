@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import Any, List, Sequence, Set, Tuple, TypeVar
+from typing import Any, List, Sequence, Set, Tuple, TypeVar, cast
 
 import cv2  # type: ignore
 import numpy as np
@@ -9,6 +9,7 @@ import torch
 from lightning_models import losses
 from lightning_models.models import get_model_by_name
 from lightning_models.models.model_base import ModelBase
+from torch.nn import Module
 from torch.nn.functional import max_pool2d  # pyright: ignore[reportUnknownVariableType]
 
 from project_otto.geometry import IntRectangle
@@ -57,10 +58,11 @@ class LightningTargetDetector(TargetDetector):
     def __init__(self, config: DetectorConfiguration, model: pl.LightningModule):
 
         self._config = config
-        self._model = model.type(torch_dtypes[config.precision]).eval()
+        model_type = cast(Module, model.to(torch_dtypes[config.precision]))
+        self._model = model_type.eval()
 
         if config.gpus > 0:
-            _ = self._model.cuda()
+            _: Any = self._model.cuda()
 
     def detect_targets(
         self, framesets: Sequence[Frameset[InFrame, TimeType]]

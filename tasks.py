@@ -79,15 +79,7 @@ def relock():
 def gen_docs():
     source_dir = "docs/"
     build_dir = "docs/_build/"
-    _command(
-        [
-            "sphinx-build",
-            *["-M", "html"],
-            source_dir,
-            build_dir,
-            "-W",
-        ]
-    )
+    _command(["sphinx-build", *["-M", "html"], source_dir, build_dir, "-W"])
 
 
 def serve_docs():

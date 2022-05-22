@@ -43,12 +43,9 @@ def test__parse__raises_error_on_invalid_data():
     # Given
     robot_id: int = 109
 
-    test_data: bytes = (
-        pack_data(
-            robot_id,
-        )
-        + bytes(b"\x00")
-    )
+    test_data: bytes = pack_data(
+        robot_id,
+    ) + bytes(b"\x00")
 
     # When
     expected_size: int = 1  # with packet format "<B"
