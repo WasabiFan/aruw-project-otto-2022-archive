@@ -9,6 +9,7 @@ import torch
 from project_otto.application_config import ApplicationConfiguration
 from project_otto.config_deserialization import load_yaml_from_file
 from project_otto.frames import (
+    ChassisOdometryReferencePointFrame,
     ColorCameraFrame,
     LauncherFrame,
     TurretBaseReferencePointFrame,
@@ -17,8 +18,8 @@ from project_otto.frames import (
     TurretYawReferencePointFrame,
     WorldFrame,
 )
-from project_otto.framesources import RealsenseConfig, RealsenseFramesetSource
-from project_otto.spatial import MeasuredPosition, Orientation, Position, Transform
+from project_otto.framesources import RealsenseFramesetSource
+from project_otto.spatial import MeasuredPosition, Position, Transform
 from project_otto.target_detector import (
     CameraRelativeDetectedTargetSet,
     LightningTargetDetector,
@@ -31,7 +32,7 @@ from project_otto.target_tracker import (
     TargetTracker,
 )
 from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
-from project_otto.transform_providers import ApplicationTransformProvider
+from project_otto.transform_providers import TurretTransformProvider
 
 
 class EvalKalmanTrackedTarget(OpenCVKalmanTrackedTarget):
@@ -72,34 +73,36 @@ class EvalKalmanTrackedTarget(OpenCVKalmanTrackedTarget):
 def main():
 
     config = load_yaml_from_file("example_config.yaml", ApplicationConfiguration)
-    rfs = RealsenseFramesetSource(RealsenseConfig())
+    rfs = RealsenseFramesetSource(None)
     detector = LightningTargetDetector.from_weights_checkpoint(config.detector)
     tracker = TargetTracker(config.tracker, config.target_estimation, EvalKalmanTrackedTarget)
 
-    world_to_turret_base_transform = Transform[WorldFrame, TurretBaseReferencePointFrame](
-        Position(0, 0, 0), Orientation(1, 0, 0, 0)
-    )
-    odom_to_camera_transform = Transform[TurretReferencePointFrame, ColorCameraFrame](
-        Position(0, 0, 0), Orientation(1, 0, 0, 0)
-    )
-    odom_to_turret_transform = Transform[TurretReferencePointFrame, LauncherFrame](
-        Position(0, 0, 0), Orientation(1, 0, 0, 0)
-    )
-
-    turret_base_to_yaw_odom_transform = Transform[
+    world_frame_to_chassis_odometry_reference_point_frame_transform = Transform[
+        WorldFrame, ChassisOdometryReferencePointFrame
+    ].of_identity()
+    chassis_odometry_reference_point_frame_to_turret_base_frame_transform = Transform[
+        ChassisOdometryReferencePointFrame, TurretBaseReferencePointFrame
+    ].of_identity()
+    turret_base_frame_to_yaw_reference_point_frame_transform = Transform[
         TurretBaseReferencePointFrame, TurretYawReferencePointFrame
-    ](Position(0, 0, 0), Orientation(1, 0, 0, 0))
-
-    yaw_odm_to_pitch_odm_transform = Transform[
+    ].of_identity()
+    yaw_reference_frame_to_pitch_reference_frame_transform = Transform[
         TurretYawReferencePointFrame, TurretPitchReferencePointFrame
-    ](Position(0, 0, 0), Orientation(1, 0, 0, 0))
+    ].of_identity()
+    turret_reference_point_frame_to_launcher_frame_transform = Transform[
+        TurretReferencePointFrame, LauncherFrame
+    ].of_identity()
+    turret_reference_point_frame_to_color_camera_frame_transform = Transform[
+        TurretReferencePointFrame, ColorCameraFrame
+    ].of_identity()
 
-    transform_provider = ApplicationTransformProvider(
-        odom_to_turret_transform,
-        odom_to_camera_transform,
-        world_to_turret_base_transform,
-        turret_base_to_yaw_odom_transform,
-        yaw_odm_to_pitch_odm_transform,
+    transform_provider = TurretTransformProvider(
+        world_frame_to_chassis_odometry_reference_point_frame_transform,
+        chassis_odometry_reference_point_frame_to_turret_base_frame_transform,
+        turret_base_frame_to_yaw_reference_point_frame_transform,
+        yaw_reference_frame_to_pitch_reference_frame_transform,
+        turret_reference_point_frame_to_launcher_frame_transform,
+        turret_reference_point_frame_to_color_camera_frame_transform,
     )
 
     with torch.set_grad_enabled(False):

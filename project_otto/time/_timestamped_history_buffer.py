@@ -103,6 +103,7 @@ class TimestampedHistoryBuffer(Generic[Key, Value]):
         Clears the data queue.
         """
         with self._lock:
+            self._keys.clear()
             self._data.clear()
 
     def search(self, timestamp: Key) -> Optional[Value]:

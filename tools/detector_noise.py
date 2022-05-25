@@ -8,7 +8,7 @@ import torch
 
 from project_otto.application_config import ApplicationConfiguration
 from project_otto.config_deserialization import load_yaml_from_file
-from project_otto.framesources import RealsenseConfig, RealsenseFramesetSource
+from project_otto.framesources import RealsenseFramesetSource
 from project_otto.target_detector import (
     CameraRelativeDetectedTargetSet,
     LightningTargetDetector,
@@ -20,10 +20,9 @@ def main():
     """
     Evaluates empirical variance of measurement for an assumed stationary target.
     """
-    rs_conf = RealsenseConfig()
     app_conf = load_yaml_from_file("example_config.yaml", ApplicationConfiguration)
 
-    source = RealsenseFramesetSource(rs_conf)
+    source = RealsenseFramesetSource(None)
     detector = LightningTargetDetector.from_weights_checkpoint(app_conf.detector)
 
     n = 0

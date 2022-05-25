@@ -1,11 +1,10 @@
 """
 Tests that a rebuilt intrinsics object is equivalent to the original.
 """
-from project_otto.framesources import RealsenseConfig, RealsenseFramesetSource, RealsenseIntrinsics
+from project_otto.framesources import RealsenseFramesetSource, RealsenseIntrinsics
 from project_otto.geometry import Point
 
-config = RealsenseConfig()
-source = RealsenseFramesetSource(config)
+source = RealsenseFramesetSource(None)
 intrinsics = RealsenseIntrinsics.from_rs_intrinsics(source.color_intrinsics)
 dict1 = intrinsics.as_dict()
 

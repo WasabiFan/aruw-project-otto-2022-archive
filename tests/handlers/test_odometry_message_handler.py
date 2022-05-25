@@ -1,31 +1,139 @@
+import abc
 import logging
 import math
-from typing import List, Optional, Tuple
+import os
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional, Tuple
 
+import numpy as np
 from pytest import LogCaptureFixture
 
+from project_otto._camera_config import TurretGeometryConfiguration
+from project_otto.application_config import (
+    ApplicationConfiguration,
+    TargetConfiguration,
+    TrackerConfiguration,
+)
+from project_otto.config_deserialization import load_merged_yaml_from_files
 from project_otto.frames import (
+    ChassisOdometryReferencePointFrame,
+    ColorCameraFrame,
+    LauncherFrame,
     TurretBaseReferencePointFrame,
+    TurretReferencePointFrame,
     TurretYawReferencePointFrame,
     WorldFrame,
 )
+from project_otto.geometry import Point
 from project_otto.handlers import OdometryMessageHandler
+from project_otto.image import Frameset, FrameSource
 from project_otto.messages import OdometryMessage
-from project_otto.odometry import OdometryState
-from project_otto.spatial import Orientation, Position
+from project_otto.odometry import ChassisOdometryState, TurretOdometryState
+from project_otto.spatial import MeasuredPosition, Orientation, Position, Transform
+from project_otto.target_tracker import OpenCVKalmanTrackedTarget, TargetTracker, TrackedTarget
 from project_otto.time import Duration, TimestampedHistoryBuffer
 from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
+from project_otto.turret import Turret, TurretId
 from tests._test_utils import approx
 
 # TODO: https://gitlab.com/aruw/vision/project-otto/-/issues/205
 ODOMETRY_MANUAL_TIME_OFFSET_USECS = 9_000
 
+IDENTITY_CONFIG = TurretGeometryConfiguration(
+    Position[ChassisOdometryReferencePointFrame].of_origin(),
+    Position[TurretYawReferencePointFrame].of_origin(),
+    Transform[TurretReferencePointFrame, ColorCameraFrame].of_identity(),
+    Transform[ColorCameraFrame, ColorCameraFrame].of_identity(),
+    Transform[TurretReferencePointFrame, LauncherFrame].of_identity(),
+)
+
+
+@dataclass
+class DummyFrameset(Frameset[ColorCameraFrame, JetsonTimestamp], metaclass=abc.ABCMeta):
+    """Stuff"""
+
+    def position_to_point(self, pos: Position[ColorCameraFrame]) -> Point[float]:
+        """
+        Projects a 3d position to a 2d point.
+        """
+        return Point(0, 0)
+
+    def point_to_position(self, pt: Point[Any], depth: float) -> Position[ColorCameraFrame]:
+        """
+        Deprojects a 2d point with depth to a 3d position.
+        """
+        return Position[ColorCameraFrame](0, 0, 0)
+
+
+class DummyFrameSource(FrameSource[ColorCameraFrame, JetsonTimestamp], metaclass=abc.ABCMeta):
+    def wait_for_frames(self) -> DummyFrameset:
+        """
+        This method will block until a frameset is available, returning it.
+        """
+        return DummyFrameset(np.ndarray((0, 0)), np.ndarray((0, 0)), JetsonTimestamp(0), None)
+
+
+class DummyTrackedTarget(TrackedTarget):
+    """Dummy tracked target which simply accepts a new position and stores its age."""
+
+    def __init__(
+        self,
+        config: TargetConfiguration,
+        initial_measurement: MeasuredPosition[WorldFrame],
+        initial_timestamp: JetsonTimestamp,
+        instance_id: int,
+    ):
+        super().__init__(initial_timestamp, instance_id)
+        self.position_history = [initial_measurement.position]
+        self.time = initial_timestamp
+
+    @property
+    def latest_estimated_position(self) -> Position[WorldFrame]:
+        return self.position_history[-1]
+
+    def extrapolate_position(self, timestamp: JetsonTimestamp) -> Position[WorldFrame]:
+        return self.position_history[-1]
+
+    def update_from_new_position_measurement(
+        self, measurement: MeasuredPosition[WorldFrame], timestamp: JetsonTimestamp
+    ):
+        self.position_history.append(measurement.position)
+        self.time = timestamp
+
+    def update_from_extrapolation(self, timestamp: JetsonTimestamp):
+        self.time = timestamp
+
+    def __eq__(self, other: Any):
+        if self.position_history == other.position_history and self.time == other.time:
+            return True
+        return False
+
+
+test_tracker_config = TrackerConfiguration(max_distance=8.0, max_staleness=Duration(32))
+test_target_config = TargetConfiguration(
+    num_independent_vars=3,
+    num_derivatives=2,
+    num_measured_vars=3,
+    initial_derivative_variance=[1e13] * 6,
+    ode_coefficients=np.array(
+        [[[0, 0, 0], [0, 0, 0]], [[0, 0, 0], [0, 0, 0]], [[0, 0, 0], [0, 0, 0]]]
+    ),
+    intrinsic_noise=np.array([[0, 0, 0], [0, 0, 0], [1, 1, 1]]),
+    measurement_map=np.array(
+        [
+            [[1, 0, 0], [0, 0, 0], [0, 0, 0]],
+            [[0, 1, 0], [0, 0, 0], [0, 0, 0]],
+            [[0, 0, 1], [0, 0, 0], [0, 0, 0]],
+        ]
+    ),
+)
+
 
 def test__create_state_and_load_into_buffer():
     # Given
     t1_time: int = 67345
-    t1_pitch: float = 90  # t1 pitch and yaw are important for the expected orientation assertion
-    t1_yaw: float = 90
+    t1_pitch: float = 123.6
+    t1_yaw: float = 297.1
     t2_time: int = 67344
     t2_pitch: float = 987.6
     t2_yaw: float = 543.2
@@ -37,6 +145,7 @@ def test__create_state_and_load_into_buffer():
     pitch: float = 69.42
     yaw: float = 69.42
     roll: float = 69.42
+
     turrets_list: List[Tuple[int, float, float]] = [
         (t1_time, t1_pitch, t1_yaw),
         (t2_time, t2_pitch, t2_yaw),
@@ -49,56 +158,135 @@ def test__create_state_and_load_into_buffer():
     timestamp_value: int = 99999
     timestamp: JetsonTimestamp = JetsonTimestamp(timestamp_value)
 
-    odometry_buffer: TimestampedHistoryBuffer[
-        JetsonTimestamp, OdometryState
-    ] = TimestampedHistoryBuffer(1, Duration.from_microseconds(100000))
+    chassis_buffer = TimestampedHistoryBuffer[JetsonTimestamp, ChassisOdometryState](
+        1, Duration.from_microseconds(100000)
+    )
 
-    handler: OdometryMessageHandler = OdometryMessageHandler(odometry_buffer)
+    # Create a config, video dumper, and tracker
+    base_config_path = os.path.join(os.path.dirname(__file__), "../../base_config.yaml")
+    local_config_path = os.path.join(os.path.dirname(__file__), "../test_local_config.yaml")
+    config = load_merged_yaml_from_files(
+        [local_config_path, base_config_path], ApplicationConfiguration
+    )
+    tracker = TargetTracker(test_tracker_config, test_target_config, OpenCVKalmanTrackedTarget)
+
+    turret_dataclass_list: Dict[TurretId, Turret] = {
+        TurretId(0): Turret(
+            config,
+            TurretId(0),
+            DummyFrameSource(),
+            TimestampedHistoryBuffer(1, Duration(100000)),
+            IDENTITY_CONFIG,
+            None,
+            tracker,
+        ),
+        TurretId(1): Turret(
+            config,
+            TurretId(1),
+            DummyFrameSource(),
+            TimestampedHistoryBuffer(1, Duration(100000)),
+            IDENTITY_CONFIG,
+            None,
+            tracker,
+        ),
+    }
+    handler: OdometryMessageHandler = OdometryMessageHandler(chassis_buffer, turret_dataclass_list)
+
+    expected_chassis_orientation = (
+        Orientation[WorldFrame]
+        .from_euler_angles(math.radians(roll), math.radians(pitch), math.radians(yaw))
+        .as_tuple()
+    )
+    expected_turret_1_pitch = (
+        Orientation[WorldFrame].from_euler_angles(0, math.radians(t1_pitch), 0).as_tuple()
+    )
+    expected_turret_1_yaw = (
+        Orientation[WorldFrame].from_euler_angles(0, 0, math.radians(t1_yaw)).as_tuple()
+    )
+    expected_turret_2_pitch = (
+        Orientation[WorldFrame].from_euler_angles(0, math.radians(t2_pitch), 0).as_tuple()
+    )
+    expected_turret_2_yaw = (
+        Orientation[WorldFrame].from_euler_angles(0, 0, math.radians(t2_yaw)).as_tuple()
+    )
 
     # When
     handler.handle(odometry_message, timestamp + Duration(ODOMETRY_MANUAL_TIME_OFFSET_USECS))
-    result: Optional[OdometryState] = odometry_buffer.search(timestamp)
+    chassis_result: Optional[ChassisOdometryState] = chassis_buffer.search(timestamp)
+    turret_1_result: Optional[TurretOdometryState] = turret_dataclass_list[
+        TurretId(0)
+    ].odometry_buffer.search(timestamp)
+    turret_2_result: Optional[TurretOdometryState] = turret_dataclass_list[
+        TurretId(1)
+    ].odometry_buffer.search(timestamp)
 
     # Then
-    assert result is not None
-    assert isinstance(result, OdometryState)
+    assert chassis_result is not None
+    assert turret_1_result is not None
+    assert turret_2_result is not None
+    assert isinstance(chassis_result, ChassisOdometryState)
+    assert isinstance(turret_1_result, TurretOdometryState)
+    assert isinstance(turret_2_result, TurretOdometryState)
 
-    assert result.pitch.as_tuple() == approx(
-        Orientation.from_euler_angles(0, math.pi / 2, 0).as_tuple()
-    )
+    assert chassis_result.orientation.as_tuple() == approx(expected_chassis_orientation)
+    assert turret_1_result.pitch.as_tuple() == approx(expected_turret_1_pitch)
+    assert turret_2_result.pitch.as_tuple() == approx(expected_turret_2_pitch)
 
-    assert result.yaw.as_tuple() == approx(
-        Orientation.from_euler_angles(0, 0, math.pi / 2).as_tuple()
-    )
+    assert turret_1_result.yaw.as_tuple() == approx(expected_turret_1_yaw)
+    assert turret_2_result.yaw.as_tuple() == approx(expected_turret_2_yaw)
 
-    assert result.position == Position[WorldFrame](pos_x, pos_y, pos_z)
-    assert result.timestamp == OdometryTimestamp(t1_time)
+    assert chassis_result.position == Position[WorldFrame](pos_x, pos_y, pos_z)
+    assert chassis_result.timestamp == OdometryTimestamp(time)
+    assert turret_1_result.timestamp == OdometryTimestamp(t1_time)
+    assert turret_2_result.timestamp == OdometryTimestamp(t2_time)
 
-    assert odometry_buffer.num_entries == 1
 
-
-def test__buffer_entry_to_old(caplog: LogCaptureFixture):
+def test__buffer_entry_too_old(caplog: LogCaptureFixture):
     # Given
     turrets_state: List[Tuple[int, float, float]] = [(0, 0, 0)]
     odometry_message = OdometryMessage(0, 0, 0, 0, 0, 0, 0, turrets_state)
+
     odometry_buffer: TimestampedHistoryBuffer[
-        JetsonTimestamp, OdometryState
-    ] = TimestampedHistoryBuffer(100, Duration.from_microseconds(100000))
+        JetsonTimestamp, TurretOdometryState
+    ] = TimestampedHistoryBuffer(100, Duration.from_microseconds(1000))
+
+    chassis_buffer: TimestampedHistoryBuffer[
+        JetsonTimestamp, ChassisOdometryState
+    ] = TimestampedHistoryBuffer(100, Duration.from_microseconds(1000))
 
     existing_timestamp = JetsonTimestamp(1000)
     odometry_buffer.add(
         existing_timestamp,
-        OdometryState(
-            Position[WorldFrame].of_origin(),
+        TurretOdometryState(
             Orientation[TurretYawReferencePointFrame].of_identity(),
             Orientation[TurretBaseReferencePointFrame].of_identity(),
             OdometryTimestamp(0),
         ),
     )
 
+    # Create a config, video dumper, and tracker
+    base_config_path = os.path.join(os.path.dirname(__file__), "../../base_config.yaml")
+    local_config_path = os.path.join(os.path.dirname(__file__), "../test_local_config.yaml")
+    config = load_merged_yaml_from_files(
+        [local_config_path, base_config_path], ApplicationConfiguration
+    )
+    tracker = TargetTracker(test_tracker_config, test_target_config, OpenCVKalmanTrackedTarget)
+
+    turret_dataclass_list: Dict[TurretId, Turret] = {
+        TurretId(0): Turret(
+            config,
+            TurretId(0),
+            DummyFrameSource(),
+            odometry_buffer,
+            IDENTITY_CONFIG,
+            None,
+            tracker,
+        ),
+    }
+
     new_timestamp_older_than_existing = JetsonTimestamp(998)
 
-    handler = OdometryMessageHandler(odometry_buffer)
+    handler = OdometryMessageHandler(chassis_buffer, turret_dataclass_list)
 
     # When
     handler.handle(
@@ -111,8 +299,8 @@ def test__buffer_entry_to_old(caplog: LogCaptureFixture):
         (
             "root",
             logging.WARNING,
-            "Failed to register new odometry data: Provided entry with timestamp 998 us is not"
-            + " newer than existing latest timestamp 1000 us",
+            "Failed to register new turret 0 odometry data: Provided entry with timestamp 998 us "
+            + "is not newer than existing latest timestamp 1000 us",
         )
     ]
     assert odometry_buffer.num_entries == 1

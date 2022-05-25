@@ -32,10 +32,7 @@ class LogDirectorySelector:
         """
         Creates and returns path to the new subdirectory for this session's log data.
 
-        The new subdirectory is created within the provided root directory.
-        Names subdirectories by timestamp ie. 2021-11-18_16:39:00
-        If a subdirectory of the same name exists, increment an index to it ie.
-        2021-11-18_16:39:00_1
+        See get_save_dir_path for the path creation behavior.
 
         Returns:
             Path to log directory
@@ -61,9 +58,33 @@ class LogDirectorySelector:
 
         return save_path
 
+    def create_camera_dir(self, current_session_path: str, camera_id: int) -> Optional[str]:
+        """
+        Creates and returns path to the new subdirectory for video recordings for the camera_id.
+
+        Creates a new subdirectory named `camera_{camera_id}`,
+        where {camera_id} is the given camera id.
+
+        Returns:
+            Path to camera video directory
+        """
+        save_path = os.path.join(current_session_path, f"camera_{camera_id}")
+        try:
+            os.makedirs(save_path)
+            logging.info(f'New camera video directory "{save_path}" created')
+        except OSError as e:
+            logging.error("Failed to create camera video directory", exc_info=e)
+            return None
+        return save_path
+
     def get_save_dir_path(self) -> str:
         """
         Returns the path for the new subdirectory for this session's log data.
+
+        Every time this function is called, it returns the path to
+        `{root_dir}/{prefix}_{index}`,
+        where {root_dir} and {prefix} are specified in the log directory configuration object.
+        {index} is always one higher than the highest existing index found in the root_dir.
 
         Returns:
             the full path for the new subdirectory using the given root

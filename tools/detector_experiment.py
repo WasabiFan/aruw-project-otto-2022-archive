@@ -21,7 +21,7 @@ def main():
     rs_conf = RealsenseConfig()
     app_conf = load_yaml_from_file("example_config.yaml", ApplicationConfiguration)
 
-    source = RealsenseFramesetSource(rs_conf)
+    source = RealsenseFramesetSource(None, rs_conf)
     detector = LightningTargetDetector.from_weights_checkpoint(app_conf.detector)
 
     fourcc = cv2.VideoWriter_fourcc(*"XVID")  # type: ignore

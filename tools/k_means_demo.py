@@ -12,7 +12,7 @@ from project_otto.beyblade_identification import BeybladeIdentifier, BeybladeIde
 from project_otto.config_deserialization import load_yaml_from_file
 from project_otto.frames import WorldFrame
 from project_otto.framesets import RealsenseFrameset
-from project_otto.framesources import RealsenseConfig, RealsenseFramesetSource
+from project_otto.framesources import RealsenseFramesetSource
 from project_otto.robomaster import TeamColor
 from project_otto.robot_clustering import ObserverState, RobotClusterer, RobotClustererConfiguration
 from project_otto.spatial import LinearUncertainty, MeasuredPosition, Position
@@ -35,7 +35,7 @@ def main():
 
     config = load_yaml_from_file("example_config.yaml", ApplicationConfiguration)
     detector = LightningTargetDetector.from_weights_checkpoint(config.detector)
-    rfs = RealsenseFramesetSource(RealsenseConfig())
+    rfs = RealsenseFramesetSource(None)
 
     clustering = RobotClusterer[OpenCVKalmanTrackedTarget].from_config(
         RobotClustererConfiguration(
@@ -114,8 +114,6 @@ def main():
         robot_tracker.update(
             WorldDetectedTargetSet(set(robot_positions), target_set.timestamp, OdometryTimestamp(0))
         )
-
-        print(clustering.centers)
 
         identifier.update(robot_tracker.all_tracked_targets, plate_tracker.all_tracked_targets)
 

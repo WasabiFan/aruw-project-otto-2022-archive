@@ -6,12 +6,13 @@ import argparse
 import http.server
 import logging
 import os
-import time
 from threading import Thread
 from time import perf_counter
 from types import TracebackType
-from typing import Any, Callable, List, Optional, Sequence, Set, Type
+from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Type
 
+import numpy as np
+import numpy.typing as npt
 import torch
 
 from project_otto.application_config import ApplicationConfiguration
@@ -22,12 +23,7 @@ from project_otto.data_logging import (
     LogDirectorySelector,
     configure_global_logger,
 )
-from project_otto.frames import (
-    TurretBaseReferencePointFrame,
-    TurretPitchReferencePointFrame,
-    TurretYawReferencePointFrame,
-    WorldFrame,
-)
+from project_otto.frames import ColorCameraFrame, WorldFrame
 from project_otto.framesources import (
     RealsenseConfig,
     RealsenseFramesetSource,
@@ -43,24 +39,16 @@ from project_otto.handlers import (
     ShutdownMessageHandler,
 )
 from project_otto.host_communications import RobotIdentityManager, SelectNewTargetRequestManager
-from project_otto.messages import AutoAimTargetUpdateMessage
-from project_otto.odometry import OdometryState
+from project_otto.image import Frameset
+from project_otto.messages import AutoAimTargetUpdateMessage, TargetUpdateTurretState
+from project_otto.odometry import ChassisOdometryState
 from project_otto.robomaster import TeamColor
 from project_otto.robot_clustering import ObserverState, RobotClusterer
-from project_otto.spatial import (
-    LinearUncertainty,
-    MeasuredPosition,
-    Orientation,
-    Position,
-    Transform,
-    Vector,
-)
+from project_otto.spatial import LinearUncertainty, MeasuredPosition, Position, Vector
 from project_otto.target_detector import (
-    CameraRelativeDetectedTargetSet,
     DetectedTargetPosition,
     LightningTargetDetector,
     WorldDetectedTargetSet,
-    prune_invalid_targets,
 )
 from project_otto.target_selection import (
     IdentityRule,
@@ -73,7 +61,8 @@ from project_otto.target_selection import (
 from project_otto.target_tracker import OpenCVKalmanTrackedTarget, TargetTracker
 from project_otto.time import TimestampedHistoryBuffer
 from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
-from project_otto.transform_providers import ApplicationTransformProvider
+from project_otto.transform_providers import TurretTransformProvider
+from project_otto.turret import Turret, TurretId, TurretUpdateResult, init_cameras, init_turrets
 from project_otto.uart import CppSerialSerial, PerseveringReceiver, RxHandler, Transceiver
 from project_otto.update_rate_monitor import UpdateRateMonitor
 from project_otto.webserver import StreamingHandler
@@ -113,6 +102,11 @@ class MainApplication:
 
     def __init__(self, config: ApplicationConfiguration, cli_config: CommandlineOptions):
         self._config = config
+
+        self._chassis_buffer: TimestampedHistoryBuffer[
+            JetsonTimestamp, ChassisOdometryState
+        ] = TimestampedHistoryBuffer.from_config(self._config.odometry_buffer)
+        self._turrets: Dict[TurretId, Turret] = {}
         self._cli_config = cli_config
         # TODO: add to config file once defaults are supported
         # https://gitlab.com/aruw/vision/project-otto/-/issues/162
@@ -170,24 +164,22 @@ class MainApplication:
 
         _ = torch.set_grad_enabled(False)
 
-        self._odom_buffer = TimestampedHistoryBuffer[JetsonTimestamp, OdometryState].from_config(
-            self._config.odometry_buffer
-        )
-
-        if self._log_dir:
-            self._video_dumper = HWAccelVideoDumper(self._log_dir, self._config.video_dumper)
-        else:
-            logging.error("Failed to create logging dir, video dumper will not be enabled")
-            self._video_dumper = None
-
-        logging.info("Initializing RealSense...")
         if self._config.realsense_reset.reset_usb:
             reset_usb_connection(
                 self._config.realsense_reset.vendor_id, self._config.realsense_reset.product_id
             )
+        import time
+
+        time.sleep(1)
         if self._config.realsense_reset.reset_hardware:
             hardware_reset()
-        self._frameset_source = RealsenseFramesetSource(self._realsense_config)
+        time.sleep(8)
+        logging.info("Initializing RealSense...")
+        RealsenseFramesetSource.log_camera_info()
+        self._cameras = init_cameras(self._config, RealsenseFramesetSource.__call__)
+        self._turrets = init_turrets(
+            self._config, self._cameras, self._log_dir, log_selector, HWAccelVideoDumper.__call__
+        )
 
         logging.info("Opening MCB UART port...")
         self._mcb_comms_serial = CppSerialSerial.from_config(self._config.mcb_comms)
@@ -201,6 +193,10 @@ class MainApplication:
             self._mcb_comms, self._config.persevering_receiver.max_num_parse_errors
         )
 
+        logging.info("Loading detector model...")
+        self._detector = LightningTargetDetector.from_weights_checkpoint(self._config.detector)
+        # self._detector = ArucoDetector(TeamColor.BLUE)
+
         logging.info("Starting comms thread...")
         self._uart_thread = Thread(
             name="mcb_uart_thread",
@@ -208,9 +204,6 @@ class MainApplication:
             daemon=True,
         )
         self._uart_thread.start()
-
-        logging.info("Loading detector model...")
-        self._detector = LightningTargetDetector.from_weights_checkpoint(self._config.detector)
 
         logging.info(f"Starting webserver on localhost:{self._config.server.port}...")
         self._streaming_handler = StreamingHandler(
@@ -254,8 +247,10 @@ class MainApplication:
         """
         Releases resources that the application is using and prepares for exit.
         """
-        if self._video_dumper is not None:
-            self._video_dumper.stop()
+        for turret_id in self._turrets.keys():
+            video_dumper = self._turrets[turret_id].video_dumper
+            if video_dumper:
+                video_dumper.stop()
         self._mcb_comms_serial.close()
         self._webserver.shutdown()
         self._webserver.server_close()
@@ -281,7 +276,7 @@ class MainApplication:
 
     def _build_message_handlers(self) -> Sequence[RxHandler[Any, JetsonTimestamp]]:
         return [
-            OdometryMessageHandler(self._odom_buffer),
+            OdometryMessageHandler(self._chassis_buffer, self._turrets),
             RebootMessageHandler(),
             ShutdownMessageHandler(),
             SelectNewTargetMessageHandler(self._target_selection_request_manager),
@@ -290,7 +285,7 @@ class MainApplication:
 
     def _build_robot_selector(
         self,
-        transform_provider: ApplicationTransformProvider,
+        transform_provider: TurretTransformProvider,
     ) -> Callable[[Sequence[OpenCVKalmanTrackedTarget]], Optional[OpenCVKalmanTrackedTarget]]:
 
         # TODO: pull rules from config, https://gitlab.com/aruw/vision/project-otto/-/issues/163
@@ -303,55 +298,35 @@ class MainApplication:
 
     def _build_plate_selector(
         self,
-        transform_provider: ApplicationTransformProvider,
+        transform_provider: TurretTransformProvider,
     ) -> Callable[[Sequence[OpenCVKalmanTrackedTarget]], Optional[OpenCVKalmanTrackedTarget]]:
 
         # TODO: pull rules from config, https://gitlab.com/aruw/vision/project-otto/-/issues/163
         rules = [
+            # TODO: different rules for sentry
             (TurretDistanceRule(10, transform_provider), 0.5),
             (IdentityRule(self._target_selector.plate_target), 0.25),
         ]
 
         return lambda targets: select_target(self._config.target_selector, rules, targets)
 
-    def _build_transform_provider(self, odometry: OdometryState) -> ApplicationTransformProvider:
-        turret_to_launcher_transform = self._config.identity.turret_reference_to_launcher_transform
-        turret_to_camera_transform = self._config.identity.turret_reference_to_camera_transform
+    def _send_auto_aim_update_to_host(self):
+        odometry_timestamp = self._plate_tracker.world_state_odometry_timestamp
+        assert odometry_timestamp is not None
 
-        world_to_turret_base_transform = Transform[WorldFrame, TurretBaseReferencePointFrame](
-            odometry.position, Orientation[WorldFrame].of_identity()
-        )
+        def _compute_target(turret: Turret) -> TargetUpdateTurretState:
+            if self._target_selector.target is None:
+                return TargetUpdateTurretState.without_target(odometry_timestamp)
+            else:
+                return TargetUpdateTurretState.with_target(
+                    self._target_selector.target.latest_estimated_position,
+                    self._target_selector.target.latest_estimated_velocity,
+                    Vector[WorldFrame](0, 0, 0),
+                    odometry_timestamp,
+                )
 
-        turret_base_to_yaw_transform = Transform[
-            TurretBaseReferencePointFrame, TurretYawReferencePointFrame
-        ](Position[TurretBaseReferencePointFrame].of_origin(), odometry.yaw)
-
-        yaw_to_pitch_transform = Transform[
-            TurretYawReferencePointFrame, TurretPitchReferencePointFrame
-        ](
-            self._config.identity.yaw_reference_to_pitch_reference_transform,
-            odometry.pitch,
-        )
-
-        return ApplicationTransformProvider(
-            turret_reference_point_frame_to_launcher_frame_transform=turret_to_launcher_transform,
-            turret_reference_point_frame_to_color_camera_frame_transform=turret_to_camera_transform,
-            world_frame_to_turret_base_frame_transform=world_to_turret_base_transform,
-            turret_base_frame_to_yaw_reference_point_frame_transform=turret_base_to_yaw_transform,
-            yaw_reference_frame_to_pitch_reference_frame_transform=yaw_to_pitch_transform,
-        )
-
-    def _send_auto_aim_update_to_host(self, mcb_timestamp: OdometryTimestamp):
-        if self._target_selector.target is None:
-            self._mcb_comms.send(AutoAimTargetUpdateMessage.without_target(mcb_timestamp))
-        else:
-            aim_message = AutoAimTargetUpdateMessage.with_target(
-                self._target_selector.target.latest_estimated_position,
-                self._target_selector.target.latest_estimated_velocity,
-                Vector[WorldFrame](0, 0, 0),
-                mcb_timestamp,
-            )
-            self._mcb_comms.send(aim_message)
+        turret_states = list(map(_compute_target, self._turrets.values()))
+        self._mcb_comms.send(AutoAimTargetUpdateMessage(turret_states))
 
     def _update_fps_logging(self):
         time_since_fps_log = self._update_rate_monitor.duration_since_reset
@@ -384,62 +359,63 @@ class MainApplication:
                 logging.critical("UART Thread died, terminating...")
                 break
 
-            # Receive frames
-            frameset = self._frameset_source.wait_for_frames()
-
-            # Save new frame to recording
-            if self._video_dumper:
-                self._video_dumper.add_frame(frameset)
-                self._video_dumper.check_for_messages()
-                self._video_dumper.stop_if_out_of_disk_space()
-
-            # Detect plates
-            (detected_plates,) = self._detector.detect_targets([frameset])
-
-            identity = self._robot_identity_manager.identity
-            if identity is None:
+            robot_identity = self._robot_identity_manager.identity
+            if robot_identity is None:
                 logging.warn("No known robot ID, skipping frame processing")
                 continue
 
-            # Remove plates which are too small or wrong color
-            filtered_plates = prune_invalid_targets(
-                identity.color, detected_plates, self._config.plate_filtering
+            did_find_odometry = True
+            turretid_to_frameset: Dict[TurretId, Frameset[ColorCameraFrame, JetsonTimestamp]] = {}
+
+            # Receive frames for each turret
+            for turret_id, turret in self._turrets.items():
+                # Receive frames
+                frameset = turret.frameset_source.wait_for_frames()
+                turretid_to_frameset[turret_id] = frameset
+                # Save new frame to recording
+                if turret.video_dumper:
+                    turret.video_dumper.add_frame(frameset)
+                    turret.video_dumper.check_for_messages()
+                    turret.video_dumper.stop_if_out_of_disk_space()
+
+            # Detect plates for all turrets together
+            turret_ids = list(turretid_to_frameset.keys())
+            turret_ids.sort(key=lambda id: id.id)
+            detected_plates = self._detector.detect_targets(
+                [turretid_to_frameset[id] for id in turret_ids]
             )
 
-            # Get corresponding odometry
-            odometry = self._odom_buffer.search(frameset.time)
-            if odometry is None:
-                oldest_in_buffer = self._odom_buffer.oldest_timestamp
-                latest_in_buffer = self._odom_buffer.latest_timestamp
-                logging.warning(
-                    f"Frame timestamped at time {frameset.time} not within odometry buffer range."
-                    + f" Buffer range is currently: [{oldest_in_buffer}, {latest_in_buffer}]"
+            # Update each turret's state
+            turretid_to_turret_update_result: Dict[TurretId, TurretUpdateResult] = {}
+            for turret_id in turret_ids:
+                frameset = turretid_to_frameset[turret_id]
+                detections = detected_plates[turret_id.id]
+                state = self._turrets[turret_id].update(
+                    robot_identity,
+                    frameset,
+                    detections,
+                    self._chassis_buffer,
                 )
+                if not state:
+                    did_find_odometry = False
+                    break
+                turretid_to_turret_update_result[turret_id] = state
+
+            if not did_find_odometry:
                 continue
 
-            # Build transforms for current sensor data
-            transform_provider = self._build_transform_provider(odometry)
+            # TODO: Placeholder plate tracker rn, must fix before merge
+            self._plate_tracker = self._turrets[TurretId(0)].target_tracker
 
-            # Transform detections into 3D world-relative points
-            camera_relative_detected_targets = (
-                CameraRelativeDetectedTargetSet.from_detected_rectangles(
-                    frameset, filtered_plates, self._config.plate_projection_uncertainty
-                )
+            # Define the timestamp we're going to use to update the shared clusterers
+            current_frameset_time: JetsonTimestamp = turretid_to_frameset[TurretId(0)].time
+            observer_state = ObserverState(
+                turretid_to_turret_update_result[TurretId(0)].chassis_odometry.position
             )
-            world_relative_detected_targets = WorldDetectedTargetSet.from_camera_relative(
-                camera_relative_detected_targets,
-                transform_provider,
-                odometry.timestamp,
-            )
-
-            # Correlate and update trackers
-            self._plate_tracker.update(world_relative_detected_targets)
-
-            observer_state = ObserverState(odometry.position)
             self._robot_clusterer.update(
                 observer_state=observer_state,
                 targets=self._plate_tracker.all_tracked_targets,
-                current_time=camera_relative_detected_targets.timestamp,
+                current_time=current_frameset_time,
             )
 
             # Robots don't have confidence or color, but we need a WorldDetectedTargetSet.
@@ -456,16 +432,21 @@ class MainApplication:
             self._robot_tracker.update(
                 WorldDetectedTargetSet(
                     positions=clustered_detected_target_positions,
-                    jetson_timestamp=camera_relative_detected_targets.timestamp,
-                    odometry_timestamp=odometry.timestamp,
+                    jetson_timestamp=current_frameset_time,
+                    # TODO: odometry timestamp is unused
+                    odometry_timestamp=OdometryTimestamp(0),
                 )
             )
 
             # Update selected target
             self._target_selector.update(
                 TargetSelectorUpdateState(
-                    robot_selector=self._build_robot_selector(transform_provider),
-                    plate_selector=self._build_plate_selector(transform_provider),
+                    robot_selector=self._build_robot_selector(
+                        turretid_to_turret_update_result[TurretId(0)].transform_provider
+                    ),
+                    plate_selector=self._build_plate_selector(
+                        turretid_to_turret_update_result[TurretId(0)].transform_provider
+                    ),
                     robots=self._robot_tracker.all_tracked_targets,
                     plates=self._plate_tracker.all_tracked_targets,
                 )
@@ -487,74 +468,72 @@ class MainApplication:
                 logging.info(f"Performed target reselection: {original_id} -> {new_id}")
 
             if self._streaming_handler.has_client:
-                graphics = DebugRenderer(
-                    self._config.debug_frame,
-                    frameset,
-                    transform_provider.camera_frame_to_world_frame_transform.get_inverse(),
-                    odometry.position,
-                )
+                frame_list: List[npt.NDArray[np.uint8]] = []
+                for turret_id, frame in turretid_to_frameset.items():
+                    turret = self._turrets[turret_id]
+                    update_result = turretid_to_turret_update_result[turret_id]
+                    transform_provider = update_result.transform_provider
+                    transform = (
+                        transform_provider.camera_frame_to_world_frame_transform.get_inverse()
+                    )
+                    chassis_odometry = update_result.chassis_odometry
+                    rejected_detected_plates = update_result.rejected_detected_plates
+                    filtered_plates = update_result.filtered_plates
 
-                # Plate detections
-                graphics.render_detected_plates(filtered_plates.plates)
-                graphics.render_rejected_detected_plates(
-                    detected_plates.plates.difference(filtered_plates.plates)
-                )
-
-                # Create point representing self on top down debug renderer
-                graphics.render_self_position()
-
-                # Robot tracking
-                graphics.render_estimated_target_positions(
-                    self._robot_tracker.all_tracked_targets, is_robot=True
-                )
-                graphics.render_identities(
-                    self._robot_tracker.all_tracked_targets,
-                    selected_instance_id=(
-                        self._target_selector.robot_target.instance_id
-                        if self._target_selector.robot_target
-                        else None
-                    ),
-                    is_active_aim_target=(
-                        self._target_selector.target is self._target_selector.robot_target
-                    ),
-                    is_robot=True,
-                )
-                graphics.render_robot_to_plate_radius(
-                    self._config.robot_clusterer.max_radius, self._robot_tracker.all_tracked_targets
-                )
-
-                # Plate tracking
-                graphics.render_estimated_target_positions(
-                    self._plate_tracker.all_tracked_targets, is_robot=False
-                )
-                graphics.render_estimated_plate_velocities(self._plate_tracker.all_tracked_targets)
-                graphics.render_estimate_uncertainties(self._plate_tracker.all_tracked_targets)
-                graphics.render_identities(
-                    self._plate_tracker.all_tracked_targets,
-                    selected_instance_id=(
-                        self._target_selector.plate_target.instance_id
-                        if self._target_selector.plate_target
-                        else None
-                    ),
-                    is_active_aim_target=(
-                        self._target_selector.target is self._target_selector.plate_target
-                    ),
-                    is_robot=False,
-                )
-
-                # TODO: graphics.render_plate_selector_scores()
-
-                # draw FPS in corner
-                if self._update_rate_monitor.average_update_period is not None:
-                    graphics.render_fps(
-                        self._update_rate_monitor.average_update_period.frequency_hz
+                    debug = DebugRenderer(
+                        self._config.debug_frame, frame, transform, chassis_odometry.position
                     )
 
-                combo_frame = graphics.combo_frame
-                self._streaming_handler.on_receive_frame(combo_frame)
+                    debug.render_detected_plates(filtered_plates)
+                    debug.render_rejected_detected_plates(
+                        rejected_detected_plates.difference(filtered_plates)
+                    )
+                    debug.render_estimated_target_positions(
+                        turret.target_tracker.all_tracked_targets,
+                        is_robot=False,
+                    )
+                    debug.render_estimated_plate_velocities(
+                        turret.target_tracker.all_tracked_targets
+                    )
+                    debug.render_estimate_uncertainties(turret.target_tracker.all_tracked_targets)
+                    debug.render_estimated_target_positions(
+                        self._robot_tracker.all_tracked_targets,
+                        is_robot=True,
+                    )
+                    debug.render_identities(
+                        self._robot_tracker.all_tracked_targets,
+                        selected_instance_id=(
+                            self._target_selector.robot_target.instance_id
+                            if self._target_selector.robot_target
+                            else None
+                        ),
+                        is_active_aim_target=(
+                            self._target_selector.target is self._target_selector.robot_target
+                        ),
+                        is_robot=True,
+                    )
+                    debug.render_identities(
+                        self._plate_tracker.all_tracked_targets,
+                        selected_instance_id=(
+                            self._target_selector.plate_target.instance_id
+                            if self._target_selector.plate_target
+                            else None
+                        ),
+                        is_active_aim_target=(
+                            self._target_selector.target is self._target_selector.plate_target
+                        ),
+                        is_robot=False,
+                    )
+                    # draw FPS in corner
+                    if self._update_rate_monitor.average_update_period is not None:
+                        debug.render_fps(
+                            self._update_rate_monitor.average_update_period.frequency_hz
+                        )
+                    frame_list.append(debug.combo_frame)
+                self._streaming_handler.on_receive_frame(np.vstack(frame_list))
 
             # Send updated target data to MCB
-            self._send_auto_aim_update_to_host(odometry.timestamp)
+            self._send_auto_aim_update_to_host()
 
             # Update FPS counters and logging
             self._update_rate_monitor.register_update_complete()

@@ -26,6 +26,10 @@ class VideoDumper(Generic[FramesetType], metaclass=abc.ABCMeta):
         config: configuration settings for the video dumper
     """
 
+    # Buffer frames = FPS x video chunk length (seconds)
+    _config: VideoDumperConfiguration
+    _save_dir: str
+
     def __init__(self, save_dir: str, config: VideoDumperConfiguration):
 
         self._config = config
@@ -70,9 +74,27 @@ class VideoDumper(Generic[FramesetType], metaclass=abc.ABCMeta):
         """
         pass
 
+    def check_for_messages(self):
+        """
+        Checks for messages in bus and logs messages accordingly.
+        """
+        pass
+
     def _available_disk_space(self) -> int:
         """
         Return the available disk space in kB.
         """
         os_info = os.statvfs(self._save_dir)  # type: ignore
         return int(os_info.f_bavail * os_info.f_frsize / 1024)
+
+    def stop_if_out_of_disk_space(self):
+        """
+        Checks if available disk space is less than reserved amount and terminates dumping if true.
+        """
+        pass
+
+    def stop(self):
+        """
+        Sends signal to pipeline to stop and waits for acknowledgement.
+        """
+        pass
