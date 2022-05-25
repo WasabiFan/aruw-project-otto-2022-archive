@@ -23,9 +23,10 @@ class DebugRenderer:
     A class to draw debug images on a frame.
 
     Args:
-        frame: the frame that this class draws on
-        world_to_camera_transform: the transformation used to convert from world frame to camera
-        frame for drawing.
+        config: The configuration settings.
+        camera_frame: The frame that this class draws on.
+        world_to_camera_transform: The world to camera relative frame transformation.
+        chassis_position: The current chassis position.
     """
 
     def __init__(
@@ -38,10 +39,11 @@ class DebugRenderer:
         self._config = config
 
         self.camera_frame = camera_frame
-        self.world_to_camera_transform = world_to_camera_transform
         self.perspective_debug_frame = camera_frame.color.copy()
         self.top_down_debug_frame = np.zeros_like(self.perspective_debug_frame)
-        self._chassis_position = chassis_position
+
+        self.world_to_camera_transform = world_to_camera_transform
+        self.chassis_position = chassis_position
 
     @property
     def combo_frame(self) -> npt.NDArray[np.uint8]:
@@ -78,7 +80,9 @@ class DebugRenderer:
             draw_rectangle(self.perspective_debug_frame, target.rectangle, COLORS.BLACK)
 
     def render_estimated_target_positions(
-        self, estimations: List[AnyTrackedTarget], is_robot: bool
+        self,
+        estimations: List[AnyTrackedTarget],
+        is_robot: bool,
     ):
         """
         Renders our estimates of where plates are on the POV and top down frame.
@@ -107,13 +111,22 @@ class DebugRenderer:
             is_robot: True if given targets are robots, False otherwise
         """
         self._pov_render_identities(
-            estimations, selected_instance_id, is_active_aim_target, is_robot
+            estimations,
+            selected_instance_id,
+            is_active_aim_target,
+            is_robot,
         )
         self._top_down_render_identities(
-            estimations, selected_instance_id, is_active_aim_target, is_robot
+            estimations,
+            selected_instance_id,
+            is_active_aim_target,
+            is_robot,
         )
 
-    def render_estimate_uncertainties(self, estimations: List[OpenCVKalmanTrackedTarget]):
+    def render_estimate_uncertainties(
+        self,
+        estimations: List[OpenCVKalmanTrackedTarget],
+    ):
         """
         Renders the variances for each estimated target.
 
@@ -152,7 +165,10 @@ class DebugRenderer:
                 outline_thickness=3,
             )
 
-    def render_estimated_plate_velocities(self, estimations: List[AnyTrackedTarget]):
+    def render_estimated_plate_velocities(
+        self,
+        estimations: List[AnyTrackedTarget],
+    ):
         """
         Renders our estimates of plate velocities on the POV frame and top down frame.
 
@@ -164,7 +180,10 @@ class DebugRenderer:
         self._pov_render_estimated_plate_velocities(estimations)
         self._top_down_render_estimated_plate_velocities(estimations)
 
-    def render_plate_selector_scores(self, scores: List[Tuple[AnyTrackedTarget, Optional[float]]]):
+    def render_plate_selector_scores(
+        self,
+        scores: List[Tuple[AnyTrackedTarget, Optional[float]]],
+    ):
         """
         Renders numerical target selector scores on a debug image.
 
@@ -239,7 +258,9 @@ class DebugRenderer:
                 )
 
     def _pov_render_estimated_target_positions(
-        self, estimations: List[AnyTrackedTarget], is_robot: bool
+        self,
+        estimations: List[AnyTrackedTarget],
+        is_robot: bool,
     ):
         """
         Renders our estimates of where plates are on the POV frame.
@@ -286,7 +307,10 @@ class DebugRenderer:
                 outline_color=COLORS.BLACK,
             )
 
-    def _pov_render_estimated_plate_velocities(self, estimations: List[AnyTrackedTarget]):
+    def _pov_render_estimated_plate_velocities(
+        self,
+        estimations: List[AnyTrackedTarget],
+    ):
         """
         Renders our estimates of plate velocities on the POV frame.
         """
@@ -308,7 +332,8 @@ class DebugRenderer:
             )
 
     def _project_position_to_top_down_image(
-        self, position: Position[WorldFrame]
+        self,
+        position: Position[WorldFrame],
     ) -> Optional[IntPoint]:
         """
         Calculates the x, y coordinates of where a given position is relative to the self position.
@@ -316,7 +341,7 @@ class DebugRenderer:
         """
         self_position_vector = Vector.from_values(
             # Transform our chassis position in world frame to camera frame
-            self.world_to_camera_transform.apply_to_position(self._chassis_position).as_tuple()
+            self.world_to_camera_transform.apply_to_position(self.chassis_position).as_tuple()
         )
 
         # Transform the given target position in world frame to camera frame
@@ -337,7 +362,9 @@ class DebugRenderer:
             return None
 
     def _top_down_render_estimated_target_positions(
-        self, estimations: List[AnyTrackedTarget], is_robot: bool
+        self,
+        estimations: List[AnyTrackedTarget],
+        is_robot: bool,
     ):
         """
         Renders our estimates of where plates are on the top down frame.
@@ -382,7 +409,10 @@ class DebugRenderer:
                     outline_color=COLORS.BLACK,
                 )
 
-    def _top_down_render_estimated_plate_velocities(self, estimations: List[AnyTrackedTarget]):
+    def _top_down_render_estimated_plate_velocities(
+        self,
+        estimations: List[AnyTrackedTarget],
+    ):
         """
         Renders our estimates of plate velocities on the top down frame.
         """

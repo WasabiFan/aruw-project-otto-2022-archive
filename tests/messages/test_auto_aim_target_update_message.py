@@ -1,7 +1,7 @@
 import struct
 
 from project_otto.frames import WorldFrame
-from project_otto.messages import AutoAimTargetUpdateMessage
+from project_otto.messages import AutoAimTargetUpdateMessage, TargetUpdateTurretState
 from project_otto.spatial import Position, Vector
 from project_otto.timestamps import OdometryTimestamp
 
@@ -25,7 +25,7 @@ def test__serialize():
 
     # Create AutoAimTargetUpdateMessage object to test
     request = AutoAimTargetUpdateMessage(
-        position, velocity, acceleration, has_target, mcb_timestamp
+        [TargetUpdateTurretState(position, velocity, acceleration, has_target, mcb_timestamp)]
     )
 
     # When
@@ -62,10 +62,10 @@ def test__without_target__initializes_empty_message_with_no_target():
     timestamp = OdometryTimestamp(5)
 
     # When
-    message = AutoAimTargetUpdateMessage.without_target(timestamp)
+    message = TargetUpdateTurretState.without_target(timestamp)
 
     # Then
-    assert message == AutoAimTargetUpdateMessage(
+    assert message == TargetUpdateTurretState(
         Position[WorldFrame](0, 0, 0),
         Vector[WorldFrame](0, 0, 0),
         Vector[WorldFrame](0, 0, 0),
@@ -82,10 +82,10 @@ def test__with_target__initializes_populated_message_with_given_data():
     acceleration = Vector[WorldFrame](7, 8, 9)
 
     # When
-    message = AutoAimTargetUpdateMessage.with_target(position, velocity, acceleration, timestamp)
+    message = TargetUpdateTurretState.with_target(position, velocity, acceleration, timestamp)
 
     # Then
-    assert message == AutoAimTargetUpdateMessage(
+    assert message == TargetUpdateTurretState(
         position,
         velocity,
         acceleration,

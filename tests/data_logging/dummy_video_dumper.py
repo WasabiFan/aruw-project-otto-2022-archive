@@ -52,7 +52,7 @@ class DummyFrameset(Frameset[DummyFrame, DummyTimestamp], metaclass=abc.ABCMeta)
         return Position[DummyFrame](0, 0, 0)
 
 
-class DummyVideoDumper(VideoDumper[DummyFrameset]):
+class DummyVideoDumper(VideoDumper[Frameset[DummyFrame, DummyTimestamp]]):
     """
     Dummy video dumper is a placeholder for Video Dumper for unit testing.
 

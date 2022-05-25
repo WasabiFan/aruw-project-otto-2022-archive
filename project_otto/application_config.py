@@ -2,18 +2,13 @@
 Configurations used in Project Otto.
 """
 from dataclasses import dataclass
+from typing import Dict, Optional
 
+from project_otto._camera_config import RealsenseConfig
 from project_otto.beyblade_identification import BeybladeIdentifierConfiguration
 from project_otto.data_logging import LogDirectorySelectorConfig, VideoDumperConfiguration
-from project_otto.frames import (
-    ColorCameraFrame,
-    LauncherFrame,
-    TurretReferencePointFrame,
-    TurretYawReferencePointFrame,
-)
 from project_otto.graphics import DebugRendererConfiguration
 from project_otto.robot_clustering import RobotClustererConfiguration
-from project_otto.spatial import Position, Transform
 from project_otto.target_detector import (
     DetectorConfiguration,
     TargetProjectionUncertaintyConfig,
@@ -28,6 +23,17 @@ from project_otto.uart import (
     TransceiverConfiguration,
 )
 from project_otto.webserver import ServerConfiguration
+
+from ._camera_config import CameraConfiguration, TurretGeometryConfiguration
+
+
+@dataclass
+class MultiCameraConfiguration:
+    """
+    Options specifying some constants used in multi-camera support.
+    """
+
+    maximum_camera_time_difference: Duration
 
 
 @dataclass
@@ -61,17 +67,6 @@ class McbCommsConfiguration(TransceiverConfiguration, BufferedSerialConfiguratio
     """
 
     pass
-
-
-@dataclass
-class RobotIdentityConfiguration:
-    """
-    Options specifying which robot we are and how it is mechanically structured.
-    """
-
-    turret_reference_to_camera_transform: Transform[TurretReferencePointFrame, ColorCameraFrame]
-    turret_reference_to_launcher_transform: Transform[TurretReferencePointFrame, LauncherFrame]
-    yaw_reference_to_pitch_reference_transform: Position[TurretYawReferencePointFrame]
 
 
 @dataclass
@@ -111,10 +106,13 @@ class ApplicationConfiguration:
     logging: LogDirectorySelectorConfig
     video_dumper: VideoDumperConfiguration
     mcb_comms: McbCommsConfiguration
-    identity: RobotIdentityConfiguration
+    turret_info: Dict[int, TurretGeometryConfiguration]
     persevering_receiver: PerseveringReceiverConfiguration
     core: CoreConfiguration
     server: ServerConfiguration
+    cameras: Optional[Dict[int, CameraConfiguration]]
+    multi_camera: MultiCameraConfiguration
+    camera_intrinsics_config: RealsenseConfig
     debug_frame: DebugRendererConfiguration
 
     # "frontend"

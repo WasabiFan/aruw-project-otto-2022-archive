@@ -115,9 +115,9 @@ target_estimation:
 
   # Differential equation coefficients
   ode_coefficients: !array
-    - [ [ 0, 0, 0 ], [ 0, 0, 0 ] ]
-    - [ [ 0, 0, 0 ], [ 0, 0, 0 ] ]
-    - [ [ 0, 0, 0 ], [ 0, 0, 0 ] ]
+    - [[0, 0, 0], [0, 0, 0]]
+    - [[0, 0, 0], [0, 0, 0]]
+    - [[0, 0, 0], [0, 0, 0]]
 
   # Variance of variables and their derivatives
   intrinsic_noise: !array
@@ -127,9 +127,13 @@ target_estimation:
 
   # Linear map from independent variables to measured variables
   measurement_map: !array
-    - [ [ 1, 0, 0 ], [ 0, 0, 0 ], [ 0, 0, 0 ] ]
-    - [ [ 0, 1, 0 ], [ 0, 0, 0 ], [ 0, 0, 0 ] ]
-    - [ [ 0, 0, 1 ], [ 0, 0, 0 ], [ 0, 0, 0 ] ]
+    - [[1, 0, 0], [0, 0, 0], [0, 0, 0]]
+    - [[0, 1, 0], [0, 0, 0], [0, 0, 0]]
+    - [[0, 0, 1], [0, 0, 0], [0, 0, 0]]
+
+multi_camera:
+  # Maximum time allowed between different camera frames before a warning is logged
+  maximum_camera_time_difference: 10ms
 
 # Webserver
 server:

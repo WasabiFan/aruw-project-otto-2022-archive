@@ -1,5 +1,6 @@
 import struct
 from dataclasses import dataclass
+from typing import List
 
 from project_otto.frames import WorldFrame
 from project_otto.spatial import Position, Vector
@@ -8,7 +9,7 @@ from project_otto.uart import SerializableMessage
 
 
 @dataclass
-class AutoAimTargetUpdateMessage(SerializableMessage):
+class TargetUpdateTurretState:
     """
     Class for sending auto aim target updates to MCB.
 
@@ -17,8 +18,9 @@ class AutoAimTargetUpdateMessage(SerializableMessage):
         velocity: Vector object describing the current velocity of the auto aim target
         acceleration: Vector object describing the current acceleration of the auto aim target
         has_target: bool that is True if there is a valid target to aim at, False otherwise
-        mcb_timestamp: OdometryTimestamp object describing the MCB timestamp at which this
-        target data was calculated.
+        mcb_timestamp:
+            OdometryTimestamp object describing the MCB timestamp at which this target data was
+            calculated.
     """
 
     position: Position[WorldFrame]
@@ -28,7 +30,7 @@ class AutoAimTargetUpdateMessage(SerializableMessage):
     mcb_timestamp: OdometryTimestamp
 
     @classmethod
-    def without_target(cls, mcb_timestamp: OdometryTimestamp) -> "AutoAimTargetUpdateMessage":
+    def without_target(cls, mcb_timestamp: OdometryTimestamp) -> "TargetUpdateTurretState":
         """
         Creates a new AutoAimTargetUpdateMessage with no target present.
 
@@ -50,7 +52,7 @@ class AutoAimTargetUpdateMessage(SerializableMessage):
         velocity: Vector[WorldFrame],
         acceleration: Vector[WorldFrame],
         mcb_timestamp: OdometryTimestamp,
-    ) -> "AutoAimTargetUpdateMessage":
+    ) -> "TargetUpdateTurretState":
         """
         Creates a new AutoAimTargetUpdateMessage communicating a selected target's estmated state.
 
@@ -68,6 +70,31 @@ class AutoAimTargetUpdateMessage(SerializableMessage):
             mcb_timestamp,
         )
 
+    def serialize(self) -> bytes:
+        """
+        Encodes auto aim target update data into a byte string.
+        """
+        return struct.pack(
+            "<9f?I",
+            *self.position.as_tuple(),
+            *self.velocity.as_tuple(),
+            *self.acceleration.as_tuple(),
+            self.has_target,
+            self.mcb_timestamp.time_microsecs
+        )
+
+
+@dataclass
+class AutoAimTargetUpdateMessage(SerializableMessage):
+    """
+    Class for sending auto aim target updates to MCB.
+
+    Args:
+        turret_targets: the list of targets, with indices corresponding to turret IDs
+    """
+
+    turret_targets: List[TargetUpdateTurretState]
+
     @staticmethod
     def get_type_id():
         """
@@ -78,22 +105,5 @@ class AutoAimTargetUpdateMessage(SerializableMessage):
     def serialize(self) -> bytes:
         """
         Encodes auto aim target update data into a byte string.
-
-        Returns:
-            bytes: (positionX, positionY, positionZ,
-            velocityX, velocityY, velocityZ,
-            accelerationX, accelerationY, accelerationZ,
-            has_target,
-            mcb_timestamp)
-
-            The data format is:
-            (9x float (4 bytes each), boolean (1 byte), unsigned int (4 bytes))
         """
-        return struct.pack(
-            "<9f?I",
-            *self.position.as_tuple(),
-            *self.velocity.as_tuple(),
-            *self.acceleration.as_tuple(),
-            self.has_target,
-            self.mcb_timestamp.time_microsecs
-        )
+        return b"".join((target.serialize() for target in self.turret_targets))

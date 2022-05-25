@@ -30,6 +30,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from project_otto.frames import (
+    ChassisOdometryReferencePointFrame,
     ColorCameraFrame,
     LauncherFrame,
     TurretBaseReferencePointFrame,
@@ -38,11 +39,11 @@ from project_otto.frames import (
     TurretYawReferencePointFrame,
     WorldFrame,
 )
-from project_otto.spatial import Transform
+from project_otto.spatial import Orientation, Transform
 
 
 @dataclass
-class ApplicationTransformProvider:
+class TurretTransformProvider:
     """
     The main transform provider for the application.
 
@@ -51,14 +52,11 @@ class ApplicationTransformProvider:
 
     def __init__(
         self,
-        turret_reference_point_frame_to_launcher_frame_transform: Transform[
-            TurretReferencePointFrame, LauncherFrame
+        world_frame_to_chassis_odometry_reference_point_frame_transform: Transform[
+            WorldFrame, ChassisOdometryReferencePointFrame
         ],
-        turret_reference_point_frame_to_color_camera_frame_transform: Transform[
-            TurretReferencePointFrame, ColorCameraFrame
-        ],
-        world_frame_to_turret_base_frame_transform: Transform[
-            WorldFrame, TurretBaseReferencePointFrame
+        chassis_odometry_reference_point_frame_to_turret_base_frame_transform: Transform[
+            ChassisOdometryReferencePointFrame, TurretBaseReferencePointFrame
         ],
         turret_base_frame_to_yaw_reference_point_frame_transform: Transform[
             TurretBaseReferencePointFrame, TurretYawReferencePointFrame
@@ -66,10 +64,31 @@ class ApplicationTransformProvider:
         yaw_reference_frame_to_pitch_reference_frame_transform: Transform[
             TurretYawReferencePointFrame, TurretPitchReferencePointFrame
         ],
+        turret_reference_point_frame_to_launcher_frame_transform: Transform[
+            TurretReferencePointFrame, LauncherFrame
+        ],
+        turret_reference_point_frame_to_color_camera_frame_transform: Transform[
+            TurretReferencePointFrame, ColorCameraFrame
+        ],
     ):
         pitch_to_turret_reference_transform = Transform[
             TurretPitchReferencePointFrame, TurretReferencePointFrame
         ].of_identity()
+
+        world_frame_to_turret_base_frame_transform = (
+            world_frame_to_chassis_odometry_reference_point_frame_transform.compose(
+                chassis_odometry_reference_point_frame_to_turret_base_frame_transform
+            )
+        )
+        # Turret base frame orientation is defined to be static in world frame, to make
+        # world-relative turret angle odometry easy to apply. This hack is not great and should be
+        # fixed.
+        world_frame_to_turret_base_frame_transform = Transform[
+            WorldFrame, TurretBaseReferencePointFrame
+        ](
+            world_frame_to_turret_base_frame_transform.translation,
+            Orientation[WorldFrame].of_identity(),
+        )
 
         world_frame_to_turret_frame_transform = (
             world_frame_to_turret_base_frame_transform.compose(

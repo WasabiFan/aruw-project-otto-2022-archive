@@ -28,6 +28,14 @@ class WorldFrame(Frame):
     pass
 
 
+class ChassisOdometryReferencePointFrame(Frame):
+    """
+    Frame of reference: point on the chassis where odometry is measured from.
+    """
+
+    pass
+
+
 class LauncherFrame(Frame):
     """
     Frame of reference: a frame rooted at and in the direction of the turret's barrel.

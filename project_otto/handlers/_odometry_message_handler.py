@@ -1,5 +1,6 @@
 import logging
 import math
+from typing import Dict
 
 from project_otto.frames import (
     TurretBaseReferencePointFrame,
@@ -7,10 +8,11 @@ from project_otto.frames import (
     WorldFrame,
 )
 from project_otto.messages import OdometryMessage
-from project_otto.odometry import OdometryState
+from project_otto.odometry import ChassisOdometryState, TurretOdometryState
 from project_otto.spatial import Orientation, Position
 from project_otto.time import BufferEntryTooOldError, Duration, TimestampedHistoryBuffer
 from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
+from project_otto.turret import Turret, TurretId
 from project_otto.uart import RxHandler
 
 # TODO: https://gitlab.com/aruw/vision/project-otto/-/issues/205
@@ -22,22 +24,32 @@ class OdometryMessageHandler(RxHandler[OdometryMessage, JetsonTimestamp]):
     Handler for OdometryMessage.
 
     Args:
-        odometry_buffer:
-            a :class:`TimestampedHistoryBuffer[JetsonTimestamp, OdometryState]`
-            into which received :class:`OdometryState` objects should be put.
+        chassis:
+            A :class:`TimestampedHistoryBuffer[JetsonTimestamp, OdometryState]` into which
+            received chassis information is put into.
+        turrets:
+            a dictionary from :class:'TurretId' to :class:`TimestampedHistoryBuffe
+            [JetsonTimestamp, OdometryState]` into which received :class:`TurretOdometryState`
+            objects should be put.
     """
 
     _msg_cls = OdometryMessage
 
-    def __init__(self, odometry_buffer: TimestampedHistoryBuffer[JetsonTimestamp, OdometryState]):
-        self._odometry_buffer = odometry_buffer
+    def __init__(
+        self,
+        chassis: TimestampedHistoryBuffer[JetsonTimestamp, ChassisOdometryState],
+        turrets: Dict[TurretId, Turret],
+    ):
+        self._chassis = chassis
+        self._turrets = turrets
 
     def handle(self, msg: OdometryMessage, timestamp: JetsonTimestamp):
         """
         Handle an OdometryMessage.
 
-        Load the data from the given OdometryMessage into a OdometryState object,
-        then add that object into the odometry TimestampedHistoryBuffer.
+        Load the data from the given OdometryMessage into several states. One ChassisOdometryState
+        with chassis information and one TurretOdometryState for each turret info is constructed
+        and then placed into their appropriate buffers.
 
         Args:
             msg: an :class:`OdometryMessage`.
@@ -45,24 +57,43 @@ class OdometryMessageHandler(RxHandler[OdometryMessage, JetsonTimestamp]):
             that this message was received.
         """
         chassis_position = Position[WorldFrame](msg.x_pos, msg.y_pos, msg.z_pos)
-
-        turret = msg.turrets[0]
-        turret_pitch = Orientation[TurretYawReferencePointFrame].from_euler_angles(
-            0, math.radians(turret[1]), 0
+        chassis_timestamp = OdometryTimestamp(msg.time)
+        # print(msg)
+        chassis_orientation = Orientation[WorldFrame].from_euler_angles(
+            math.radians(msg.roll), math.radians(msg.pitch), math.radians(msg.yaw)
         )
-        turret_yaw = Orientation[TurretBaseReferencePointFrame].from_euler_angles(
-            0,
-            0,
-            math.radians(turret[2]),
-        )
-        turret_timestamp = OdometryTimestamp(turret[0])
-        turret_odometry_state = OdometryState(
-            chassis_position, turret_pitch, turret_yaw, turret_timestamp
+        chassis_odometry_state = ChassisOdometryState(
+            chassis_position, chassis_orientation, chassis_timestamp
         )
 
-        local_timestamp = timestamp - Duration(ODOMETRY_MANUAL_TIME_OFFSET_USECS)
         try:
-            self._odometry_buffer.add(local_timestamp, turret_odometry_state)
-        except BufferEntryTooOldError as e:
+            self._chassis.add(
+                timestamp - Duration(ODOMETRY_MANUAL_TIME_OFFSET_USECS), chassis_odometry_state
+            )
+        except BufferEntryTooOldError[JetsonTimestamp] as e:
             e: BufferEntryTooOldError[JetsonTimestamp]
-            logging.warning(f"Failed to register new odometry data: {e}")
+            logging.warn(f"Failed to register new chassis odometry data: {e}")
+
+        for id, turret in self._turrets.items():
+            if id.id < 0 or id.id >= len(msg.turrets):
+                logging.warn(f"Turret id {id} invalid for incoming odometry message.")
+                continue
+            turret_data = msg.turrets[id.id]
+            turret_pitch = Orientation[TurretYawReferencePointFrame].from_euler_angles(
+                0, math.radians(turret_data[1]), 0
+            )
+            turret_yaw = Orientation[TurretBaseReferencePointFrame].from_euler_angles(
+                0,
+                0,
+                math.radians(turret_data[2]),
+            )
+            turret_timestamp = OdometryTimestamp(turret_data[0])
+
+            turret_odometry_state = TurretOdometryState(turret_pitch, turret_yaw, turret_timestamp)
+            try:
+                turret.odometry_buffer.add(
+                    timestamp - Duration(ODOMETRY_MANUAL_TIME_OFFSET_USECS), turret_odometry_state
+                )
+            except BufferEntryTooOldError as e:
+                e: BufferEntryTooOldError[JetsonTimestamp]
+                logging.warning(f"Failed to register new turret {id} odometry data: {e}")

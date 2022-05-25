@@ -11,16 +11,22 @@ from project_otto.timestamps import OdometryTimestamp
 
 
 @dataclass
-class OdometryState:
+class ChassisOdometryState:
     """
-    Data structure used to hold information for odometry.
-
-    Contains the raw data of a single Transform from World to Turret.
-    This includes the position and orientation.
-    Also contains the associated MCB :class:`~project_otto.time.Timestamp`.
+    Odometry data for robot chassis.
     """
 
     position: Position[WorldFrame]
+    orientation: Orientation[WorldFrame]
+    timestamp: OdometryTimestamp
+
+
+@dataclass
+class TurretOdometryState:
+    """
+    Odometry data for a turret.
+    """
+
     pitch: Orientation[TurretYawReferencePointFrame]
     yaw: Orientation[TurretBaseReferencePointFrame]
     timestamp: OdometryTimestamp

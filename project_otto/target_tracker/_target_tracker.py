@@ -1,3 +1,4 @@
+import logging
 from typing import Callable, Generic, List, Optional, TypeVar
 
 from project_otto.frames import WorldFrame
@@ -5,7 +6,7 @@ from project_otto.spatial import MeasuredPosition, Position
 from project_otto.target_detector import DetectedTargetPosition, WorldDetectedTargetSet
 from project_otto.target_tracker._config import TargetConfiguration, TrackerConfiguration
 from project_otto.target_tracker._tracked_target import TrackedTarget
-from project_otto.timestamps import JetsonTimestamp
+from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
 
 InTrackedTarget = TypeVar("InTrackedTarget", bound="TrackedTarget")
 
@@ -35,6 +36,7 @@ class TargetTracker(Generic[InTrackedTarget]):
 
         self._target_type = target_type
 
+        self.world_state_odometry_timestamp: Optional[OdometryTimestamp] = None
         self._next_instance_id = 1
 
     @property
@@ -56,6 +58,18 @@ class TargetTracker(Generic[InTrackedTarget]):
         Args:
             measured_targets: The measured target set.
         """
+        if (
+            self.world_state_odometry_timestamp is not None
+            and measured_targets.odometry_timestamp < self.world_state_odometry_timestamp
+        ):
+            old_timestamp = self.world_state_odometry_timestamp
+            new_timestamp = measured_targets.odometry_timestamp
+            logging.error(
+                f"Attempted update using data at odometry timestamp {new_timestamp}, which is in "
+                + f"the past relative to last update {old_timestamp}. Ignoring update."
+            )
+            return
+
         new_targets: List[InTrackedTarget] = []
         measured_targets_list = list(measured_targets.positions)
 
@@ -97,3 +111,4 @@ class TargetTracker(Generic[InTrackedTarget]):
             self._next_instance_id += 1
 
         self._targets = new_targets
+        self.world_state_odometry_timestamp = measured_targets.odometry_timestamp

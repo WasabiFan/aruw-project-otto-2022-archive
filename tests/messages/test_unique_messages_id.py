@@ -1,6 +1,7 @@
 from typing import Any, Dict, List
 
 import project_otto.messages
+from project_otto.uart import Message
 
 
 def test_unique_messages_id():
@@ -14,6 +15,7 @@ def test_unique_messages_id():
     # already in the dictionary
     for cls in all_classes:
         message: Any = project_otto.messages.__dict__.get(cls)
-        type: int = message.get_type_id()
-        assert type not in messages_id
-        messages_id[type] = cls
+        if isinstance(message, Message):
+            type: int = message.get_type_id()
+            assert type not in messages_id
+            messages_id[type] = cls

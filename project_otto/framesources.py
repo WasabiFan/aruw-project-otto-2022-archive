@@ -5,13 +5,14 @@ import abc
 import logging
 import time
 from dataclasses import asdict, dataclass
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 import numpy as np
 import numpy.typing as npt
 import pyrealsense2 as rs  # type: ignore
 import usb  # type: ignore
 
+from project_otto._camera_config import RealsenseConfig
 from project_otto.frames import ColorCameraFrame
 from project_otto.framesets import RealsenseFrameset
 from project_otto.image import FrameSource
@@ -26,43 +27,6 @@ REALSENSE_LENS_MODEL_IDS: Dict[int, Any] = {
     4: rs.distortion.brown_conrady,
     5: rs.distortion.kannala_brandt4,
 }
-
-
-@dataclass
-class RealsenseConfig:
-    """
-    Settings for the RealSense camera.
-
-    Args:
-        color_width: width of the color camera image, in pixels
-        color_height: height of the color camera image, in pixels
-        color_fps: desired frames-per-second of the color camera stream
-        color_auto_exposure: boolean indicating whether auto-exposure should be enabled
-        color_exposure: manual exposure setting of the color camera in underlying driver units
-        color_brightness: brightness setting of the color camera in underlying driver units
-        color_contrast: contrast setting of the color camera in underlying driver units
-        color_gain: gain setting of the color camera in underlying driver units
-        color_gamma: gamma setting of the color camera in underlying driver units
-        color_saturation: saturation setting of the color camera in underlying driver units
-        depth_width: width of the depth camera image, in pixels
-        depth_height: height of the depth camera image, in pixels
-        depth_fps: desired frames-per-second of the depth camera stream
-    """
-
-    color_width: int = 960
-    color_height: int = 540
-    color_fps: int = 60
-    color_auto_exposure: bool = False
-    color_exposure: int = 60
-    color_brightness: int = 0
-    color_contrast: int = 50
-    color_gain: int = 128
-    color_gamma: int = 500
-    color_saturation: int = 64
-
-    depth_width: int = 640
-    depth_height: int = 360
-    depth_fps: int = 60
 
 
 def reset_usb_connection(vendor_id: int, product_id: int):
@@ -160,7 +124,8 @@ class RealsenseFramesetSource(
     FrameSource that outputs RealsenseFramesets.
     """
 
-    config: RealsenseConfig
+    serial: Optional[str]
+    config: RealsenseConfig = RealsenseConfig()
 
     def __post_init__(self):
         """
@@ -168,6 +133,9 @@ class RealsenseFramesetSource(
         """
         self.pipeline: Any = rs.pipeline()
         self.rs_config: Any = rs.config()
+
+        if self.serial is not None:
+            self.rs_config.enable_device(self.serial)
         self.rs_config.enable_stream(
             rs.stream.depth,
             self.config.depth_width,
@@ -222,3 +190,13 @@ class RealsenseFramesetSource(
         return RealsenseFrameset(
             color_frame_np, depth_frame_np, JetsonTimestamp(capture_time), self.color_intrinsics
         )
+
+    @staticmethod
+    def log_camera_info():
+        """
+        Lists all connected camera devices.
+        """
+        # List all connected devices
+        ctx = rs.context()  # type: ignore
+        for device in ctx.query_devices():  # type: ignore
+            logging.info(device)
