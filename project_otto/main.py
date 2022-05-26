@@ -524,6 +524,11 @@ class MainApplication:
                         ),
                         is_robot=False,
                     )
+                    debug.render_robot_to_plate_radius(
+                        self._config.target_selector.max_radius,
+                        self._robot_tracker.all_tracked_targets,
+                    )
+                    debug.render_robot_plate_orbits(self._robot_clusterer.orbits)
                     # draw FPS in corner
                     if self._update_rate_monitor.average_update_period is not None:
                         debug.render_fps(

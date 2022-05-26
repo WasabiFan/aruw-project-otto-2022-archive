@@ -5,4 +5,4 @@ from dataclasses import dataclass
 class DebugRendererConfiguration:
     """Configuration for the Debug Renderer."""
 
-    top_down_pixels_per_meter: float = 50
+    top_down_pixels_per_meter: float = 100
