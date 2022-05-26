@@ -93,7 +93,15 @@ robot_clusterer:
 
 beyblade_identifier:
   max_radius: 0.4
-  relative_velocity_magnitude_threshold: 0.5
+
+  # Pulse estimator specific configuration
+  pulse_indicator_target_radius: 0.06
+  pulse_interpolation_coefficient: 0.85
+  pulse_interval_prior: 400ms
+  pulse_duration_prior: 100ms
+
+  # Beyblade indicator specific configuration
+  relative_velocity_magnitude_threshold: 0.4
   enter_interpolation_coefficient: 0.75
   exit_interpolation_coefficient: 0.85
   indicator_threshold: 0.5

@@ -1,8 +1,9 @@
 from typing import Generic, Optional, TypeVar
 
-from project_otto.beyblade_identification import BeybladeIdentifier
+from project_otto.beyblade_identification import BeybladeIdentifier, PulseEstimator
 from project_otto.spatial import Position
 from project_otto.target_tracker import TrackedTarget
+from project_otto.timestamps import JetsonTimestamp
 
 from ._target_selector_update_state import TargetSelectorUpdateState
 
@@ -66,19 +67,26 @@ class TargetSelector(Generic[InTrackedTarget]):
     @property
     def plate_target(self) -> Optional[InTrackedTarget]:
         """
-        Returns the selected plate target.
+        Returns: the selected plate target.
         """
         return self._plate_target
 
     @property
     def target(self) -> Optional[InTrackedTarget]:
         """
-        Returns the (hopefully) optimal target.
+        Returns: the selected (hopefully) optimal target.
         """
         if self._robot_target is None or self._identifier.is_robot_beyblading(self._robot_target):
             return self._robot_target
         else:
             return self._plate_target
+
+    @property
+    def target_pulse_estimator(self) -> Optional[PulseEstimator[JetsonTimestamp]]:
+        """
+        Returns: the optional pulse estimator associated with the selected target.
+        """
+        return self._identifier.pulse_estimator_for(self.target) if self.target else None
 
     def update(self, update_state: TargetSelectorUpdateState[InTrackedTarget]):
         """

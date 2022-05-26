@@ -60,7 +60,7 @@ class VariableKMeans:
     @property
     def orbits(self) -> List[PlateOrbit[WorldFrame]]:
         """
-        Returns: the current orbit estimates.
+        Returns: the current tracked center estimates.
         """
         return [x.value for x in self._tracked_centers]
 

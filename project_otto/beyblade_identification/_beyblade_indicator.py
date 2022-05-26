@@ -76,6 +76,7 @@ class BeybladeIndicator(Generic[T]):
         Args:
             value: the observed boolean value corresponding to the threshold relative velocity for
                  the current time step.
+            time_step: the time at which the boolean indicator value was observed.
         """
         self._enter_filter.update(float(value), time_step)
         self._exit_filter.update(float(value), time_step)

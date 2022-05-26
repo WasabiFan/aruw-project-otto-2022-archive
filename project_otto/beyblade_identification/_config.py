@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from project_otto.time import Duration
+
 
 @dataclass
 class BeybladeIdentifierConfiguration:
@@ -21,6 +23,13 @@ class BeybladeIdentifierConfiguration:
     """
 
     max_radius: float
+
+    pulse_indicator_target_radius: float
+    pulse_interpolation_coefficient: float
+
+    pulse_interval_prior: Duration
+    pulse_duration_prior: Duration
+
     relative_velocity_magnitude_threshold: float
     enter_interpolation_coefficient: float
     exit_interpolation_coefficient: float

@@ -3,6 +3,7 @@ import struct
 from project_otto.frames import WorldFrame
 from project_otto.messages import AutoAimTargetUpdateMessage, TargetUpdateTurretState
 from project_otto.spatial import Position, Vector
+from project_otto.time import Duration
 from project_otto.timestamps import OdometryTimestamp
 
 
@@ -22,10 +23,26 @@ def test__serialize():
     )
     has_target = True
     mcb_timestamp = OdometryTimestamp(timestamp_int)
+    recommend_use_timed_shots = True
+    target_hit_time_offset = Duration(1)
+    target_pulse_interval = Duration(2)
+    target_window_duration = Duration(4)
 
     # Create AutoAimTargetUpdateMessage object to test
     request = AutoAimTargetUpdateMessage(
-        [TargetUpdateTurretState(position, velocity, acceleration, has_target, mcb_timestamp)]
+        [
+            TargetUpdateTurretState(
+                position,
+                velocity,
+                acceleration,
+                has_target,
+                mcb_timestamp,
+                recommend_use_timed_shots,
+                target_hit_time_offset,
+                target_pulse_interval,
+                target_window_duration,
+            )
+        ]
     )
 
     # When
@@ -54,7 +71,11 @@ def test__serialize():
         ] == struct.pack("<f", acceleration_list[i])
 
     assert bytes[36:37] == struct.pack("<?", True)
-    assert bytes[37:42] == struct.pack("<I", timestamp_int)
+    assert bytes[37:41] == struct.pack("<I", timestamp_int)
+    assert bytes[41:42] == struct.pack("<?", recommend_use_timed_shots)
+    assert bytes[42:46] == struct.pack("<I", target_hit_time_offset.duration_microsecs)
+    assert bytes[46:50] == struct.pack("<I", target_pulse_interval.duration_microsecs)
+    assert bytes[50:54] == struct.pack("<I", target_window_duration.duration_microsecs)
 
 
 def test__without_target__initializes_empty_message_with_no_target():
@@ -71,6 +92,10 @@ def test__without_target__initializes_empty_message_with_no_target():
         Vector[WorldFrame](0, 0, 0),
         False,
         timestamp,
+        False,
+        Duration(0),
+        Duration(0),
+        Duration(0),
     )
 
 
@@ -91,4 +116,44 @@ def test__with_target__initializes_populated_message_with_given_data():
         acceleration,
         True,
         timestamp,
+        False,
+        Duration(0),
+        Duration(0),
+        Duration(0),
+    )
+
+
+def test__with_timed_shots__initializes_populated_message_with_given_data():
+    # Given
+    timestamp = OdometryTimestamp(5)
+    position = Position[WorldFrame](1, 2, 3)
+    velocity = Vector[WorldFrame](4, 5, 6)
+    acceleration = Vector[WorldFrame](7, 8, 9)
+
+    target_hit_time_offset = Duration(1)
+    target_pulse_interval = Duration(2)
+    target_window_duration = Duration(4)
+
+    # When
+    message = TargetUpdateTurretState.with_timed_shots(
+        position,
+        velocity,
+        acceleration,
+        timestamp,
+        target_hit_time_offset,
+        target_pulse_interval,
+        target_window_duration,
+    )
+
+    # Then
+    assert message == TargetUpdateTurretState(
+        position,
+        velocity,
+        acceleration,
+        True,
+        timestamp,
+        True,
+        target_hit_time_offset,
+        target_pulse_interval,
+        target_window_duration,
     )
