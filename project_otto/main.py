@@ -310,20 +310,38 @@ class MainApplication:
 
         return lambda targets: select_target(self._config.target_selector, rules, targets)
 
-    def _send_auto_aim_update_to_host(self):
+    def _send_auto_aim_update_to_host(
+        self,
+        turretid_to_timestamp: Dict[TurretId, JetsonTimestamp],
+    ):
         odometry_timestamp = self._plate_tracker.world_state_odometry_timestamp
         assert odometry_timestamp is not None
 
         def _compute_target(turret: Turret) -> TargetUpdateTurretState:
+            jetson_timestamp = turretid_to_timestamp[turret.turret_id]
             if self._target_selector.target is None:
-                return TargetUpdateTurretState.without_target(odometry_timestamp)
+                aim_message = TargetUpdateTurretState.without_target(odometry_timestamp)
+            elif estimator := self._target_selector.target_pulse_estimator:
+                jetson_target_time = estimator.round_up(jetson_timestamp)
+                offset_duration = jetson_target_time - jetson_timestamp
+
+                aim_message = TargetUpdateTurretState.with_timed_shots(
+                    self._target_selector.target.latest_estimated_position,
+                    self._target_selector.target.latest_estimated_velocity,
+                    Vector[WorldFrame](0, 0, 0),
+                    odometry_timestamp,
+                    offset_duration,
+                    estimator.interval,
+                    estimator.duration,
+                )
             else:
-                return TargetUpdateTurretState.with_target(
+                aim_message = TargetUpdateTurretState.with_target(
                     self._target_selector.target.latest_estimated_position,
                     self._target_selector.target.latest_estimated_velocity,
                     Vector[WorldFrame](0, 0, 0),
                     odometry_timestamp,
                 )
+            return aim_message
 
         turret_states = list(map(_compute_target, self._turrets.values()))
         self._mcb_comms.send(AutoAimTargetUpdateMessage(turret_states))
@@ -533,7 +551,8 @@ class MainApplication:
                 self._streaming_handler.on_receive_frame(np.vstack(frame_list))
 
             # Send updated target data to MCB
-            self._send_auto_aim_update_to_host()
+            turretid_to_timestamp = {id: frames.time for id, frames in turretid_to_frameset.items()}
+            self._send_auto_aim_update_to_host(turretid_to_timestamp)
 
             # Update FPS counters and logging
             self._update_rate_monitor.register_update_complete()

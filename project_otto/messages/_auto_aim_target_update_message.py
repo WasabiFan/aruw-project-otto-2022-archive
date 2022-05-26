@@ -4,6 +4,7 @@ from typing import List
 
 from project_otto.frames import WorldFrame
 from project_otto.spatial import Position, Vector
+from project_otto.time import Duration
 from project_otto.timestamps import OdometryTimestamp
 from project_otto.uart import SerializableMessage
 
@@ -28,6 +29,10 @@ class TargetUpdateTurretState:
     acceleration: Vector[WorldFrame]
     has_target: bool
     mcb_timestamp: OdometryTimestamp
+    recommend_use_timed_shots: bool
+    target_hit_time_offset: Duration
+    target_pulse_interval: Duration
+    target_window_duration: Duration
 
     @classmethod
     def without_target(cls, mcb_timestamp: OdometryTimestamp) -> "TargetUpdateTurretState":
@@ -35,7 +40,7 @@ class TargetUpdateTurretState:
         Creates a new AutoAimTargetUpdateMessage with no target present.
 
         Args:
-            mcb_timestamp: the timestamp of the odometry used to compute this result
+            mcb_timestamp: the timestamp of the odometry used to compute this result.
         """
         return cls(
             Position[WorldFrame](0, 0, 0),
@@ -43,6 +48,10 @@ class TargetUpdateTurretState:
             Vector[WorldFrame](0, 0, 0),
             False,
             mcb_timestamp,
+            False,
+            Duration(0),
+            Duration(0),
+            Duration(0),
         )
 
     @classmethod
@@ -54,13 +63,13 @@ class TargetUpdateTurretState:
         mcb_timestamp: OdometryTimestamp,
     ) -> "TargetUpdateTurretState":
         """
-        Creates a new AutoAimTargetUpdateMessage communicating a selected target's estmated state.
+        Creates a new AutoAimTargetUpdateMessage communicating a selected target's estimated state.
 
         Args:
-            position: the target's position
-            velocity: the target's velocity
-            acceleration: the target's acceleration
-            mcb_timestamp: the timestamp of the odometry used to compute this result
+            position: the target's position.
+            velocity: the target's velocity.
+            acceleration: the target's acceleration.
+            mcb_timestamp: the timestamp of the odometry used to compute this result.
         """
         return cls(
             position,
@@ -68,19 +77,81 @@ class TargetUpdateTurretState:
             acceleration,
             True,
             mcb_timestamp,
+            False,
+            Duration(0),
+            Duration(0),
+            Duration(0),
+        )
+
+    @classmethod
+    def with_timed_shots(
+        cls,
+        position: Position[WorldFrame],
+        velocity: Vector[WorldFrame],
+        acceleration: Vector[WorldFrame],
+        mcb_timestamp: OdometryTimestamp,
+        target_hit_time_offset: Duration,
+        target_pulse_interval: Duration,
+        target_window_duration: Duration,
+    ) -> "TargetUpdateTurretState":
+        """
+        Creates a new TargetUpdateTurretState communicating a pulsing target's estimated state.
+
+        Args:
+            position: the target's position.
+            velocity: the target's velocity.
+            acceleration: the target's acceleration.
+            mcb_timestamp: the timestamp of the odometry used to compute this result.
+            target_hit_time_offset: the duration from the current time to the next pulse center.
+            target_pulse_interval: the estimated interval between pulse centers.
+            target_window_duration: the estimated duration of a pulse.
+        """
+        return cls(
+            position,
+            velocity,
+            acceleration,
+            True,
+            mcb_timestamp,
+            True,
+            target_hit_time_offset,
+            target_pulse_interval,
+            target_window_duration,
         )
 
     def serialize(self) -> bytes:
         """
         Encodes auto aim target update data into a byte string.
+
+        The data format is: (9x float (4 bytes each),
+        boolean (1 byte),
+        unsigned int (4 bytes),
+        boolean (1 byte),
+        3x unsigned int (4 bytes each))
+
+        Returns:
+            bytes: (positionX, positionY, positionZ,
+            velocityX, velocityY, velocityZ,
+            accelerationX, accelerationY, accelerationZ,
+            has_target,
+            mcb_timestamp,
+            recommend_use_time_shots,
+            target_hit_time_offset,
+            target_pulse_interval,
+            target_window_duration)
+
+
         """
         return struct.pack(
-            "<9f?I",
+            "<9f?I?III",
             *self.position.as_tuple(),
             *self.velocity.as_tuple(),
             *self.acceleration.as_tuple(),
             self.has_target,
-            self.mcb_timestamp.time_microsecs
+            self.mcb_timestamp.time_microsecs,
+            self.recommend_use_timed_shots,
+            self.target_hit_time_offset.duration_microsecs,
+            self.target_pulse_interval.duration_microsecs,
+            self.target_window_duration.duration_microsecs,
         )
 
 

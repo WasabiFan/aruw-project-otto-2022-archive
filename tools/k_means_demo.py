@@ -58,6 +58,10 @@ def main():
     identifier = BeybladeIdentifier[OpenCVKalmanTrackedTarget](
         BeybladeIdentifierConfiguration(
             max_radius=0.5,
+            pulse_indicator_target_radius=0.1,
+            pulse_interpolation_coefficient=0.85,
+            pulse_interval_prior=Duration.from_seconds(0.4),
+            pulse_duration_prior=Duration.from_seconds(0.1),
             relative_velocity_magnitude_threshold=0.7,
             enter_interpolation_coefficient=0.75,
             exit_interpolation_coefficient=0.95,

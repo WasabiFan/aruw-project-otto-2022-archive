@@ -36,6 +36,10 @@ class FakeTrackedTarget(TrackedTarget):
         self._latest_update_timestamp = timestamp
         return self
 
+    def set_velocity(self, velocity: Vector[WorldFrame]) -> "FakeTrackedTarget":
+        self._velocity = velocity
+        return self
+
     def update_from_new_position_measurement(
         self, measurement: MeasuredPosition[WorldFrame], timestamp: JetsonTimestamp
     ):
@@ -51,6 +55,10 @@ class FakeTrackedTarget(TrackedTarget):
 def get_configuration() -> BeybladeIdentifierConfiguration:
     return BeybladeIdentifierConfiguration(
         max_radius=1.0,
+        pulse_indicator_target_radius=0.1,
+        pulse_interpolation_coefficient=0.85,
+        pulse_interval_prior=Duration.from_seconds(0.35),
+        pulse_duration_prior=Duration.from_seconds(0.1),
         relative_velocity_magnitude_threshold=2.0,
         enter_interpolation_coefficient=0.25,
         exit_interpolation_coefficient=0.75,
@@ -89,6 +97,7 @@ def test__is_robot_beyblading__no_robots_and_plates():
     # Then
 
     assert not identifier.is_robot_beyblading(robot)
+    assert identifier.pulse_estimator_for(robot) is None
 
 
 def test__is_robot_beyblading__no_robots():
@@ -124,6 +133,7 @@ def test__is_robot_beyblading__no_robots():
     # Then
 
     assert not identifier.is_robot_beyblading(robot)
+    assert identifier.pulse_estimator_for(robot) is None
 
 
 def test__is_robot_beyblading__no_plates():
@@ -152,6 +162,7 @@ def test__is_robot_beyblading__no_plates():
     # Then
 
     assert not identifier.is_robot_beyblading(robot)
+    assert identifier.pulse_estimator_for(robot) is None
 
 
 def test__is_robot_beyblading__one_robot_beyblading():
@@ -190,6 +201,7 @@ def test__is_robot_beyblading__one_robot_beyblading():
     # Then
 
     assert identifier.is_robot_beyblading(robot)
+    assert identifier.pulse_estimator_for(robot) is not None
 
 
 def test__is_robot_beyblading__one_robot_not_beyblading_unassociated_plate():
@@ -228,6 +240,7 @@ def test__is_robot_beyblading__one_robot_not_beyblading_unassociated_plate():
     # Then
 
     assert not identifier.is_robot_beyblading(robot)
+    assert identifier.pulse_estimator_for(robot) is None
 
 
 def test__is_robot_beyblading__one_robot_not_beyblading_plate_relative_velocity_below_threshold():
@@ -266,6 +279,7 @@ def test__is_robot_beyblading__one_robot_not_beyblading_plate_relative_velocity_
     # Then
 
     assert not identifier.is_robot_beyblading(robot)
+    assert identifier.pulse_estimator_for(robot) is None
 
 
 def test__is_robot_beyblading__one_robot_not_beyblading_starts_beyblading():
@@ -275,25 +289,21 @@ def test__is_robot_beyblading__one_robot_not_beyblading_starts_beyblading():
     generator = one_second_interval_jetson_timestamp_generator()
     initial_time = generator.next_timestamp()
 
-    robot = robot_before = FakeTrackedTarget(
-        initial_time,
-        instance_id=0,
-        position=Position.from_values([0.0, 0.0, 0.0]),
-        velocity=Vector.from_values([2.0, 1.0, 0.1]),
-    )
+    velocity_before = Vector.from_values([2.0, 1.0, 0.1])
+    velocity_after = Vector.from_values([0.0, 0.0, 0.0])
 
-    robot_after = FakeTrackedTarget(
+    robot = FakeTrackedTarget(
         initial_time,
         instance_id=0,
         position=Position.from_values([0.0, 0.0, 0.0]),
-        velocity=Vector.from_values([0.0, 0.0, 0.0]),
+        velocity=velocity_before,
     )
 
     plate = FakeTrackedTarget(
         initial_time,
         instance_id=0,
         position=Position.from_values([0.1, 0.1, 0.1]),
-        velocity=Vector.from_values([2.0, 1.0, 0.0]),
+        velocity=velocity_before,
     )
 
     identifier: BeybladeIdentifier[FakeTrackedTarget] = BeybladeIdentifier(
@@ -305,22 +315,26 @@ def test__is_robot_beyblading__one_robot_not_beyblading_starts_beyblading():
     for _ in range(steps):
         current_time = generator.next_timestamp()
         identifier.update(
-            [robot_before.set_latest_update_timestamp(current_time)],
+            [robot.set_latest_update_timestamp(current_time)],
             [plate.set_latest_update_timestamp(current_time)],
         )
     # Then
 
     assert not identifier.is_robot_beyblading(robot)
+    assert identifier.pulse_estimator_for(robot) is None
+
+    robot = robot.set_velocity(velocity_after)
 
     for _ in range(steps):
         current_time = generator.next_timestamp()
         identifier.update(
-            [robot_after.set_latest_update_timestamp(current_time)],
+            [robot.set_latest_update_timestamp(current_time)],
             [plate.set_latest_update_timestamp(current_time)],
         )
     # Then
 
     assert identifier.is_robot_beyblading(robot)
+    assert identifier.pulse_estimator_for(robot) is not None
 
 
 def test__is_robot_beyblading__one_robot_beyblading_stops_beyblading():
@@ -330,25 +344,21 @@ def test__is_robot_beyblading__one_robot_beyblading_stops_beyblading():
     generator = one_second_interval_jetson_timestamp_generator()
     initial_time = generator.next_timestamp()
 
-    robot = robot_before = FakeTrackedTarget(
-        initial_time,
-        instance_id=0,
-        position=Position.from_values([0.0, 0.0, 0.0]),
-        velocity=Vector.from_values([0.0, 0.0, 0.0]),
-    )
+    velocity_before = Vector.from_values([0.0, 0.0, 0.0])
+    velocity_after = Vector.from_values([2.0, 1.0, 0.1])
 
-    robot = robot_after = FakeTrackedTarget(
+    robot = FakeTrackedTarget(
         initial_time,
         instance_id=0,
         position=Position.from_values([0.0, 0.0, 0.0]),
-        velocity=Vector.from_values([2.0, 1.0, 0.1]),
+        velocity=velocity_before,
     )
 
     plate = FakeTrackedTarget(
         initial_time,
         instance_id=0,
         position=Position.from_values([0.1, 0.1, 0.1]),
-        velocity=Vector.from_values([2.0, 1.0, 0.0]),
+        velocity=velocity_after,
     )
 
     identifier: BeybladeIdentifier[FakeTrackedTarget] = BeybladeIdentifier(
@@ -360,25 +370,29 @@ def test__is_robot_beyblading__one_robot_beyblading_stops_beyblading():
     for _ in range(steps):
         current_time = generator.next_timestamp()
         identifier.update(
-            [robot_before.set_latest_update_timestamp(current_time)],
+            [robot.set_latest_update_timestamp(current_time)],
             [plate.set_latest_update_timestamp(current_time)],
         )
 
     # Then
 
     assert identifier.is_robot_beyblading(robot)
+    assert identifier.pulse_estimator_for(robot) is not None
 
     # When
+
+    robot = robot.set_velocity(velocity_after)
 
     for _ in range(steps):
         current_time = generator.next_timestamp()
         identifier.update(
-            [robot_after.set_latest_update_timestamp(current_time)],
+            [robot.set_latest_update_timestamp(current_time)],
             [plate.set_latest_update_timestamp(current_time)],
         )
     # Then
 
     assert not identifier.is_robot_beyblading(robot)
+    assert identifier.pulse_estimator_for(robot) is None
 
 
 def test__is_robot_beyblading__multiple_robots_two_robots_beyblading():
@@ -437,7 +451,10 @@ def test__is_robot_beyblading__multiple_robots_two_robots_beyblading():
 
     # Then
 
-    assert identifier.is_robot_beyblading(robot_0) and identifier.is_robot_beyblading(robot_1)
+    assert identifier.is_robot_beyblading(robot_0)
+    assert identifier.is_robot_beyblading(robot_1)
+    assert identifier.pulse_estimator_for(robot_0) is not None
+    assert identifier.pulse_estimator_for(robot_1) is not None
 
 
 def test__is_robot_beyblading__multiple_robots_one_robot_beyblading_and_one_not_beyblading():
@@ -496,7 +513,10 @@ def test__is_robot_beyblading__multiple_robots_one_robot_beyblading_and_one_not_
 
     # Then
 
-    assert identifier.is_robot_beyblading(robot_0) and not identifier.is_robot_beyblading(robot_1)
+    assert identifier.is_robot_beyblading(robot_0)
+    assert not identifier.is_robot_beyblading(robot_1)
+    assert identifier.pulse_estimator_for(robot_0) is not None
+    assert identifier.pulse_estimator_for(robot_1) is None
 
 
 def test__is_robot_beyblading__multiple_robots_two_robots_beyblading_then_one_stops():
@@ -562,7 +582,10 @@ def test__is_robot_beyblading__multiple_robots_two_robots_beyblading_then_one_st
 
     # Then
 
-    assert identifier.is_robot_beyblading(robot_0) and identifier.is_robot_beyblading(robot_1)
+    assert identifier.is_robot_beyblading(robot_0)
+    assert identifier.is_robot_beyblading(robot_1)
+    assert identifier.pulse_estimator_for(robot_0) is not None
+    assert identifier.pulse_estimator_for(robot_1) is not None
 
     # When
 
@@ -581,7 +604,10 @@ def test__is_robot_beyblading__multiple_robots_two_robots_beyblading_then_one_st
 
     # Then
 
-    assert identifier.is_robot_beyblading(robot_0) and not identifier.is_robot_beyblading(robot_1)
+    assert identifier.is_robot_beyblading(robot_0)
+    assert not identifier.is_robot_beyblading(robot_1)
+    assert identifier.pulse_estimator_for(robot_0) is not None
+    assert identifier.pulse_estimator_for(robot_1) is None
 
 
 def test__is_robot_beyblading__multiple_robots_two_robots_not_beyblading_then_one_starts():
@@ -647,9 +673,10 @@ def test__is_robot_beyblading__multiple_robots_two_robots_not_beyblading_then_on
 
     # Then
 
-    assert not identifier.is_robot_beyblading(robot_0) and not identifier.is_robot_beyblading(
-        robot_1
-    )
+    assert not identifier.is_robot_beyblading(robot_0)
+    assert not identifier.is_robot_beyblading(robot_1)
+    assert identifier.pulse_estimator_for(robot_0) is None
+    assert identifier.pulse_estimator_for(robot_1) is None
 
     # When
 
@@ -668,4 +695,7 @@ def test__is_robot_beyblading__multiple_robots_two_robots_not_beyblading_then_on
 
     # Then
 
-    assert not identifier.is_robot_beyblading(robot_0) and identifier.is_robot_beyblading(robot_1)
+    assert not identifier.is_robot_beyblading(robot_0)
+    assert identifier.is_robot_beyblading(robot_1)
+    assert identifier.pulse_estimator_for(robot_0) is None
+    assert identifier.pulse_estimator_for(robot_1) is not None

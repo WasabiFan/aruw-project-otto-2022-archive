@@ -58,6 +58,10 @@ class FakeTrackedTarget(TrackedTarget):
 def get_identifier_configuration() -> BeybladeIdentifierConfiguration:
     return BeybladeIdentifierConfiguration(
         max_radius=1.0,
+        pulse_indicator_target_radius=0.1,
+        pulse_interpolation_coefficient=0.85,
+        pulse_interval_prior=Duration.from_seconds(0.05),
+        pulse_duration_prior=Duration.from_seconds(0.001),
         relative_velocity_magnitude_threshold=2.0,
         enter_interpolation_coefficient=0.25,
         exit_interpolation_coefficient=0.75,

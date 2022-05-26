@@ -19,7 +19,7 @@ class PlateOrbitBuilder(Generic[OrbitFrame]):
     radius_prior: float
 
     def from_one_plate(self, plate: Position[OrbitFrame]) -> PlateOrbit[OrbitFrame]:
-        """Returns a plate orbit estimate given one plate position."""
+        """Returns: a plate orbit estimate given one plate position."""
         relative = plate - self.observer_state.position
         projected_relative = Vector[OrbitFrame].from_values([relative.x, relative.y, 0.0])
         predicted_center = plate + self.radius_prior * projected_relative.unit()
@@ -28,7 +28,7 @@ class PlateOrbitBuilder(Generic[OrbitFrame]):
     def from_two_plates(
         self, a: Position[OrbitFrame], b: Position[OrbitFrame]
     ) -> PlateOrbit[OrbitFrame]:
-        """Returns a plate orbit estimate given two plate positions."""
+        """Returns: a plate orbit estimate given two plate positions."""
         midpoint = Position.mean(a, b)
         x, y, _ = (b - a).as_tuple()
         delta = Vector.from_values([-y, x, 0.0]) / 2.0
