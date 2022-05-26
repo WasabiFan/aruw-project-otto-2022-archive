@@ -8,6 +8,7 @@ from project_otto.frames import ColorCameraFrame, WorldFrame
 from project_otto.geometry.point import IntPoint
 from project_otto.image import Frameset
 from project_otto.robomaster import TeamColor
+from project_otto.robot_clustering import PlateOrbit
 from project_otto.spatial import Position, Transform, Vector
 from project_otto.target_detector import DetectedTargetRegion
 from project_otto.target_tracker import OpenCVKalmanTrackedTarget, TrackedTarget
@@ -229,15 +230,12 @@ class DebugRenderer:
         image_point = IntPoint(round(width / 2), round(height / 2))
         draw_point(self.top_down_debug_frame, image_point, 2, COLORS.WHITE)
 
-    def render_robot_to_plate_radius(
-        self,
-        radius: float,
-        estimations: List[AnyTrackedTarget],
-    ):
+    def render_robot_to_plate_radius(self, radius: float, estimations: List[AnyTrackedTarget]):
         """
-        Draws a bounding circle around each target robot.
+        Draws a bounding circle around the nearest point on the estimated plate orbit.
 
-        The circle represents the maximum distance at which the plates are from the robot.
+        The circle represents our configured area at which plates are considered to be part
+        of the robot.
 
         Args:
             radius: The radius of the bounding circle
@@ -249,13 +247,28 @@ class DebugRenderer:
             if image_point := self._project_position_to_top_down_image(
                 estimate.latest_estimated_position
             ):
-                draw_point(
-                    self.top_down_debug_frame,
-                    image_point,
-                    scaled_radius_in_pixels,
-                    COLORS.MAGENTA,
-                    thickness=1,
-                )
+                self._draw_circle(image_point, scaled_radius_in_pixels, COLORS.MAGENTA, thickness=1)
+
+    def render_robot_plate_orbits(self, plate_orbits: List[PlateOrbit[WorldFrame]]):
+        """
+        Draws a bounding circle around each target robot.
+
+        The circle represents the estimated path that a target plate will trace.
+
+        Args:
+            plate_orbits: The list of estimated plate orbits.
+        """
+        for orbit in plate_orbits:
+            scaled_radius_in_pixels = int(orbit.radius * self._config.top_down_pixels_per_meter)
+
+            if image_point := self._project_position_to_top_down_image(orbit.center):
+                self._draw_circle(image_point, scaled_radius_in_pixels, COLORS.WHITE, thickness=2)
+
+    def _draw_circle(self, image_point: IntPoint, radius: int, color: COLORS, thickness: int):
+        """
+        Draws a circle.
+        """
+        draw_point(self.top_down_debug_frame, image_point, radius, color, thickness)
 
     def _pov_render_estimated_target_positions(
         self,
