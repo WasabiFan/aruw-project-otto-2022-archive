@@ -42,10 +42,10 @@ def load_yaml_from_str(yaml_str: str, construct: Type[Construct]) -> Construct:
         The constructed Python class (of the type passed in as `construct`)
 
     Raises:
-        TypedYAMLLoadMissingError if a key expected in the config is missing in the file
-        TypedYAMLLoadInvalidTypeError if a value in the file does not match the expected type
-        TypedYAMLLoadCustomParseFailedError if a custom deserializer fails
-        ValueError if the file is not valid YAML
+        TypedYAMLLoadMissingError: if a key expected in the config is missing in the file
+        TypedYAMLLoadInvalidTypeError: if a value in the file does not match the expected type
+        TypedYAMLLoadCustomParseFailedError: if a custom deserializer fails
+        ValueError: if the file is not valid YAML
     """
     try:
         yaml_parsed = yaml.full_load(yaml_str)
@@ -91,10 +91,10 @@ def load_yaml_from_file(file_path: str, construct: Type[Construct]) -> Construct
         The constructed Python class (of the type passed in as `construct`)
 
     Raises:
-        TypedYAMLLoadMissingError if a key expected in the config is missing in the file
-        TypedYAMLLoadInvalidTypeError if a value in the file does not match the expected type
-        TypedYAMLLoadCustomParseFailedError if a custom deserializer fails
-        ValueError if the file is not valid YAML
+        TypedYAMLLoadMissingError: if a key expected in the config is missing in the file
+        TypedYAMLLoadInvalidTypeError: if a value in the file does not match the expected type
+        TypedYAMLLoadCustomParseFailedError: if a custom deserializer fails
+        ValueError: if the file is not valid YAML
     """
     with open(file_path, "r") as the_file:
         try:
@@ -139,10 +139,10 @@ def load_from_config_object(value: Any, construct: Type[Construct]) -> Construct
         The constructed Python class (of the type passed in as `construct`)
 
     Raises:
-        TypedYAMLLoadMissingError if a key expected in the config is missing in the file
-        TypedYAMLLoadInvalidTypeError if a value in the file does not match the expected type
-        TypedYAMLLoadCustomParseFailedError if a custom deserializer fails
-        NotImplementedError if attempts to build a structure that is not supported
+        TypedYAMLLoadMissingError: if a key expected in the config is missing in the file
+        TypedYAMLLoadInvalidTypeError: if a value in the file does not match the expected type
+        TypedYAMLLoadCustomParseFailedError: if a custom deserializer fails
+        NotImplementedError: if attempts to build a structure that is not supported
     """
     construct_base = _strip_generics(construct)
 

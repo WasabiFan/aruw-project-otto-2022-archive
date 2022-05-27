@@ -17,7 +17,7 @@ There can be an arbitrary number of pitch/yaw pairs:
 - Turret Pitch:
   Will be stored as a `float` representing the angle from the plane parallel to the ground.
 - Turret Yaw:
-  Will be stored as a `float` between 0 and 360 representing the clockwise rotation angle from a pre-established origin.
+  Will be stored as a `float` between 0 and 360 representing the counterclockwise rotation angle from a pre-established origin.
 
 ### Encoding
 
