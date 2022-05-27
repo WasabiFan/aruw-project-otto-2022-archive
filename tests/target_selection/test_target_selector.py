@@ -3,7 +3,7 @@ from typing import Optional, Sequence
 from project_otto.beyblade_identification import BeybladeIdentifier, BeybladeIdentifierConfiguration
 from project_otto.frames import WorldFrame
 from project_otto.spatial import MeasuredPosition, Position, Vector
-from project_otto.target_selection import TargetSelector, TargetSelectorUpdateState
+from project_otto.target_selection import ScoredTarget, TargetSelector, TargetSelectorUpdateState
 from project_otto.target_tracker import TrackedTarget
 from project_otto.time import Duration
 from project_otto.timestamps import JetsonTimestamp
@@ -77,12 +77,18 @@ def one_second_interval_jetson_timestamp_generator() -> IntervalTimestampGenerat
 
 def nearest_target_selector(
     position: Position[WorldFrame], targets: Sequence[FakeTrackedTarget]
-) -> Optional[FakeTrackedTarget]:
-    return min(
+) -> Optional[ScoredTarget[FakeTrackedTarget]]:
+    target = min(
         targets,
         default=None,
         key=lambda x: Position.distance(position, x.latest_estimated_position),
     )
+    if target is None:
+        return None
+
+    score = Position.distance(position, target.latest_estimated_position)
+
+    return ScoredTarget(target, score)
 
 
 def test__update__beyblading_robot_target_is_plate_after_one_step():

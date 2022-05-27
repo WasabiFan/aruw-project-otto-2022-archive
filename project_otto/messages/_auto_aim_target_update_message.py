@@ -4,6 +4,7 @@ from typing import List
 
 from project_otto.frames import WorldFrame
 from project_otto.spatial import Position, Vector
+from project_otto.target_selection._fire_rate import FireRate
 from project_otto.time import Duration
 from project_otto.timestamps import OdometryTimestamp
 from project_otto.uart import SerializableMessage
@@ -29,6 +30,7 @@ class TargetUpdateTurretState:
     acceleration: Vector[WorldFrame]
     has_target: bool
     mcb_timestamp: OdometryTimestamp
+    fire_rate: FireRate
     recommend_use_timed_shots: bool
     target_hit_time_offset: Duration
     target_pulse_interval: Duration
@@ -48,6 +50,7 @@ class TargetUpdateTurretState:
             Vector[WorldFrame](0, 0, 0),
             False,
             mcb_timestamp,
+            FireRate(0),
             False,
             Duration(0),
             Duration(0),
@@ -61,6 +64,7 @@ class TargetUpdateTurretState:
         velocity: Vector[WorldFrame],
         acceleration: Vector[WorldFrame],
         mcb_timestamp: OdometryTimestamp,
+        fire_rate: FireRate,
     ) -> "TargetUpdateTurretState":
         """
         Creates a new AutoAimTargetUpdateMessage communicating a selected target's estimated state.
@@ -70,6 +74,7 @@ class TargetUpdateTurretState:
             velocity: the target's velocity.
             acceleration: the target's acceleration.
             mcb_timestamp: the timestamp of the odometry used to compute this result.
+            fire_rate: a suggestion for the amount of ammunition to launch
         """
         return cls(
             position,
@@ -77,6 +82,7 @@ class TargetUpdateTurretState:
             acceleration,
             True,
             mcb_timestamp,
+            fire_rate,
             False,
             Duration(0),
             Duration(0),
@@ -93,6 +99,7 @@ class TargetUpdateTurretState:
         target_hit_time_offset: Duration,
         target_pulse_interval: Duration,
         target_window_duration: Duration,
+        fire_rate: FireRate = FireRate.HIGH,
     ) -> "TargetUpdateTurretState":
         """
         Creates a new TargetUpdateTurretState communicating a pulsing target's estimated state.
@@ -102,6 +109,7 @@ class TargetUpdateTurretState:
             velocity: the target's velocity.
             acceleration: the target's acceleration.
             mcb_timestamp: the timestamp of the odometry used to compute this result.
+            fire_rate: a suggestion for the amount of ammunition to launch
             target_hit_time_offset: the duration from the current time to the next pulse center.
             target_pulse_interval: the estimated interval between pulse centers.
             target_window_duration: the estimated duration of a pulse.
@@ -112,6 +120,7 @@ class TargetUpdateTurretState:
             acceleration,
             True,
             mcb_timestamp,
+            fire_rate,
             True,
             target_hit_time_offset,
             target_pulse_interval,
@@ -148,6 +157,8 @@ class TargetUpdateTurretState:
             *self.acceleration.as_tuple(),
             self.has_target,
             self.mcb_timestamp.time_microsecs,
+            # TODO: enable fire rate when MCB understands it
+            # self.fire_rate.value,
             self.recommend_use_timed_shots,
             self.target_hit_time_offset.duration_microsecs,
             self.target_pulse_interval.duration_microsecs,

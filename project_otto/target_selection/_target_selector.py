@@ -5,6 +5,7 @@ from project_otto.spatial import Position
 from project_otto.target_tracker import TrackedTarget
 from project_otto.timestamps import JetsonTimestamp
 
+from ._scored_target import ScoredTarget
 from ._target_selector_update_state import TargetSelectorUpdateState
 
 InTrackedTarget = TypeVar("InTrackedTarget", bound=TrackedTarget)
@@ -24,8 +25,8 @@ class TargetSelector(Generic[InTrackedTarget]):
         max_radius: the maximum radius for which a plate is associated with a selected robot.
     """
 
-    _robot_target: Optional[InTrackedTarget]
-    _plate_target: Optional[InTrackedTarget]
+    _robot_target: Optional[ScoredTarget[InTrackedTarget]]
+    _plate_target: Optional[ScoredTarget[InTrackedTarget]]
     _last_update_state: TargetSelectorUpdateState[InTrackedTarget]
     _identifier: BeybladeIdentifier[InTrackedTarget]
     _max_radius: float
@@ -46,7 +47,7 @@ class TargetSelector(Generic[InTrackedTarget]):
 
     def _reselect_plate(self, update_state: TargetSelectorUpdateState[InTrackedTarget]):
         if self._robot_target is not None:
-            robot_position = self._robot_target.latest_estimated_position
+            robot_position = self._robot_target.target.latest_estimated_position
             filtered_plates = [
                 plate
                 for plate in update_state.plates
@@ -62,24 +63,33 @@ class TargetSelector(Generic[InTrackedTarget]):
         """
         Returns the selected robot target.
         """
-        return self._robot_target
+        return self._robot_target.target if self._robot_target else None
 
     @property
     def plate_target(self) -> Optional[InTrackedTarget]:
         """
         Returns: the selected plate target.
         """
-        return self._plate_target
+        return self._plate_target.target if self._plate_target else None
+
+    @property
+    def target_with_score(self) -> Optional[ScoredTarget[InTrackedTarget]]:
+        """
+        Returns the (hopefully) optimal target and its associated score.
+        """
+        if self._robot_target is None or self._identifier.is_robot_beyblading(
+            self._robot_target.target
+        ):
+            return self._robot_target
+        else:
+            return self._plate_target
 
     @property
     def target(self) -> Optional[InTrackedTarget]:
         """
-        Returns: the selected (hopefully) optimal target.
+        Returns the (hopefully) optimal target.
         """
-        if self._robot_target is None or self._identifier.is_robot_beyblading(self._robot_target):
-            return self._robot_target
-        else:
-            return self._plate_target
+        return self.target_with_score.target if self.target_with_score else None
 
     @property
     def target_pulse_estimator(self) -> Optional[PulseEstimator[JetsonTimestamp]]:

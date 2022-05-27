@@ -1,5 +1,7 @@
 """Target selection rules."""
 from ._config import TargetSelectorConfiguration
+from ._fire_rate import FireRate
+from ._scored_target import ScoredTarget
 from ._select_target import select_target
 from ._target_selection_rules import (
     IdentityRule,
@@ -19,4 +21,6 @@ __all__ = [
     "TargetSelectorUpdateState",
     "IdentityRule",
     "TargetSelectorConfiguration",
+    "ScoredTarget",
+    "FireRate",
 ]
