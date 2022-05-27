@@ -4,6 +4,7 @@ from typing import Optional, Sequence, Tuple, TypeVar
 from project_otto.target_tracker import TrackedTarget
 
 from ._config import TargetSelectorConfiguration
+from ._scored_target import ScoredTarget
 from ._target_selection_rules import TargetSelectionRule
 
 TargetType = TypeVar("TargetType", bound="TrackedTarget")
@@ -13,7 +14,7 @@ def select_target(
     config: TargetSelectorConfiguration,
     rules: Sequence[Tuple[TargetSelectionRule, float]],
     targets: Sequence[TargetType],
-) -> Optional[TargetType]:
+) -> Optional[ScoredTarget[TargetType]]:
     """
     Finds the best target from a list of targets.
 
@@ -41,8 +42,9 @@ def select_target(
     if len(valid_targets) == 0:
         return None
 
-    min_target, _ = min(valid_targets, key=lambda target_score: target_score[1])
-    return min_target
+    target, score = min(valid_targets, key=lambda target_score: target_score[1])
+
+    return ScoredTarget(target, score)
 
 
 def _evaluate_target(

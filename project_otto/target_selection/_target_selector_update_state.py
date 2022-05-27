@@ -3,6 +3,8 @@ from typing import Callable, Generic, List, Optional, Sequence, TypeVar
 
 from project_otto.target_tracker import TrackedTarget
 
+from ._scored_target import ScoredTarget
+
 InTrackedTarget = TypeVar("InTrackedTarget", bound=TrackedTarget)
 
 
@@ -20,7 +22,7 @@ class TargetSelectorUpdateState(Generic[InTrackedTarget]):
         plates: a list of observed plate targets
     """
 
-    robot_selector: Callable[[Sequence[InTrackedTarget]], Optional[InTrackedTarget]]
-    plate_selector: Callable[[Sequence[InTrackedTarget]], Optional[InTrackedTarget]]
+    robot_selector: Callable[[Sequence[InTrackedTarget]], Optional[ScoredTarget[InTrackedTarget]]]
+    plate_selector: Callable[[Sequence[InTrackedTarget]], Optional[ScoredTarget[InTrackedTarget]]]
     robots: List[InTrackedTarget]
     plates: List[InTrackedTarget]

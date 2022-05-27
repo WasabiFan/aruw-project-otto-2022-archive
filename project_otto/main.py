@@ -52,6 +52,7 @@ from project_otto.target_detector import (
 )
 from project_otto.target_selection import (
     IdentityRule,
+    ScoredTarget,
     TargetSelector,
     TargetSelectorUpdateState,
     TurretDistanceRule,
@@ -286,7 +287,9 @@ class MainApplication:
     def _build_robot_selector(
         self,
         transform_provider: TurretTransformProvider,
-    ) -> Callable[[Sequence[OpenCVKalmanTrackedTarget]], Optional[OpenCVKalmanTrackedTarget]]:
+    ) -> Callable[
+        [Sequence[OpenCVKalmanTrackedTarget]], Optional[ScoredTarget[OpenCVKalmanTrackedTarget]]
+    ]:
 
         # TODO: pull rules from config, https://gitlab.com/aruw/vision/project-otto/-/issues/163
         rules = [
@@ -299,13 +302,16 @@ class MainApplication:
     def _build_plate_selector(
         self,
         transform_provider: TurretTransformProvider,
-    ) -> Callable[[Sequence[OpenCVKalmanTrackedTarget]], Optional[OpenCVKalmanTrackedTarget]]:
+    ) -> Callable[
+        [Sequence[OpenCVKalmanTrackedTarget]], Optional[ScoredTarget[OpenCVKalmanTrackedTarget]]
+    ]:
 
         # TODO: pull rules from config, https://gitlab.com/aruw/vision/project-otto/-/issues/163
+        plate_target = self._target_selector.plate_target
         rules = [
             # TODO: different rules for sentry
             (TurretDistanceRule(10, transform_provider), 0.5),
-            (IdentityRule(self._target_selector.plate_target), 0.25),
+            (IdentityRule(plate_target), 0.25),
         ]
 
         return lambda targets: select_target(self._config.target_selector, rules, targets)
@@ -319,15 +325,15 @@ class MainApplication:
 
         def _compute_target(turret: Turret) -> TargetUpdateTurretState:
             jetson_timestamp = turretid_to_timestamp[turret.turret_id]
-            if self._target_selector.target is None:
+            if self._target_selector.target_with_score is None:
                 aim_message = TargetUpdateTurretState.without_target(odometry_timestamp)
             elif estimator := self._target_selector.target_pulse_estimator:
                 jetson_target_time = estimator.round_up(jetson_timestamp)
                 offset_duration = jetson_target_time - jetson_timestamp
 
                 aim_message = TargetUpdateTurretState.with_timed_shots(
-                    self._target_selector.target.latest_estimated_position,
-                    self._target_selector.target.latest_estimated_velocity,
+                    self._target_selector.target_with_score.target.latest_estimated_position,
+                    self._target_selector.target_with_score.target.latest_estimated_velocity,
                     Vector[WorldFrame](0, 0, 0),
                     odometry_timestamp,
                     offset_duration,
@@ -335,11 +341,15 @@ class MainApplication:
                     estimator.duration,
                 )
             else:
+                fire_rate = self._target_selector.target_with_score.fire_rate(
+                    self._config.target_selector.fire_rate_score_threshold
+                )
                 aim_message = TargetUpdateTurretState.with_target(
-                    self._target_selector.target.latest_estimated_position,
-                    self._target_selector.target.latest_estimated_velocity,
+                    self._target_selector.target_with_score.target.latest_estimated_position,
+                    self._target_selector.target_with_score.target.latest_estimated_velocity,
                     Vector[WorldFrame](0, 0, 0),
                     odometry_timestamp,
+                    fire_rate,
                 )
             return aim_message
 

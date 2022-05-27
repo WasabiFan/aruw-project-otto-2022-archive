@@ -3,6 +3,7 @@ import struct
 from project_otto.frames import WorldFrame
 from project_otto.messages import AutoAimTargetUpdateMessage, TargetUpdateTurretState
 from project_otto.spatial import Position, Vector
+from project_otto.target_selection import FireRate
 from project_otto.time import Duration
 from project_otto.timestamps import OdometryTimestamp
 
@@ -37,6 +38,7 @@ def test__serialize():
                 acceleration,
                 has_target,
                 mcb_timestamp,
+                FireRate.LOW,
                 recommend_use_timed_shots,
                 target_hit_time_offset,
                 target_pulse_interval,
@@ -92,6 +94,7 @@ def test__without_target__initializes_empty_message_with_no_target():
         Vector[WorldFrame](0, 0, 0),
         False,
         timestamp,
+        FireRate.ZERO,
         False,
         Duration(0),
         Duration(0),
@@ -107,7 +110,9 @@ def test__with_target__initializes_populated_message_with_given_data():
     acceleration = Vector[WorldFrame](7, 8, 9)
 
     # When
-    message = TargetUpdateTurretState.with_target(position, velocity, acceleration, timestamp)
+    message = TargetUpdateTurretState.with_target(
+        position, velocity, acceleration, timestamp, FireRate.LOW
+    )
 
     # Then
     assert message == TargetUpdateTurretState(
@@ -116,6 +121,7 @@ def test__with_target__initializes_populated_message_with_given_data():
         acceleration,
         True,
         timestamp,
+        FireRate.LOW,
         False,
         Duration(0),
         Duration(0),
@@ -152,6 +158,7 @@ def test__with_timed_shots__initializes_populated_message_with_given_data():
         acceleration,
         True,
         timestamp,
+        FireRate.HIGH,
         True,
         target_hit_time_offset,
         target_pulse_interval,

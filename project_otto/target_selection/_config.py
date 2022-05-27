@@ -13,4 +13,5 @@ class TargetSelectorConfiguration:
     """
 
     maximum_score_threshold: Optional[float]
+    fire_rate_score_threshold: float
     max_radius: float

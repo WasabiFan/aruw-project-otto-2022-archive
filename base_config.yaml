@@ -82,6 +82,8 @@ tracker:
 
 target_selector:
   # maximum_score_threshold: None
+  # Maximum target score for which a fire rate is calculated
+  fire_rate_score_threshold: 100.0
   max_radius: 0.4
 
 robot_clusterer:
