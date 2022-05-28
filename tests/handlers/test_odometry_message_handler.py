@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
+import pytest
 from pytest import LogCaptureFixture
 
 from project_otto._camera_config import TurretGeometryConfiguration
@@ -25,7 +26,7 @@ from project_otto.frames import (
     WorldFrame,
 )
 from project_otto.geometry import Point
-from project_otto.handlers import OdometryMessageHandler
+from project_otto.handlers import OdometryMessageHandler, OdometryTimestampMonotonicityError
 from project_otto.image import Frameset, FrameSource
 from project_otto.messages import OdometryMessage
 from project_otto.odometry import ChassisOdometryState, TurretOdometryState
@@ -304,3 +305,86 @@ def test__buffer_entry_too_old(caplog: LogCaptureFixture):
         )
     ]
     assert odometry_buffer.num_entries == 1
+
+
+def test__non_monotone_messages_raises_error():
+    # Given
+    t1_time: int = 67345
+    t1_pitch: float = 123.6
+    t1_yaw: float = 297.1
+    t2_time: int = 67344
+    t2_pitch: float = 987.6
+    t2_yaw: float = 543.2
+
+    chassis_time_0: int = 67347
+    chassis_time_1: int = 67346
+
+    pos_x: float = 234.329
+    pos_y: float = 13214.345
+    pos_z: float = 538.2134
+    pitch: float = 69.42
+    yaw: float = 69.42
+    roll: float = 69.42
+
+    turrets_list: List[Tuple[int, float, float]] = [
+        (t1_time, t1_pitch, t1_yaw),
+        (t2_time, t2_pitch, t2_yaw),
+    ]
+
+    odometry_message_0 = OdometryMessage(
+        chassis_time_0, pos_x, pos_y, pos_z, pitch, yaw, roll, turrets_list
+    )
+
+    odometry_message_1 = OdometryMessage(
+        chassis_time_1, pos_x, pos_y, pos_z, pitch, yaw, roll, turrets_list
+    )
+
+    timestamp_0 = JetsonTimestamp(99999)
+    timestamp_1 = JetsonTimestamp(100000)
+
+    chassis_buffer = TimestampedHistoryBuffer[JetsonTimestamp, ChassisOdometryState](
+        1, Duration.from_microseconds(100000)
+    )
+
+    # Create a config, video dumper, and tracker
+    base_config_path = os.path.join(os.path.dirname(__file__), "../../base_config.yaml")
+    local_config_path = os.path.join(os.path.dirname(__file__), "../test_local_config.yaml")
+    config = load_merged_yaml_from_files(
+        [local_config_path, base_config_path], ApplicationConfiguration
+    )
+    tracker = TargetTracker(test_tracker_config, test_target_config, OpenCVKalmanTrackedTarget)
+
+    turret_dataclass_list: Dict[TurretId, Turret] = {
+        TurretId(0): Turret(
+            config,
+            TurretId(0),
+            DummyFrameSource(),
+            TimestampedHistoryBuffer(1, Duration(100000)),
+            IDENTITY_CONFIG,
+            None,
+            tracker,
+        ),
+        TurretId(1): Turret(
+            config,
+            TurretId(1),
+            DummyFrameSource(),
+            TimestampedHistoryBuffer(1, Duration(100000)),
+            IDENTITY_CONFIG,
+            None,
+            tracker,
+        ),
+    }
+    handler = OdometryMessageHandler(chassis_buffer, turret_dataclass_list)
+
+    # When
+    handler.handle(odometry_message_0, timestamp_0 + Duration(ODOMETRY_MANUAL_TIME_OFFSET_USECS))
+
+    # Then
+    expected_message = (
+        f"Provided entry with timestamp {chassis_time_1} us is not greater than "
+        + f"or equal to existing latest timestamp {chassis_time_0} us"
+    )
+    with pytest.raises(OdometryTimestampMonotonicityError, match=expected_message):
+        handler.handle(
+            odometry_message_1, timestamp_1 + Duration(ODOMETRY_MANUAL_TIME_OFFSET_USECS)
+        )
