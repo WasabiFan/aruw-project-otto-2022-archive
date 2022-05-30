@@ -99,9 +99,9 @@ class OdometryMessageHandler(RxHandler[OdometryMessage, JetsonTimestamp]):
             self._chassis.add(
                 timestamp - Duration(ODOMETRY_MANUAL_TIME_OFFSET_USECS), chassis_odometry_state
             )
-        except BufferEntryTooOldError[JetsonTimestamp] as e:
+        except BufferEntryTooOldError as e:
             e: BufferEntryTooOldError[JetsonTimestamp]
-            logging.warn(f"Failed to register new chassis odometry data: {e}")
+            logging.warning(f"Failed to register new chassis odometry data: {e}")
 
         for id, turret in self._turrets.items():
             if id.id < 0 or id.id >= len(msg.turrets):
