@@ -256,6 +256,14 @@ def test__buffer_entry_too_old(caplog: LogCaptureFixture):
     ] = TimestampedHistoryBuffer(100, Duration.from_microseconds(1000))
 
     existing_timestamp = JetsonTimestamp(1000)
+    chassis_buffer.add(
+        existing_timestamp,
+        ChassisOdometryState(
+            Position[WorldFrame].of_origin(),
+            Orientation[WorldFrame].of_identity(),
+            OdometryTimestamp(0),
+        ),
+    )
     odometry_buffer.add(
         existing_timestamp,
         TurretOdometryState(
@@ -300,9 +308,15 @@ def test__buffer_entry_too_old(caplog: LogCaptureFixture):
         (
             "root",
             logging.WARNING,
+            "Failed to register new chassis odometry data: Provided entry with timestamp 998 us is"
+            + " not newer than existing latest timestamp 1000 us",
+        ),
+        (
+            "root",
+            logging.WARNING,
             "Failed to register new turret 0 odometry data: Provided entry with timestamp 998 us "
             + "is not newer than existing latest timestamp 1000 us",
-        )
+        ),
     ]
     assert odometry_buffer.num_entries == 1
 
