@@ -99,7 +99,7 @@ class TargetUpdateTurretState:
         target_hit_time_offset: Duration,
         target_pulse_interval: Duration,
         target_window_duration: Duration,
-        fire_rate: FireRate = FireRate.HIGH,
+        fire_rate: FireRate,
     ) -> "TargetUpdateTurretState":
         """
         Creates a new TargetUpdateTurretState communicating a pulsing target's estimated state.
@@ -151,14 +151,13 @@ class TargetUpdateTurretState:
 
         """
         return struct.pack(
-            "<9f?I?III",
+            "<9f?IB?III",
             *self.position.as_tuple(),
             *self.velocity.as_tuple(),
             *self.acceleration.as_tuple(),
             self.has_target,
             self.mcb_timestamp.time_microsecs,
-            # TODO: enable fire rate when MCB understands it
-            # self.fire_rate.value,
+            self.fire_rate.value,
             self.recommend_use_timed_shots,
             self.target_hit_time_offset.duration_microsecs,
             self.target_pulse_interval.duration_microsecs,

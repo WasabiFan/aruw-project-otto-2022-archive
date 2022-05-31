@@ -74,10 +74,11 @@ def test__serialize():
 
     assert bytes[36:37] == struct.pack("<?", True)
     assert bytes[37:41] == struct.pack("<I", timestamp_int)
-    assert bytes[41:42] == struct.pack("<?", recommend_use_timed_shots)
-    assert bytes[42:46] == struct.pack("<I", target_hit_time_offset.duration_microsecs)
-    assert bytes[46:50] == struct.pack("<I", target_pulse_interval.duration_microsecs)
-    assert bytes[50:54] == struct.pack("<I", target_window_duration.duration_microsecs)
+    assert bytes[41:42] == struct.pack("<B", FireRate.LOW.value)
+    assert bytes[42:43] == struct.pack("<?", recommend_use_timed_shots)
+    assert bytes[43:47] == struct.pack("<I", target_hit_time_offset.duration_microsecs)
+    assert bytes[47:51] == struct.pack("<I", target_pulse_interval.duration_microsecs)
+    assert bytes[51:55] == struct.pack("<I", target_window_duration.duration_microsecs)
 
 
 def test__without_target__initializes_empty_message_with_no_target():
@@ -149,6 +150,7 @@ def test__with_timed_shots__initializes_populated_message_with_given_data():
         target_hit_time_offset,
         target_pulse_interval,
         target_window_duration,
+        FireRate.HIGH,
     )
 
     # Then

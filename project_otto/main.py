@@ -51,6 +51,7 @@ from project_otto.target_detector import (
     WorldDetectedTargetSet,
 )
 from project_otto.target_selection import (
+    FireRate,
     IdentityRule,
     ScoredTarget,
     TargetSelector,
@@ -339,6 +340,7 @@ class MainApplication:
                     offset_duration,
                     estimator.interval,
                     estimator.duration,
+                    FireRate.HIGH,
                 )
             else:
                 fire_rate = self._target_selector.target_with_score.fire_rate(
