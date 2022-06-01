@@ -15,6 +15,7 @@ from project_otto.application_config import (
     TargetConfiguration,
     TrackerConfiguration,
 )
+from project_otto.beyblade_identification import BeybladeIdentifier, BeybladeIdentifierConfiguration
 from project_otto.config_deserialization import load_merged_yaml_from_files
 from project_otto.frames import (
     ChassisOdometryReferencePointFrame,
@@ -31,6 +32,7 @@ from project_otto.image import Frameset, FrameSource
 from project_otto.messages import OdometryMessage
 from project_otto.odometry import ChassisOdometryState, TurretOdometryState
 from project_otto.spatial import MeasuredPosition, Orientation, Position, Transform
+from project_otto.target_selection import TargetSelector
 from project_otto.target_tracker import OpenCVKalmanTrackedTarget, TargetTracker, TrackedTarget
 from project_otto.time import Duration, TimestampedHistoryBuffer
 from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
@@ -128,6 +130,17 @@ test_target_config = TargetConfiguration(
         ]
     ),
 )
+test_beyblade_id_config = BeybladeIdentifierConfiguration(
+    max_radius=0.0,
+    pulse_indicator_target_radius=0.0,
+    pulse_interpolation_coefficient=0.0,
+    pulse_duration_prior=Duration(0),
+    pulse_interval_prior=Duration(0),
+    relative_velocity_magnitude_threshold=0.0,
+    enter_interpolation_coefficient=0.0,
+    exit_interpolation_coefficient=0.0,
+    indicator_threshold=0.0,
+)
 
 
 def test__create_state_and_load_into_buffer():
@@ -170,6 +183,9 @@ def test__create_state_and_load_into_buffer():
         [local_config_path, base_config_path], ApplicationConfiguration
     )
     tracker = TargetTracker(test_tracker_config, test_target_config, OpenCVKalmanTrackedTarget)
+    selector = TargetSelector[OpenCVKalmanTrackedTarget](
+        BeybladeIdentifier(test_beyblade_id_config), 0.0
+    )
 
     turret_dataclass_list: Dict[TurretId, Turret] = {
         TurretId(0): Turret(
@@ -180,6 +196,8 @@ def test__create_state_and_load_into_buffer():
             IDENTITY_CONFIG,
             None,
             tracker,
+            tracker,
+            selector,
         ),
         TurretId(1): Turret(
             config,
@@ -189,6 +207,8 @@ def test__create_state_and_load_into_buffer():
             IDENTITY_CONFIG,
             None,
             tracker,
+            tracker,
+            selector,
         ),
     }
     handler: OdometryMessageHandler = OdometryMessageHandler(chassis_buffer, turret_dataclass_list)
@@ -280,6 +300,9 @@ def test__buffer_entry_too_old(caplog: LogCaptureFixture):
         [local_config_path, base_config_path], ApplicationConfiguration
     )
     tracker = TargetTracker(test_tracker_config, test_target_config, OpenCVKalmanTrackedTarget)
+    selector = TargetSelector[OpenCVKalmanTrackedTarget](
+        BeybladeIdentifier(test_beyblade_id_config), 0.0
+    )
 
     turret_dataclass_list: Dict[TurretId, Turret] = {
         TurretId(0): Turret(
@@ -290,6 +313,8 @@ def test__buffer_entry_too_old(caplog: LogCaptureFixture):
             IDENTITY_CONFIG,
             None,
             tracker,
+            tracker,
+            selector,
         ),
     }
 
@@ -367,6 +392,9 @@ def test__non_monotone_messages_raises_error():
         [local_config_path, base_config_path], ApplicationConfiguration
     )
     tracker = TargetTracker(test_tracker_config, test_target_config, OpenCVKalmanTrackedTarget)
+    selector = TargetSelector[OpenCVKalmanTrackedTarget](
+        BeybladeIdentifier(test_beyblade_id_config), 0.0
+    )
 
     turret_dataclass_list: Dict[TurretId, Turret] = {
         TurretId(0): Turret(
@@ -377,6 +405,8 @@ def test__non_monotone_messages_raises_error():
             IDENTITY_CONFIG,
             None,
             tracker,
+            tracker,
+            selector,
         ),
         TurretId(1): Turret(
             config,
@@ -386,6 +416,8 @@ def test__non_monotone_messages_raises_error():
             IDENTITY_CONFIG,
             None,
             tracker,
+            tracker,
+            selector,
         ),
     }
     handler = OdometryMessageHandler(chassis_buffer, turret_dataclass_list)

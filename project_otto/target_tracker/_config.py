@@ -56,6 +56,8 @@ class TargetConfiguration:
         if np.any(self.intrinsic_noise < 0):
             raise ValueError("Expected intrinsic_noise to have non-negative entries.")
 
+        # TODO: Check for valid init derivative variance
+
 
 @dataclass
 class TrackerConfiguration:

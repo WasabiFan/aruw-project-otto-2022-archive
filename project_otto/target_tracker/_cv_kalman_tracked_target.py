@@ -6,7 +6,7 @@ import numpy.typing as npt
 from cv2.cv2 import CV_64F, KalmanFilter  # pyright: ignore[reportUnknownVariableType]
 
 from project_otto.frames import WorldFrame
-from project_otto.spatial import MeasuredPosition, Position, Vector
+from project_otto.spatial import LinearUncertainty, MeasuredPosition, Position, Vector
 from project_otto.target_tracker._config import TargetConfiguration
 from project_otto.target_tracker._tracked_target import TrackedTarget
 from project_otto.timestamps import JetsonTimestamp
@@ -84,7 +84,7 @@ class OpenCVKalmanTrackedTarget(TrackedTarget):
         # covariance and large diagonal matrix for covariance respectively.
         self._t = init_timestamp
         self._k_filter.statePost = np.zeros((self._n * self._m,), dtype=np.float64)
-        self._k_filter.statePost[: self._n] = np.array(init_measurement.position.as_tuple())
+        self._k_filter.statePost[: self._m] = np.array(init_measurement.position.as_tuple())
 
         self._k_filter.errorCovPost = _build_initial_covariance(config)
 
@@ -113,11 +113,11 @@ class OpenCVKalmanTrackedTarget(TrackedTarget):
         return self._t
 
     @property
-    def latest_uncertainty(self) -> Vector[WorldFrame]:
+    def latest_uncertainty(self) -> LinearUncertainty[WorldFrame]:
         """
         The latest uncertainty matrix.
         """
-        return Vector.from_values(np.diag(self._k_filter.errorCovPost)[:3])
+        return LinearUncertainty(self._k_filter.errorCovPost[:3, :3])
 
     def extrapolate_position(self, timestamp: JetsonTimestamp) -> Position[WorldFrame]:
         """

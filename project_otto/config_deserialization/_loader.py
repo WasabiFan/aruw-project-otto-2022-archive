@@ -16,9 +16,18 @@ from ._type_categories import is_primitive_type, is_special_type
 Construct = TypeVar("Construct")
 
 
-def array_constructor(loader: yaml.FullLoader, node: yaml.SequenceNode) -> npt.NDArray[np.float64]:
+def array_constructor(
+    loader: yaml.FullLoader, node: Union[yaml.SequenceNode, yaml.MappingNode]
+) -> npt.NDArray[np.float64]:
     """YAML Constructor for numpy arrays."""
-    ar: npt.NDArray[np.float64] = np.array(loader.construct_sequence(node, deep=True))
+    # Provides way to specify shape for array by creating a dict with "values" and "shape"
+    # attributes.
+    if isinstance(node, yaml.MappingNode):
+        mapping: Dict[Any, Any] = loader.construct_mapping(node, deep=True)
+        ar: npt.NDArray[np.float64] = np.array(mapping["values"])
+        ar = np.reshape(ar, tuple(mapping["shape"]))
+    else:
+        ar: npt.NDArray[np.float64] = np.array(loader.construct_sequence(node, deep=True))
     return ar
 
 

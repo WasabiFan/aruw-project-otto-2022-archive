@@ -77,8 +77,10 @@ class TargetSelector(Generic[InTrackedTarget]):
         """
         Returns the (hopefully) optimal target and its associated score.
         """
-        if self._robot_target is None or self._identifier.is_robot_beyblading(
-            self._robot_target.target
+        if (
+            self._robot_target is None
+            or self._identifier.is_robot_beyblading(self._robot_target.target)
+            or self.plate_target is None
         ):
             return self._robot_target
         else:

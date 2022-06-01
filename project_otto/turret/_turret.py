@@ -1,6 +1,6 @@
 import logging
 from dataclasses import dataclass
-from typing import Optional, Set
+from typing import Callable, Optional, Sequence, Set
 
 from project_otto.application_config import ApplicationConfiguration, TurretGeometryConfiguration
 from project_otto.data_logging import VideoDumper
@@ -18,14 +18,24 @@ from project_otto.robomaster import RobotIdentity
 from project_otto.spatial import Orientation, Position, Transform
 from project_otto.target_detector import (
     CameraRelativeDetectedTargetSet,
+    DetectedTargetPosition,
     DetectedTargetRegion,
     ImageDetectedTargetSet,
     WorldDetectedTargetSet,
     prune_invalid_targets,
 )
+from project_otto.target_selection import (
+    IdentityRule,
+    ScoredTarget,
+    TargetSelector,
+    TargetSelectorUpdateState,
+    TurretDistanceRule,
+    TurretRotationDifferenceRule,
+    select_target,
+)
 from project_otto.target_tracker import OpenCVKalmanTrackedTarget, TargetTracker
 from project_otto.time import TimestampedHistoryBuffer
-from project_otto.timestamps import JetsonTimestamp
+from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
 from project_otto.transform_providers import TurretTransformProvider
 
 
@@ -60,6 +70,7 @@ class TurretUpdateResult:
     chassis_odometry: ChassisOdometryState
     rejected_detected_plates: Set[DetectedTargetRegion]
     filtered_plates: Set[DetectedTargetRegion]
+    world_detected_target_set: WorldDetectedTargetSet
 
 
 @dataclass
@@ -88,6 +99,8 @@ class Turret:
     turret_identity: TurretGeometryConfiguration
     video_dumper: Optional[VideoDumper[Frameset[ColorCameraFrame, JetsonTimestamp]]]
     target_tracker: TargetTracker[OpenCVKalmanTrackedTarget]
+    robot_tracker: TargetTracker[OpenCVKalmanTrackedTarget]
+    target_selector: TargetSelector[OpenCVKalmanTrackedTarget]
 
     def update(
         self,
@@ -106,7 +119,7 @@ class Turret:
         provider for use outside of this function.
 
         Args:
-            robot_identity: The current robot identity during this update cycle.
+            referee_robot_id: The current robot identity during this update cycle.
             frameset: The camera image used this update cycle.
             detections: The set of detected plates used to update the tracker.
             chassis_buffer: The odometry buffer for chassis information.
@@ -154,6 +167,40 @@ class Turret:
             chassis_odometry,
             detections.plates.difference(filtered_plates.plates),
             filtered_plates.plates,
+            world_relative_detected_target_set,
+        )
+
+    def update_robots(
+        self,
+        positions: Set[DetectedTargetPosition[WorldFrame]],
+        time: JetsonTimestamp,
+    ):
+        """
+        Updates robot virtual plate tracker using positions provided by a global robot clusterer.
+
+        Args:
+            positions: deduced robot positions.
+            time: the timestamp associated with the positions.
+        """
+        self.robot_tracker.update(
+            WorldDetectedTargetSet(
+                positions,
+                time,
+                OdometryTimestamp(0),  # TODO: unused
+            )
+        )
+
+    def update_selector(self, transform_provider: TurretTransformProvider):
+        """
+        Runs selection logic.
+        """
+        self.target_selector.update(
+            TargetSelectorUpdateState(
+                robot_selector=self._build_robot_selector(transform_provider),
+                plate_selector=self._build_plate_selector(transform_provider),
+                robots=self.robot_tracker.all_tracked_targets,
+                plates=self.target_tracker.all_tracked_targets,
+            )
         )
 
     # Searches a chassis buffer for a specific timestamp.
@@ -230,3 +277,33 @@ class Turret:
             turret_to_launcher_transform,
             turret_to_camera_transform,
         )
+
+    def _build_robot_selector(
+        self,
+        transform_provider: TurretTransformProvider,
+    ) -> Callable[
+        [Sequence[OpenCVKalmanTrackedTarget]], Optional[ScoredTarget[OpenCVKalmanTrackedTarget]]
+    ]:
+
+        # TODO: pull rules from config, https://gitlab.com/aruw/vision/project-otto/-/issues/163
+        rules = [
+            (TurretDistanceRule(10, transform_provider), 0.5),
+            (TurretRotationDifferenceRule(transform_provider), 2),
+        ]
+
+        return lambda targets: select_target(self.config.target_selector, rules, targets)
+
+    def _build_plate_selector(
+        self, transform_provider: TurretTransformProvider
+    ) -> Callable[
+        [Sequence[OpenCVKalmanTrackedTarget]], Optional[ScoredTarget[OpenCVKalmanTrackedTarget]]
+    ]:
+
+        # TODO: pull rules from config, https://gitlab.com/aruw/vision/project-otto/-/issues/163
+        rules = [
+            # TODO: different rules for sentry
+            (TurretDistanceRule(10, transform_provider), 0.5),
+            (IdentityRule(self.target_selector.plate_target), 0.25),
+        ]
+
+        return lambda targets: select_target(self.config.target_selector, rules, targets)

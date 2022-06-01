@@ -3,10 +3,12 @@ from typing import Callable, Dict, Optional, TypeVar
 
 from project_otto._camera_config import RealsenseConfig
 from project_otto.application_config import ApplicationConfiguration, VideoDumperConfiguration
+from project_otto.beyblade_identification import BeybladeIdentifier
 from project_otto.data_logging import LogDirectorySelector, VideoDumper
 from project_otto.frames import ColorCameraFrame
 from project_otto.image import Frameset, FrameSource
 from project_otto.odometry import TurretOdometryState
+from project_otto.target_selection import TargetSelector
 from project_otto.target_tracker import OpenCVKalmanTrackedTarget, TargetTracker
 from project_otto.time import TimestampedHistoryBuffer
 from project_otto.timestamps import JetsonTimestamp
@@ -91,13 +93,22 @@ def init_turrets(
         raise ValueError("Config turret and camera ids don't match.")
 
     turret_dict: Dict[TurretId, Turret] = {}
-    for id, framesource in cameras.items():
+    for id, framesource in sorted(cameras.items(), key=lambda item: item[0]):
         odom_buffer = TimestampedHistoryBuffer[JetsonTimestamp, TurretOdometryState].from_config(
             config.odometry_buffer
         )
 
         target_tracker = TargetTracker(
             config.tracker, config.target_estimation, OpenCVKalmanTrackedTarget
+        )
+
+        robot_tracker = TargetTracker(
+            config.tracker, config.target_estimation, OpenCVKalmanTrackedTarget
+        )
+
+        target_selector = TargetSelector[OpenCVKalmanTrackedTarget](
+            BeybladeIdentifier[OpenCVKalmanTrackedTarget](config.beyblade_identifier),
+            max_radius=config.target_selector.max_radius,
         )
 
         # Initialize the log directory and video dumper directory
@@ -122,5 +133,7 @@ def init_turrets(
             config.turret_info[id],
             video_dumper,
             target_tracker,
+            robot_tracker,
+            target_selector,
         )
     return turret_dict

@@ -9,14 +9,13 @@ import os
 from threading import Thread
 from time import perf_counter
 from types import TracebackType
-from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Type
+from typing import Any, Dict, List, Optional, Sequence, Set, Type
 
 import numpy as np
 import numpy.typing as npt
 import torch
 
 from project_otto.application_config import ApplicationConfiguration
-from project_otto.beyblade_identification import BeybladeIdentifier
 from project_otto.config_deserialization import load_merged_yaml_from_files
 from project_otto.data_logging import (
     HWAccelVideoDumper,
@@ -45,25 +44,11 @@ from project_otto.odometry import ChassisOdometryState
 from project_otto.robomaster import TeamColor
 from project_otto.robot_clustering import ObserverState, RobotClusterer
 from project_otto.spatial import LinearUncertainty, MeasuredPosition, Position, Vector
-from project_otto.target_detector import (
-    DetectedTargetPosition,
-    LightningTargetDetector,
-    WorldDetectedTargetSet,
-)
-from project_otto.target_selection import (
-    FireRate,
-    IdentityRule,
-    ScoredTarget,
-    TargetSelector,
-    TargetSelectorUpdateState,
-    TurretDistanceRule,
-    TurretRotationDifferenceRule,
-    select_target,
-)
-from project_otto.target_tracker import OpenCVKalmanTrackedTarget, TargetTracker
+from project_otto.target_detector import DetectedTargetPosition, LightningTargetDetector
+from project_otto.target_selection import FireRate
+from project_otto.target_tracker import OpenCVKalmanTrackedTarget
 from project_otto.time import TimestampedHistoryBuffer
-from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
-from project_otto.transform_providers import TurretTransformProvider
+from project_otto.timestamps import JetsonTimestamp
 from project_otto.turret import Turret, TurretId, TurretUpdateResult, init_cameras, init_turrets
 from project_otto.uart import CppSerialSerial, PerseveringReceiver, RxHandler, Transceiver
 from project_otto.update_rate_monitor import UpdateRateMonitor
@@ -197,7 +182,6 @@ class MainApplication:
 
         logging.info("Loading detector model...")
         self._detector = LightningTargetDetector.from_weights_checkpoint(self._config.detector)
-        # self._detector = ArucoDetector(TeamColor.BLUE)
 
         logging.info("Starting comms thread...")
         self._uart_thread = Thread(
@@ -223,21 +207,8 @@ class MainApplication:
 
         logging.info("Initializing Trackers...")
 
-        self._plate_tracker = TargetTracker(
-            self._config.tracker, self._config.target_estimation, OpenCVKalmanTrackedTarget
-        )
-
         self._robot_clusterer = RobotClusterer[OpenCVKalmanTrackedTarget].from_config(
             self._config.robot_clusterer
-        )
-
-        self._robot_tracker = TargetTracker(
-            self._config.tracker, self._config.target_estimation, OpenCVKalmanTrackedTarget
-        )
-
-        self._target_selector = TargetSelector[OpenCVKalmanTrackedTarget](
-            BeybladeIdentifier[OpenCVKalmanTrackedTarget](self._config.beyblade_identifier),
-            max_radius=self._config.target_selector.max_radius,
         )
 
         end_time = time.perf_counter()
@@ -285,56 +256,79 @@ class MainApplication:
             RefereeRobotIDMessageHandler(self._robot_identity_manager),
         ]
 
-    def _build_robot_selector(
+    # TODO: Boilerplate with target tracker
+    def _merge_tracked_targets(
         self,
-        transform_provider: TurretTransformProvider,
-    ) -> Callable[
-        [Sequence[OpenCVKalmanTrackedTarget]], Optional[ScoredTarget[OpenCVKalmanTrackedTarget]]
-    ]:
+        tracked_target_list_1: List[OpenCVKalmanTrackedTarget],
+        tracked_target_list_2: List[OpenCVKalmanTrackedTarget],
+        max_radius: float,
+    ):
+        merged_list = tracked_target_list_1.copy()
+        for tracked_target_2 in tracked_target_list_2:
+            closest_target = min(
+                merged_list,
+                key=lambda target: Position.distance(
+                    tracked_target_2.latest_estimated_position, target.latest_estimated_position
+                ),
+                default=None,
+            )
+            if (
+                closest_target is not None
+                and Position.distance(
+                    closest_target.latest_estimated_position,
+                    tracked_target_2.latest_estimated_position,
+                )
+                <= max_radius
+            ):
+                merged_list[merged_list.index(closest_target)] = OpenCVKalmanTrackedTarget(
+                    self._config.target_estimation,
+                    MeasuredPosition.mean(
+                        MeasuredPosition(
+                            closest_target.latest_estimated_position,
+                            closest_target.latest_uncertainty,
+                        ),
+                        MeasuredPosition(
+                            tracked_target_2.latest_estimated_position,
+                            tracked_target_2.latest_uncertainty,
+                        ),
+                    ),
+                    closest_target.latest_update_timestamp,
+                    0,
+                )
+            else:
+                merged_list.append(tracked_target_2)
 
-        # TODO: pull rules from config, https://gitlab.com/aruw/vision/project-otto/-/issues/163
-        rules = [
-            (TurretDistanceRule(10, transform_provider), 0.5),
-            (TurretRotationDifferenceRule(transform_provider), 2),
-        ]
-
-        return lambda targets: select_target(self._config.target_selector, rules, targets)
-
-    def _build_plate_selector(
-        self,
-        transform_provider: TurretTransformProvider,
-    ) -> Callable[
-        [Sequence[OpenCVKalmanTrackedTarget]], Optional[ScoredTarget[OpenCVKalmanTrackedTarget]]
-    ]:
-
-        # TODO: pull rules from config, https://gitlab.com/aruw/vision/project-otto/-/issues/163
-        plate_target = self._target_selector.plate_target
-        rules = [
-            # TODO: different rules for sentry
-            (TurretDistanceRule(10, transform_provider), 0.5),
-            (IdentityRule(plate_target), 0.25),
-        ]
-
-        return lambda targets: select_target(self._config.target_selector, rules, targets)
+        return merged_list
 
     def _send_auto_aim_update_to_host(
         self,
         turretid_to_timestamp: Dict[TurretId, JetsonTimestamp],
     ):
-        odometry_timestamp = self._plate_tracker.world_state_odometry_timestamp
+        # TODO: distasteful
+        odometry_timestamp = self._turrets[
+            TurretId(0)
+        ].target_tracker.world_state_odometry_timestamp
         assert odometry_timestamp is not None
 
         def _compute_target(turret: Turret) -> TargetUpdateTurretState:
             jetson_timestamp = turretid_to_timestamp[turret.turret_id]
-            if self._target_selector.target_with_score is None:
+            if turret.target_selector.target_with_score is not None:
+                fire_rate = turret.target_selector.target_with_score.fire_rate(
+                    turret.config.target_selector.fire_rate_score_threshold
+                )
+
+                score = turret.target_selector.target_with_score.score
+
+                print(f"sending {turret.turret_id} fire rate {fire_rate} derived from {score}")
+            if turret.target_selector.target_with_score is None:
                 aim_message = TargetUpdateTurretState.without_target(odometry_timestamp)
-            elif estimator := self._target_selector.target_pulse_estimator:
+            elif estimator := turret.target_selector.target_pulse_estimator:
                 jetson_target_time = estimator.round_up(jetson_timestamp)
                 offset_duration = jetson_target_time - jetson_timestamp
 
                 aim_message = TargetUpdateTurretState.with_timed_shots(
-                    self._target_selector.target_with_score.target.latest_estimated_position,
-                    self._target_selector.target_with_score.target.latest_estimated_velocity,
+                    turret.target_selector.target_with_score.target.latest_estimated_position,
+                    turret.target_selector.target_with_score.target.latest_estimated_velocity,
                     Vector[WorldFrame](0, 0, 0),
                     odometry_timestamp,
                     offset_duration,
@@ -343,20 +337,23 @@ class MainApplication:
                     FireRate.HIGH,
                 )
             else:
-                fire_rate = self._target_selector.target_with_score.fire_rate(
+                fire_rate = turret.target_selector.target_with_score.fire_rate(
                     self._config.target_selector.fire_rate_score_threshold
                 )
                 aim_message = TargetUpdateTurretState.with_target(
-                    self._target_selector.target_with_score.target.latest_estimated_position,
-                    self._target_selector.target_with_score.target.latest_estimated_velocity,
+                    turret.target_selector.target_with_score.target.latest_estimated_position,
+                    turret.target_selector.target_with_score.target.latest_estimated_velocity,
                     Vector[WorldFrame](0, 0, 0),
                     odometry_timestamp,
                     fire_rate,
                 )
             return aim_message
 
-        turret_states = list(map(_compute_target, self._turrets.values()))
-        self._mcb_comms.send(AutoAimTargetUpdateMessage(turret_states))
+        ordered_turret_ids = sorted(self._turrets.keys(), key=lambda key: key.id)
+        turret_targets = list(
+            map(_compute_target, [self._turrets[key] for key in ordered_turret_ids])
+        )
+        self._mcb_comms.send(AutoAimTargetUpdateMessage(turret_targets))
 
     def _update_fps_logging(self):
         time_since_fps_log = self._update_rate_monitor.duration_since_reset
@@ -373,7 +370,7 @@ class MainApplication:
                 + f"{average_fps:.2f}"
             )
             if average_fps < self._config.core.fps_log_low_fps_threshold:
-                logging.warn(f"Average FPS below {self._config.core.fps_log_low_fps_threshold}")
+                logging.warning(f"Average FPS below {self._config.core.fps_log_low_fps_threshold}")
 
     def run_forever(self):
         """
@@ -391,7 +388,7 @@ class MainApplication:
 
             robot_identity = self._robot_identity_manager.identity
             if robot_identity is None:
-                logging.warn("No known robot ID, skipping frame processing")
+                logging.warning("No known robot ID, skipping frame processing")
                 continue
 
             did_find_odometry = True
@@ -434,53 +431,55 @@ class MainApplication:
             if not did_find_odometry:
                 continue
 
-            # TODO: Placeholder plate tracker rn, must fix before merge
-            self._plate_tracker = self._turrets[TurretId(0)].target_tracker
+            chronological_turret_ids = sorted(
+                turret_ids, key=lambda turret_id: turretid_to_frameset[turret_id].time
+            )
+
+            merged_target_list = []
+            for turret_id in turret_ids:
+                merged_target_list = self._merge_tracked_targets(
+                    merged_target_list,
+                    self._turrets[turret_id].target_tracker.all_tracked_targets,
+                    0.1,
+                )  # TODO: AHAHADSKFJAKSD
 
             # Define the timestamp we're going to use to update the shared clusterers
-            current_frameset_time: JetsonTimestamp = turretid_to_frameset[TurretId(0)].time
+            current_frameset_time: JetsonTimestamp = turretid_to_frameset[
+                chronological_turret_ids[-1]
+            ].time
             observer_state = ObserverState(
                 turretid_to_turret_update_result[TurretId(0)].chassis_odometry.position
             )
             self._robot_clusterer.update(
                 observer_state=observer_state,
-                targets=self._plate_tracker.all_tracked_targets,
+                targets=merged_target_list,
                 current_time=current_frameset_time,
             )
 
             # Robots don't have confidence or color, but we need a WorldDetectedTargetSet.
             # TODO: Fix the data structures so that we don't need to build a dummy target set.
-            clustered_detected_target_positions = _positions_to_robot_targets(
-                detection_confidence=1.0,
-                team_color=TeamColor.BLUE,
-                uncertainty=LinearUncertainty[WorldFrame].from_variances(
-                    *[self._config.robot_uncertainty.robot_position_variance] * 3
-                ),
-                positions=self._robot_clusterer.targets(observer_state),
-            )
-
-            self._robot_tracker.update(
-                WorldDetectedTargetSet(
-                    positions=clustered_detected_target_positions,
-                    jetson_timestamp=current_frameset_time,
-                    # TODO: odometry timestamp is unused
-                    odometry_timestamp=OdometryTimestamp(0),
+            for turret_id in turret_ids:
+                current_frameset_time: JetsonTimestamp = turretid_to_frameset[turret_id].time
+                observer_state = ObserverState(
+                    turretid_to_turret_update_result[turret_id].chassis_odometry.position
                 )
-            )
-
-            # Update selected target
-            self._target_selector.update(
-                TargetSelectorUpdateState(
-                    robot_selector=self._build_robot_selector(
-                        turretid_to_turret_update_result[TurretId(0)].transform_provider
+                clustered_detected_target_positions = _positions_to_robot_targets(
+                    detection_confidence=1.0,
+                    team_color=TeamColor.BLUE,
+                    uncertainty=LinearUncertainty[WorldFrame].from_variances(
+                        *[self._config.robot_uncertainty.robot_position_variance] * 3
                     ),
-                    plate_selector=self._build_plate_selector(
-                        turretid_to_turret_update_result[TurretId(0)].transform_provider
-                    ),
-                    robots=self._robot_tracker.all_tracked_targets,
-                    plates=self._plate_tracker.all_tracked_targets,
+                    positions=self._robot_clusterer.targets(observer_state),
                 )
-            )
+
+                self._turrets[turret_id].update_robots(
+                    clustered_detected_target_positions, current_frameset_time
+                )
+
+                # Update selected target
+                self._turrets[turret_id].update_selector(
+                    turretid_to_turret_update_result[turret_id].transform_provider
+                )
 
             # Force a reselection if asked
             target_select_message = self._target_selection_request_manager.consume_queued_request()
@@ -489,13 +488,17 @@ class MainApplication:
                     f"Received target reselection message {target_select_message.request_id}"
                 )
 
-                original_target = self._target_selector.robot_target
-                self._target_selector.reselect()
-                new_target = self._target_selector.robot_target
-                original_id = original_target.instance_id if original_target else None
-                new_id = new_target.instance_id if new_target else None
+                for turret_id in turret_ids:
+                    original_target = self._turrets[turret_id].target_selector.robot_target
+                    self._turrets[turret_id].target_selector.reselect()
+                    new_target = self._turrets[turret_id].target_selector.robot_target
+                    original_id = original_target.instance_id if original_target else None
+                    new_id = new_target.instance_id if new_target else None
 
-                logging.info(f"Performed target reselection: {original_id} -> {new_id}")
+                    logging.info(
+                        f"Performed target reselection for turret {turret_id.id}: {original_id} -> "
+                        + f"{new_id}"
+                    )
 
             if self._streaming_handler.has_client:
                 frame_list: List[npt.NDArray[np.uint8]] = []
@@ -527,36 +530,37 @@ class MainApplication:
                     )
                     debug.render_estimate_uncertainties(turret.target_tracker.all_tracked_targets)
                     debug.render_estimated_target_positions(
-                        self._robot_tracker.all_tracked_targets,
+                        turret.robot_tracker.all_tracked_targets,
                         is_robot=True,
                     )
                     debug.render_identities(
-                        self._robot_tracker.all_tracked_targets,
+                        turret.robot_tracker.all_tracked_targets,
                         selected_instance_id=(
-                            self._target_selector.robot_target.instance_id
-                            if self._target_selector.robot_target
+                            turret.target_selector.robot_target.instance_id
+                            if turret.target_selector.robot_target
                             else None
                         ),
                         is_active_aim_target=(
-                            self._target_selector.target is self._target_selector.robot_target
+                            turret.target_selector.target is turret.target_selector.robot_target
                         ),
                         is_robot=True,
                     )
                     debug.render_identities(
-                        self._plate_tracker.all_tracked_targets,
+                        # TODO: Different identities on each view? Disturbing.
+                        turret.target_tracker.all_tracked_targets,
                         selected_instance_id=(
-                            self._target_selector.plate_target.instance_id
-                            if self._target_selector.plate_target
+                            turret.target_selector.plate_target.instance_id
+                            if turret.target_selector.plate_target
                             else None
                         ),
                         is_active_aim_target=(
-                            self._target_selector.target is self._target_selector.plate_target
+                            turret.target_selector.target is turret.target_selector.plate_target
                         ),
                         is_robot=False,
                     )
                     debug.render_robot_to_plate_radius(
-                        self._config.target_selector.max_radius,
-                        self._robot_tracker.all_tracked_targets,
+                        turret.config.target_selector.max_radius,
+                        turret.robot_tracker.all_tracked_targets,
                     )
                     debug.render_robot_plate_orbits(self._robot_clusterer.orbits)
                     # draw FPS in corner
@@ -565,7 +569,7 @@ class MainApplication:
                             self._update_rate_monitor.average_update_period.frequency_hz
                         )
                     frame_list.append(debug.combo_frame)
-                self._streaming_handler.on_receive_frame(np.vstack(frame_list))
+                self._streaming_handler.on_receive_frame(np.hstack(frame_list))
 
             # Send updated target data to MCB
             turretid_to_timestamp = {id: frames.time for id, frames in turretid_to_frameset.items()}

@@ -1,3 +1,4 @@
+import logging
 import math
 from dataclasses import dataclass
 from typing import Any, Collection, Generic, Tuple, Type, TypeVar
@@ -138,4 +139,7 @@ class Vector(Generic[InFrame]):
         """
         Returns the unit vector in the direction of self.
         """
+        if self.magnitude() == 0:
+            logging.error("Attempted to get unit vector of zero vector.")
+            return Vector(1, 0, 0)
         return self / self.magnitude()
