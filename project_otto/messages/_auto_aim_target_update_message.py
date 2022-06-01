@@ -23,6 +23,10 @@ class TargetUpdateTurretState:
         mcb_timestamp:
             OdometryTimestamp object describing the MCB timestamp at which this target data was
             calculated.
+        recommend_use_timed_shots: whether timing shots is recommended.
+        target_hit_time_offset: the duration from the current time to the next pulse center.
+        target_pulse_interval: the estimated interval between pulse centers.
+        target_window_duration: the estimated duration of a pulse.
     """
 
     position: Position[WorldFrame]
@@ -187,4 +191,4 @@ class AutoAimTargetUpdateMessage(SerializableMessage):
         """
         Encodes auto aim target update data into a byte string.
         """
-        return b"".join((target.serialize() for target in self.turret_targets))
+        return b"".join([target.serialize() for target in self.turret_targets])

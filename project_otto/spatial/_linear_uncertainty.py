@@ -5,6 +5,7 @@ import numpy as np
 import numpy.typing as npt
 
 from ._frame import Frame
+from ._vector import Vector
 
 NUM_SPATIAL_DIMS = 3
 
@@ -20,6 +21,11 @@ class LinearUncertainty(Generic[InFrame]):
     """
 
     covariance: npt.NDArray[np.float64]
+
+    @property
+    def variance(self) -> Vector[InFrame]:
+        """Returns the variances as a vector."""
+        return Vector.from_values(np.diag(self.covariance)[:3])
 
     @classmethod
     def from_variances(

@@ -2,6 +2,9 @@ import math
 from dataclasses import dataclass
 from typing import Any, Collection, Generic, Tuple, Type, TypeVar, overload
 
+import numpy as np
+import numpy.typing as npt
+
 from project_otto.config_deserialization import PrimitiveConfigType
 from project_otto.config_deserialization.utilities import assert_is_list
 
@@ -47,6 +50,10 @@ class Position(Generic[InFrame]):
             self.y,
             self.z,
         )
+
+    def as_array(self) -> npt.NDArray[np.float64]:
+        """Returns the position's x, y, z values in an array."""
+        return np.array([self.x, self.y, self.z])
 
     @staticmethod
     def interpolate(

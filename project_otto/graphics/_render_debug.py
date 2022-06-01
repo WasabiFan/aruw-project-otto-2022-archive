@@ -51,7 +51,7 @@ class DebugRenderer:
         """
         The horizontally stacked POV debug frame and top down debug frame.
         """
-        combo_frame: npt.NDArray[np.uint8] = np.hstack(
+        combo_frame: npt.NDArray[np.uint8] = np.vstack(
             (self.perspective_debug_frame, self.top_down_debug_frame)
         )
         return combo_frame
@@ -135,9 +135,10 @@ class DebugRenderer:
             estimations: The list of target estimates.
         """
         for estimate in estimations:
-            x_var = estimate.latest_uncertainty.x
-            y_var = estimate.latest_uncertainty.y
-            z_var = estimate.latest_uncertainty.z
+            var = estimate.latest_uncertainty.variance
+            x_var = var.x
+            y_var = var.y
+            z_var = var.z
             draw_text(
                 self.perspective_debug_frame,
                 f"{x_var:.2f}, {y_var:.2f}, {z_var:.2f}",

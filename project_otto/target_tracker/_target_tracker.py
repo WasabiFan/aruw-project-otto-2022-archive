@@ -112,3 +112,9 @@ class TargetTracker(Generic[InTrackedTarget]):
 
         self._targets = new_targets
         self.world_state_odometry_timestamp = measured_targets.odometry_timestamp
+
+    def clear(self):
+        """
+        Clears target list.
+        """
+        self._targets.clear()
