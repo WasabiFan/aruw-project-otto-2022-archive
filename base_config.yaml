@@ -86,6 +86,8 @@ target_selector:
   fire_rate_score_threshold: 30.0
   max_radius: 0.4
 
+target_merge_max_distance: 0.1
+
 robot_clusterer:
   radius_prior: 0.3
   min_radius: 0.0

@@ -127,5 +127,6 @@ class ApplicationConfiguration:
     tracker: TrackerConfiguration
     target_estimation: TargetConfiguration
     target_selector: TargetSelectorConfiguration
+    target_merge_max_distance: float
     robot_clusterer: RobotClustererConfiguration
     beyblade_identifier: BeybladeIdentifierConfiguration
