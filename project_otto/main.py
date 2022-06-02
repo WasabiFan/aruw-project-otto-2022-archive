@@ -440,8 +440,8 @@ class MainApplication:
                 merged_target_list = self._merge_tracked_targets(
                     merged_target_list,
                     self._turrets[turret_id].target_tracker.all_tracked_targets,
-                    0.1,
-                )  # TODO: AHAHADSKFJAKSD
+                    self._config.target_merge_max_distance,
+                )
 
             # Define the timestamp we're going to use to update the shared clusterers
             current_frameset_time: JetsonTimestamp = turretid_to_frameset[
