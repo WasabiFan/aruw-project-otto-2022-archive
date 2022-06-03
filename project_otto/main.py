@@ -312,14 +312,6 @@ class MainApplication:
 
         def _compute_target(turret: Turret) -> TargetUpdateTurretState:
             jetson_timestamp = turretid_to_timestamp[turret.turret_id]
-            if turret.target_selector.target_with_score is not None:
-                fire_rate = turret.target_selector.target_with_score.fire_rate(
-                    turret.config.target_selector.fire_rate_score_threshold
-                )
-
-                score = turret.target_selector.target_with_score.score
-
-                print(f"sending {turret.turret_id} fire rate {fire_rate} derived from {score}")
             if turret.target_selector.target_with_score is None:
                 aim_message = TargetUpdateTurretState.without_target(odometry_timestamp)
             elif estimator := turret.target_selector.target_pulse_estimator:
