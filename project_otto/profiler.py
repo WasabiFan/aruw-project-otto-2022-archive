@@ -22,6 +22,7 @@ Example::
                 i = bar(i)
 """
 
+import pstats
 from cProfile import Profile
 from pstats import SortKey, Stats
 from types import TracebackType
@@ -36,11 +37,16 @@ class CProfiler(Profile):
 
     Args:
         file_path: The text file to write to.
+        num_decimal_places: Number of decimal places to show.
     """
 
-    def __init__(self, file_path: str):
+    def __init__(self, file_path: str, num_decimal_places: Optional[int] = None):
         super().__init__()
         self.file_path = file_path
+
+        # Override pstats print helper function
+        if num_decimal_places is not None:
+            pstats.f8 = lambda x: f"{x:{num_decimal_places}f}"  # type: ignore
 
     def __exit__(self, *exc_info: Any):
         """
