@@ -389,7 +389,11 @@ class MainApplication:
             # Receive frames for each turret
             for turret_id, turret in self._turrets.items():
                 # Receive frames
-                frameset = turret.frameset_source.wait_for_frames()
+                try:
+                    frameset = turret.frameset_source.wait_for_frames()
+                except Exception as e:
+                    raise e from RuntimeError(f"Camera error from turret {turret_id}")
+
                 turretid_to_frameset[turret_id] = frameset
                 # Save new frame to recording
                 if turret.video_dumper:
