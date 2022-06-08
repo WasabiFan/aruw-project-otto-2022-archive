@@ -31,6 +31,7 @@ from typing import Protocol
 
 from project_otto.frames import (
     ChassisOdometryReferencePointFrame,
+    ChassisOrientedTurretBaseFrame,
     ColorCameraFrame,
     LauncherFrame,
     TurretBaseReferencePointFrame,
@@ -56,7 +57,7 @@ class TurretTransformProvider:
             WorldFrame, ChassisOdometryReferencePointFrame
         ],
         chassis_odometry_reference_point_frame_to_turret_base_frame_transform: Transform[
-            ChassisOdometryReferencePointFrame, TurretBaseReferencePointFrame
+            ChassisOdometryReferencePointFrame, ChassisOrientedTurretBaseFrame
         ],
         turret_base_frame_to_yaw_reference_point_frame_transform: Transform[
             TurretBaseReferencePointFrame, TurretYawReferencePointFrame
@@ -75,7 +76,7 @@ class TurretTransformProvider:
             TurretPitchReferencePointFrame, TurretReferencePointFrame
         ].of_identity()
 
-        world_frame_to_turret_base_frame_transform = (
+        world_frame_to_chassis_oriented_turret_base_frame_transform = (
             world_frame_to_chassis_odometry_reference_point_frame_transform.compose(
                 chassis_odometry_reference_point_frame_to_turret_base_frame_transform
             )
@@ -86,7 +87,7 @@ class TurretTransformProvider:
         world_frame_to_turret_base_frame_transform = Transform[
             WorldFrame, TurretBaseReferencePointFrame
         ](
-            world_frame_to_turret_base_frame_transform.translation,
+            world_frame_to_chassis_oriented_turret_base_frame_transform.translation,
             Orientation[WorldFrame].of_identity(),
         )
 
@@ -107,6 +108,10 @@ class TurretTransformProvider:
         self.camera_frame_to_world_frame_transform = world_frame_to_turret_frame_transform.compose(
             turret_reference_point_frame_to_color_camera_frame_transform
         ).get_inverse()
+
+        self.world_frame_to_chassis_oriented_turret_base_frame_transform = (
+            world_frame_to_chassis_oriented_turret_base_frame_transform
+        )
 
 
 class CameraFrameToWorldFrameTransformProvider(Protocol):
@@ -131,5 +136,18 @@ class WorldFrameToLauncherFrameTransformProvider(Protocol):
     ) -> Transform[WorldFrame, LauncherFrame]:
         """
         Returns a world frame to launcher frame Transform.
+        """
+        ...
+
+
+class WorldFrameToChassisOrientedTurretBaseFrameTransformProvider(Protocol):
+    """Provide a Transform from the world frame to the chassis frame."""
+
+    @property
+    def world_frame_to_chassis_oriented_turret_base_frame_transform(
+        self,
+    ) -> Transform[WorldFrame, ChassisOrientedTurretBaseFrame]:
+        """
+        Returns a world frame to chassis frame Transform.
         """
         ...

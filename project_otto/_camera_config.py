@@ -2,12 +2,14 @@ from dataclasses import dataclass
 
 from project_otto.frames import (
     ChassisOdometryReferencePointFrame,
+    ChassisOrientedTurretBaseFrame,
     ColorCameraFrame,
     LauncherFrame,
     TurretReferencePointFrame,
     TurretYawReferencePointFrame,
 )
 from project_otto.spatial import Position, Transform
+from project_otto.target_selection import TurretAngleLimitsConfiguration
 
 
 @dataclass
@@ -53,13 +55,15 @@ class TurretGeometryConfiguration:
     Options specifying how a specific turret is mechanically structured.
     """
 
-    chassis_odometry_reference_to_turret_base_translation: Position[
-        ChassisOdometryReferencePointFrame
+    # oriented with the chassis, unless you don't want it to be, in which case that is your problem
+    chassis_odometry_reference_to_turret_base_transform: Transform[
+        ChassisOdometryReferencePointFrame, ChassisOrientedTurretBaseFrame
     ]
     yaw_reference_to_pitch_reference_translation: Position[TurretYawReferencePointFrame]
     turret_reference_to_camera_transform: Transform[TurretReferencePointFrame, ColorCameraFrame]
     turret_reference_to_camera_correction_transform: Transform[ColorCameraFrame, ColorCameraFrame]
     turret_reference_to_launcher_transform: Transform[TurretReferencePointFrame, LauncherFrame]
+    turret_angle_limits: TurretAngleLimitsConfiguration
 
 
 @dataclass
