@@ -19,6 +19,7 @@ from project_otto.beyblade_identification import BeybladeIdentifier, BeybladeIde
 from project_otto.config_deserialization import load_merged_yaml_from_files
 from project_otto.frames import (
     ChassisOdometryReferencePointFrame,
+    ChassisOrientedTurretBaseFrame,
     ColorCameraFrame,
     LauncherFrame,
     TurretBaseReferencePointFrame,
@@ -32,7 +33,7 @@ from project_otto.image import Frameset, FrameSource
 from project_otto.messages import OdometryMessage
 from project_otto.odometry import ChassisOdometryState, TurretOdometryState
 from project_otto.spatial import MeasuredPosition, Orientation, Position, Transform
-from project_otto.target_selection import TargetSelector
+from project_otto.target_selection import TargetSelector, TurretAngleLimitsConfiguration
 from project_otto.target_tracker import OpenCVKalmanTrackedTarget, TargetTracker, TrackedTarget
 from project_otto.time import Duration, TimestampedHistoryBuffer
 from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
@@ -43,11 +44,12 @@ from tests._test_utils import approx
 ODOMETRY_MANUAL_TIME_OFFSET_USECS = 9_000
 
 IDENTITY_CONFIG = TurretGeometryConfiguration(
-    Position[ChassisOdometryReferencePointFrame].of_origin(),
+    Transform[ChassisOdometryReferencePointFrame, ChassisOrientedTurretBaseFrame].of_identity(),
     Position[TurretYawReferencePointFrame].of_origin(),
     Transform[TurretReferencePointFrame, ColorCameraFrame].of_identity(),
     Transform[ColorCameraFrame, ColorCameraFrame].of_identity(),
     Transform[TurretReferencePointFrame, LauncherFrame].of_identity(),
+    TurretAngleLimitsConfiguration(0, 0, 0, 0),
 )
 
 

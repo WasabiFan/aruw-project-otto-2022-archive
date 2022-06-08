@@ -15,7 +15,7 @@ from project_otto.frames import (
 from project_otto.image import Frameset, FrameSource
 from project_otto.odometry import ChassisOdometryState, TurretOdometryState
 from project_otto.robomaster import RobotIdentity
-from project_otto.spatial import Orientation, Position, Transform
+from project_otto.spatial import Position, Transform
 from project_otto.target_detector import (
     CameraRelativeDetectedTargetSet,
     DetectedTargetPosition,
@@ -29,6 +29,7 @@ from project_otto.target_selection import (
     ScoredTarget,
     TargetSelector,
     TargetSelectorUpdateState,
+    TurretAngleLimitsRule,
     TurretDistanceRule,
     TurretRotationDifferenceRule,
     select_target,
@@ -238,6 +239,7 @@ class Turret:
         self, turret_odometry: TurretOdometryState, chassis_odometry: ChassisOdometryState
     ) -> TurretTransformProvider:
         turret_to_launcher_transform = self.turret_identity.turret_reference_to_launcher_transform
+        # TODO: Benjamin says this should move:
         turret_to_camera_transform = (
             self.turret_identity.turret_reference_to_camera_transform.compose(
                 self.turret_identity.turret_reference_to_camera_correction_transform
@@ -251,11 +253,8 @@ class Turret:
             chassis_odometry.orientation,
         )
 
-        chassis_to_turret_base_transform = Transform[
-            ChassisOdometryReferencePointFrame, TurretBaseReferencePointFrame
-        ](
-            self.turret_identity.chassis_odometry_reference_to_turret_base_translation,
-            Orientation[ChassisOdometryReferencePointFrame].of_identity(),
+        chassis_to_turret_base_transform = (
+            self.turret_identity.chassis_odometry_reference_to_turret_base_transform
         )
 
         turret_base_to_yaw_transform = Transform[
@@ -289,6 +288,10 @@ class Turret:
         rules = [
             (TurretDistanceRule(10, transform_provider), 0.5),
             (TurretRotationDifferenceRule(transform_provider), 2),
+            (
+                TurretAngleLimitsRule(self.turret_identity.turret_angle_limits, transform_provider),
+                1,
+            ),
         ]
 
         return lambda targets: select_target(self.config.target_selector, rules, targets)
@@ -304,6 +307,10 @@ class Turret:
             # TODO: different rules for sentry
             (TurretDistanceRule(10, transform_provider), 0.5),
             (IdentityRule(self.target_selector.plate_target), 0.25),
+            (
+                TurretAngleLimitsRule(self.turret_identity.turret_angle_limits, transform_provider),
+                1,
+            ),
         ]
 
         return lambda targets: select_target(self.config.target_selector, rules, targets)

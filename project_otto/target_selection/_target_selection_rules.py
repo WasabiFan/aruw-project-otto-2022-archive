@@ -5,7 +5,13 @@ from typing import Optional
 from project_otto.frames import LauncherFrame
 from project_otto.spatial import Position
 from project_otto.target_tracker import TrackedTarget
-from project_otto.transform_providers import WorldFrameToLauncherFrameTransformProvider
+from project_otto.transform_providers import (
+    WorldFrameToChassisOrientedTurretBaseFrameTransformProvider,
+    WorldFrameToLauncherFrameTransformProvider,
+)
+
+from ._config import TurretAngleLimitsConfiguration
+from ._in_range import in_pitch_range, in_yaw_range
 
 
 class TargetSelectionRule(ABC):
@@ -130,3 +136,31 @@ class IdentityRule(TargetSelectionRule):
         identity.
         """
         return float(self._target is not target)
+
+
+class TurretAngleLimitsRule(TargetSelectionRule):
+    """
+    Rule based on whether or not the target is in allowed pitch and yaw range.
+    """
+
+    def __init__(
+        self,
+        config: TurretAngleLimitsConfiguration,
+        transform_provider: WorldFrameToChassisOrientedTurretBaseFrameTransformProvider,
+    ):
+        self._config = config
+        self._transform = transform_provider
+
+    def get_score(self, target: TrackedTarget) -> Optional[float]:
+        """
+        Scores the given target.
+
+        Returns:
+            None if target is not in range, otherwise returns 0.
+        """
+        if not (
+            in_yaw_range(self._transform, target.latest_estimated_position, self._config)
+            and in_pitch_range(self._transform, target.latest_estimated_position, self._config)
+        ):
+            return None
+        return 0

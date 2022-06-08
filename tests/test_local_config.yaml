@@ -1,8 +1,9 @@
 turret_info:
   # Mk 3 Standard
   0:
-    chassis_odometry_reference_to_turret_base_translation:
-      [0., 0., 0.]
+    chassis_odometry_reference_to_turret_base_transform:
+      translation: [0., 0., 0.]
+      rotation: [0., 0., 0.]
     yaw_reference_to_pitch_reference_translation:
       [ 0., 0., 0. ]
     turret_reference_to_camera_transform:
@@ -16,4 +17,9 @@ turret_info:
     turret_reference_to_launcher_transform:
       translation: [ 0., 0., 0.]
       rotation: [ 0., 0., 0. ]
+    turret_angle_limits:
+      min_yaw: 0.
+      max_yaw: 0.
+      min_pitch: 0.
+      max_pitch: 0.
 

@@ -87,10 +87,22 @@ class TurretPitchReferencePointFrame(Frame):
 
 class TurretBaseReferencePointFrame(Frame):
     """
-    Frame of reference: A position fixed at the base of the turret.
+    Frame of reference: A position fixed at the base of the turret, oriented relative to the world.
 
     This frame is statically positioned on the chassis of the robot.
 
     The "reference" position is arbitrary and where exactly it corresponds to mechanically is not
     specified. Should have the same rotation as the chassis.
     """
+
+    pass
+
+
+class ChassisOrientedTurretBaseFrame(Frame):
+    """
+    Frame of reference: A position fixed at the turretbase oriented with the chassis.
+
+    The "reference" position is a fixed point at the yaw center of the turret base
+    """
+
+    pass

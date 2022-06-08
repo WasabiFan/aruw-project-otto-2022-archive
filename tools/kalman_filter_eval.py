@@ -10,6 +10,7 @@ from project_otto.application_config import ApplicationConfiguration
 from project_otto.config_deserialization import load_yaml_from_file
 from project_otto.frames import (
     ChassisOdometryReferencePointFrame,
+    ChassisOrientedTurretBaseFrame,
     ColorCameraFrame,
     LauncherFrame,
     TurretBaseReferencePointFrame,
@@ -81,7 +82,7 @@ def main():
         WorldFrame, ChassisOdometryReferencePointFrame
     ].of_identity()
     chassis_odometry_reference_point_frame_to_turret_base_frame_transform = Transform[
-        ChassisOdometryReferencePointFrame, TurretBaseReferencePointFrame
+        ChassisOdometryReferencePointFrame, ChassisOrientedTurretBaseFrame
     ].of_identity()
     turret_base_frame_to_yaw_reference_point_frame_transform = Transform[
         TurretBaseReferencePointFrame, TurretYawReferencePointFrame

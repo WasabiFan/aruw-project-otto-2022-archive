@@ -18,6 +18,7 @@ from project_otto.config_deserialization import load_merged_yaml_from_files
 from project_otto.data_logging import LogDirectorySelector, LogDirectorySelectorConfig, VideoDumper
 from project_otto.frames import (
     ChassisOdometryReferencePointFrame,
+    ChassisOrientedTurretBaseFrame,
     ColorCameraFrame,
     LauncherFrame,
     TurretReferencePointFrame,
@@ -26,16 +27,18 @@ from project_otto.frames import (
 from project_otto.geometry import Point
 from project_otto.image import Frameset, FrameSource
 from project_otto.spatial import Position, Transform
+from project_otto.target_selection import TurretAngleLimitsConfiguration
 from project_otto.time import TimeDomain, Timestamp
 from project_otto.timestamps import JetsonTimestamp
 from project_otto.turret import Turret, TurretId, init_cameras, init_turrets
 
 IDENTITY_CONFIG = TurretGeometryConfiguration(
-    Position[ChassisOdometryReferencePointFrame].of_origin(),
+    Transform[ChassisOdometryReferencePointFrame, ChassisOrientedTurretBaseFrame].of_identity(),
     Position[TurretYawReferencePointFrame].of_origin(),
     Transform[TurretReferencePointFrame, ColorCameraFrame].of_identity(),
     Transform[ColorCameraFrame, ColorCameraFrame].of_identity(),
     Transform[TurretReferencePointFrame, LauncherFrame].of_identity(),
+    TurretAngleLimitsConfiguration(0, 0, 0, 0),
 )
 
 
