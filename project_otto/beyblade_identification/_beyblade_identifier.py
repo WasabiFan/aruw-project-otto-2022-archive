@@ -85,6 +85,7 @@ class BeybladeIdentifier(Generic[InTrackedTarget]):
         threshold = self._config.relative_velocity_magnitude_threshold
         beyblade_indicators = {
             robot: average(relative_velocities) >= threshold
+            and robot.latest_estimated_position.z <= self._config.indicator_z_rejection_threshold
             for robot, relative_velocities in relative_velocities.items()
         }
 

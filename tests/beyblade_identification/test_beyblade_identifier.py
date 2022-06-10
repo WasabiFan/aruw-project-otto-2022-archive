@@ -63,6 +63,7 @@ def get_configuration() -> BeybladeIdentifierConfiguration:
         enter_interpolation_coefficient=0.25,
         exit_interpolation_coefficient=0.75,
         indicator_threshold=0.85,
+        indicator_z_rejection_threshold=0.6,
     )
 
 
@@ -419,14 +420,14 @@ def test__is_robot_beyblading__multiple_robots_two_robots_beyblading():
     robot_1 = FakeTrackedTarget(
         initial_time,
         instance_id=7,
-        position=Position.from_values([3.0, 3.0, 3.0]),
+        position=Position.from_values([3.0, 3.0, 0.0]),
         velocity=Vector.from_values([0.0, 0.0, 0.0]),
     )
 
     plate_1 = FakeTrackedTarget(
         initial_time,
         instance_id=5,
-        position=Position.from_values([3.1, 3.1, 3.1]),
+        position=Position.from_values([3.1, 3.1, 0.1]),
         velocity=Vector.from_values([2.0, 1.0, 0.0]),
     )
 
@@ -481,14 +482,14 @@ def test__is_robot_beyblading__multiple_robots_one_robot_beyblading_and_one_not_
     robot_1 = FakeTrackedTarget(
         initial_time,
         instance_id=5,
-        position=Position.from_values([3.0, 3.0, 3.0]),
+        position=Position.from_values([3.0, 3.0, 0.0]),
         velocity=Vector.from_values([2.2, 1.1, 1.0]),
     )
 
     plate_1 = FakeTrackedTarget(
         initial_time,
         instance_id=7,
-        position=Position.from_values([3.1, 3.1, 3.1]),
+        position=Position.from_values([3.1, 3.1, 0.1]),
         velocity=Vector.from_values([2.0, 1.0, 1.1]),
     )
 
@@ -543,21 +544,21 @@ def test__is_robot_beyblading__multiple_robots_two_robots_beyblading_then_one_st
     robot_1 = FakeTrackedTarget(
         initial_time,
         instance_id=7,
-        position=Position.from_values([3.0, 3.0, 3.0]),
+        position=Position.from_values([3.0, 3.0, 0.0]),
         velocity=Vector.from_values([0.0, 0.0, 0.0]),
     )
 
     plate_1_before = FakeTrackedTarget(
         initial_time,
         instance_id=5,
-        position=Position.from_values([3.1, 3.1, 3.1]),
+        position=Position.from_values([3.1, 3.1, 0.1]),
         velocity=Vector.from_values([2.0, 1.0, 0.0]),
     )
 
     plate_1_after = FakeTrackedTarget(
         initial_time,
         instance_id=5,
-        position=Position.from_values([3.1, 3.1, 3.1]),
+        position=Position.from_values([3.1, 3.1, 0.1]),
         velocity=Vector.from_values([0.0, 0.0, 0.0]),
     )
 
@@ -634,21 +635,21 @@ def test__is_robot_beyblading__multiple_robots_two_robots_not_beyblading_then_on
     robot_1 = FakeTrackedTarget(
         initial_time,
         instance_id=7,
-        position=Position.from_values([3.0, 3.0, 3.0]),
+        position=Position.from_values([3.0, 3.0, 0.0]),
         velocity=Vector.from_values([0.0, 0.0, 0.0]),
     )
 
     plate_1_before = FakeTrackedTarget(
         initial_time,
         instance_id=5,
-        position=Position.from_values([3.1, 3.1, 3.1]),
+        position=Position.from_values([3.1, 3.1, 0.1]),
         velocity=Vector.from_values([0.0, 0.0, 0.0]),
     )
 
     plate_1_after = FakeTrackedTarget(
         initial_time,
         instance_id=5,
-        position=Position.from_values([3.1, 3.1, 3.1]),
+        position=Position.from_values([3.1, 3.1, 0.1]),
         velocity=Vector.from_values([1.0, 2.0, 1.0]),
     )
 
@@ -699,3 +700,83 @@ def test__is_robot_beyblading__multiple_robots_two_robots_not_beyblading_then_on
     assert identifier.is_robot_beyblading(robot_1)
     assert identifier.pulse_estimator_for(robot_0) is None
     assert identifier.pulse_estimator_for(robot_1) is not None
+
+
+def test__is_robot_beyblading__accepts_one_robot_beyblading_lt_indicator_z_rejection_threshold():
+    # Given
+    margin = 0.01
+    steps = 1024
+
+    generator = one_second_interval_jetson_timestamp_generator()
+    initial_time = generator.next_timestamp()
+    config = get_configuration()
+    below_z_threshold = config.indicator_z_rejection_threshold - margin
+
+    robot = FakeTrackedTarget(
+        initial_time,
+        instance_id=0,
+        position=Position.from_values([0.0, 0.0, below_z_threshold]),
+        velocity=Vector.from_values([0.0, 0.0, 0.0]),
+    )
+    plate = FakeTrackedTarget(
+        initial_time,
+        instance_id=0,
+        position=Position.from_values([0.1, 0.1, below_z_threshold]),
+        velocity=Vector.from_values([2.0, 1.0, 0.0]),
+    )
+
+    identifier: BeybladeIdentifier[FakeTrackedTarget] = BeybladeIdentifier(config=config)
+
+    # When
+
+    for _ in range(steps):
+        current_time = generator.next_timestamp()
+        identifier.update(
+            [robot.set_latest_update_timestamp(current_time)],
+            [plate.set_latest_update_timestamp(current_time)],
+        )
+
+    # Then
+
+    assert identifier.is_robot_beyblading(robot)
+    assert identifier.pulse_estimator_for(robot) is not None
+
+
+def test__is_robot_beyblading__rejects_one_robot_beyblading_gt_indicator_z_rejection_threshold():
+    # Given
+    margin = 0.01
+    steps = 1024
+
+    generator = one_second_interval_jetson_timestamp_generator()
+    initial_time = generator.next_timestamp()
+    config = get_configuration()
+    above_z_threshold = config.indicator_z_rejection_threshold + margin
+
+    robot = FakeTrackedTarget(
+        initial_time,
+        instance_id=0,
+        position=Position.from_values([0.0, 0.0, above_z_threshold]),
+        velocity=Vector.from_values([0.0, 0.0, 0.0]),
+    )
+    plate = FakeTrackedTarget(
+        initial_time,
+        instance_id=0,
+        position=Position.from_values([0.1, 0.1, above_z_threshold]),
+        velocity=Vector.from_values([2.0, 1.0, 0.0]),
+    )
+
+    identifier: BeybladeIdentifier[FakeTrackedTarget] = BeybladeIdentifier(config=config)
+
+    # When
+
+    for _ in range(steps):
+        current_time = generator.next_timestamp()
+        identifier.update(
+            [robot.set_latest_update_timestamp(current_time)],
+            [plate.set_latest_update_timestamp(current_time)],
+        )
+
+    # Then
+
+    assert not identifier.is_robot_beyblading(robot)
+    assert identifier.pulse_estimator_for(robot) is None

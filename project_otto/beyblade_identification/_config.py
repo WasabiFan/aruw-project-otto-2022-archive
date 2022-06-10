@@ -20,6 +20,7 @@ class BeybladeIdentifierConfiguration:
             beyblading indicators.
         indicator_threshold: the low pass filter threshold over which a beyblade indicator has value
             true.
+        indicator_z_rejection_threshold: the maximum height at which robots can beyblade.
     """
 
     max_radius: float
@@ -34,3 +35,4 @@ class BeybladeIdentifierConfiguration:
     enter_interpolation_coefficient: float
     exit_interpolation_coefficient: float
     indicator_threshold: float
+    indicator_z_rejection_threshold: float

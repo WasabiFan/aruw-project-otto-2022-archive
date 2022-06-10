@@ -142,6 +142,7 @@ test_beyblade_id_config = BeybladeIdentifierConfiguration(
     enter_interpolation_coefficient=0.0,
     exit_interpolation_coefficient=0.0,
     indicator_threshold=0.0,
+    indicator_z_rejection_threshold=0.0,
 )
 
 
