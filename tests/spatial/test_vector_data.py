@@ -58,7 +58,7 @@ def test__repr__vector_describes_three_named_components():
     vector = Vector[F](8, 6, 11)
 
     # Then
-    assert vector.__repr__() == "Vector(x=8, y=6, z=11)"
+    assert vector.__repr__() == "Vector(x=8.0, y=6.0, z=11.0)"
 
 
 def test__str__vector_describes_three_named_components():
@@ -66,7 +66,7 @@ def test__str__vector_describes_three_named_components():
     vector = Vector[F](3, 4, 5)
 
     # Then
-    assert vector.__str__() == "Vector(x=3, y=4, z=5)"
+    assert vector.__str__() == "Vector(x=3.0, y=4.0, z=5.0)"
 
 
 def test__as_tuple__returns_xyz_tuple():

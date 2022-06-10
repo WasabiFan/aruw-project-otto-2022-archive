@@ -1,5 +1,4 @@
 import math
-from dataclasses import dataclass
 from typing import Any, Collection, Generic, Tuple, Type, TypeVar, overload
 
 import numpy as np
@@ -12,16 +11,16 @@ from ._frame import Frame
 from ._vector import Vector
 
 InFrame = TypeVar("InFrame", bound="Frame")
+NpArray = npt.NDArray[np.float32]
 
 
-@dataclass(frozen=True)
 class Position(Generic[InFrame]):
     """
     Represents a point in 3D space.
 
     Points are described by a three-tuple ``(x, y, z)``.
 
-    A point exists in some chosen reference frame. See the documentation for the overall
+    A point exists in some chosen reference  frame. See the documentation for the overall
     "spatial" module for more information.
 
     Args:
@@ -30,9 +29,38 @@ class Position(Generic[InFrame]):
         z: Z-coordinate of this Position (Up/Down)
     """
 
-    x: float
-    y: float
-    z: float
+    data: NpArray
+
+    @overload
+    def __init__(self, x: float, y: float, z: float):
+        ...
+
+    @overload
+    def __init__(self, data: NpArray):
+        ...
+
+    def __init__(self, *args: Any, **kwargs: Any):
+        if len(args) == 0:
+            if set(kwargs.keys()) == {"data"}:
+                self._init_from_np_array(**kwargs)
+            elif set(kwargs.keys()) == {"x", "y", "z"}:
+                self._init_from_values(**kwargs)
+            else:
+                raise ValueError(f"Got unexpected kwargs: {kwargs}")
+        elif len(args) == 1:
+            (data,) = args
+            self._init_from_np_array(data)
+        elif len(args) == 3:
+            x, y, z = args
+            self._init_from_values(x, y, z)
+        else:
+            raise ValueError("Function requires either one NumPy array or three components.")
+
+    def _init_from_values(self, x: float, y: float, z: float):
+        self.data = np.array([x, y, z], dtype=np.float32)
+
+    def _init_from_np_array(self, data: NpArray):
+        self.data = data
 
     def as_tuple(self) -> Tuple[float, float, float]:
         """
@@ -45,15 +73,11 @@ class Position(Generic[InFrame]):
         Returns:
             The represented position as a tuple of the form ``(x, y, z)``.
         """
-        return (
-            self.x,
-            self.y,
-            self.z,
-        )
+        return tuple(self.data)
 
-    def as_array(self) -> npt.NDArray[np.float64]:
+    def as_array(self) -> npt.NDArray[np.float32]:
         """Returns the position's x, y, z values in an array."""
-        return np.array([self.x, self.y, self.z])
+        return self.data
 
     @staticmethod
     def interpolate(
@@ -95,8 +119,7 @@ class Position(Generic[InFrame]):
                 + f"got object with length {len(values)}"
             )
 
-        values_tuple = tuple(values)
-        return Position(values_tuple[0], values_tuple[1], values_tuple[2])
+        return Position(*values)
 
     @staticmethod
     def of_origin() -> "Position[InFrame]":
@@ -104,6 +127,34 @@ class Position(Generic[InFrame]):
         Returns a Position with zeroes in all axes.
         """
         return Position[InFrame](0, 0, 0)
+
+    def __eq__(self, other: Any) -> bool:
+        """
+        Overloads the __eq__ method.
+
+        Checks tuple equality because np.array([1]) == 1.
+        """
+        if not isinstance(other, self.__class__):
+            return NotImplemented
+        return self.as_tuple() == other.as_tuple()
+
+    def __hash__(self) -> int:
+        """
+        Overloads the __hash__ method.
+        """
+        return hash(repr(self))
+
+    def __repr__(self):
+        """
+        Returns a represention of the Position object in question.
+        """
+        return str(self)
+
+    def __str__(self):
+        """
+        Returns an represention of the Position object in question.
+        """
+        return f"""Position(x={self.x}, y={self.y}, z={self.z})"""
 
     def __add__(self, vector: Vector[InFrame]) -> "Position[InFrame]":
         """
@@ -116,7 +167,7 @@ class Position(Generic[InFrame]):
             The resulting position of adding the Vector ``vector`` to this Position.
 
         """
-        return Position(self.x + vector.x, self.y + vector.y, self.z + vector.z)
+        return Position(self.data + vector.data)
 
     def __radd__(self, vector: Vector[InFrame]) -> "Position[InFrame]":
         """
@@ -156,9 +207,9 @@ class Position(Generic[InFrame]):
             position and the passed position.
         """
         if isinstance(other, self.__class__):
-            return Vector[InFrame](self.x - other.x, self.y - other.y, self.z - other.z)
+            return Vector[InFrame](np.subtract(self.data, other.data))
         elif isinstance(other, Vector):
-            return Position[InFrame](self.x - other.x, self.y - other.y, self.z - other.z)
+            return Position[InFrame](np.subtract(self.data, other.data))
         else:
             return NotImplemented
 
@@ -174,3 +225,24 @@ class Position(Generic[InFrame]):
         """
         values_list = assert_is_list(value, float)
         return Position.from_values(values_list)
+
+    @property
+    def x(self) -> float:
+        """
+        Returns: x.
+        """
+        return self.data[0]
+
+    @property
+    def y(self) -> float:
+        """
+        Returns: y.
+        """
+        return self.data[1]
+
+    @property
+    def z(self) -> float:
+        """
+        Returns: z.
+        """
+        return self.data[2]

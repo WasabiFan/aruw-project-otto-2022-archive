@@ -1,6 +1,6 @@
 from typing import Any, Generic, TypeVar
 
-import transforms3d  # type: ignore
+import numpy as np
 from numpy.typing import NDArray
 
 from ._frame import Frame
@@ -20,19 +20,15 @@ NewTargetFrame = TypeVar("NewTargetFrame", bound="Frame")
 
 
 def _rotate_vector(vector: Vector[Any], rotation: Orientation[Any]) -> Vector[Any]:
-    rotated_coords: NpArray = transforms3d.quaternions.rotate_vector(
-        vector.as_tuple(), rotation.as_tuple()
-    )
-    return Vector.from_values(rotated_coords)
+    v_augmented = np.quaternion(0, *vector.data)  # type: ignore
+    v_rotated = rotation.quaternion * v_augmented * rotation.quaternion.conjugate()  # type: ignore
+    return Vector(v_rotated.x, v_rotated.y, v_rotated.z)
 
 
 def _rotate_orientation(
     initial_orientation: Orientation[Any], rotation: Orientation[Any]
 ) -> Orientation[Any]:
-    rotated_coords: NpArray = transforms3d.quaternions.qmult(
-        initial_orientation.as_tuple(), rotation.as_tuple()
-    )
-    return Orientation.from_values(rotated_coords)
+    return Orientation(initial_orientation.quaternion * rotation.quaternion)
 
 
 class Transform(Generic[SourceFrame, TargetFrame]):

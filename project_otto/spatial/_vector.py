@@ -1,14 +1,18 @@
 import logging
-import math
-from dataclasses import dataclass
-from typing import Any, Collection, Generic, Tuple, Type, TypeVar
+from typing import Any, Collection, Generic, Tuple, Type, TypeVar, overload
+
+import numpy as np
+import numpy.typing as npt
 
 from ._frame import Frame
 
 InFrame = TypeVar("InFrame", bound="Frame")
 
+# Ideally, we'd more strongly type NumPy arrays. However, there isn't a clear way to do this
+# "correctly" while taking np arrays as inputs which might have arbitrary type.
+NpArray = npt.NDArray[np.float32]
 
-@dataclass
+
 class Vector(Generic[InFrame]):
     """
     Represents a three-dimensional non-positional quantity in some specified reference frame.
@@ -29,9 +33,38 @@ class Vector(Generic[InFrame]):
         z: Z-coordinate of this Vector
     """
 
-    x: float
-    y: float
-    z: float
+    data: NpArray
+
+    @overload
+    def __init__(self, x: float, y: float, z: float):
+        ...
+
+    @overload
+    def __init__(self, data: NpArray):
+        ...
+
+    def __init__(self, *args: Any, **kwargs: Any):
+        if len(args) == 0:
+            if set(kwargs.keys()) == {"data"}:
+                self._init_from_np_array(**kwargs)
+            elif set(kwargs.keys()) == {"x", "y", "z"}:
+                self._init_from_values(**kwargs)
+            else:
+                raise ValueError(f"Got unexpected kwargs: {kwargs}")
+        elif len(args) == 1:
+            (data,) = args
+            self._init_from_np_array(data)
+        elif len(args) == 3:
+            x, y, z = args
+            self._init_from_values(x, y, z)
+        else:
+            raise ValueError("Function requires either one NumPy array or three components.")
+
+    def _init_from_values(self, x: float, y: float, z: float):
+        self.data = np.array([x, y, z], dtype=np.float32)
+
+    def _init_from_np_array(self, data: NpArray):
+        self.data = data
 
     def as_tuple(self) -> Tuple[float, float, float]:
         """
@@ -44,11 +77,7 @@ class Vector(Generic[InFrame]):
         Returns:
             Return the represented vector as a tuple of the form ``(x, y, z)``.
         """
-        return (
-            self.x,
-            self.y,
-            self.z,
-        )
+        return tuple(self.data)
 
     @staticmethod
     def from_values(values: Collection[float], in_frame: Type[InFrame] = Any) -> "Vector[InFrame]":
@@ -65,9 +94,17 @@ class Vector(Generic[InFrame]):
             raise ValueError(
                 f"expected vector as a three-tuple (x, y, z), got object with length {len(values)}"
             )
+        return Vector(*values)
 
-        values_tuple = tuple(values)
-        return Vector(values_tuple[0], values_tuple[1], values_tuple[2])
+    def __eq__(self, other: Any) -> bool:
+        """
+        Overloads the __eq__ method.
+
+        Checks tuple equality because np.array([1]) == 1.
+        """
+        if not isinstance(other, self.__class__):
+            return NotImplemented
+        return self.as_tuple() == other.as_tuple()
 
     def __add__(self, vector: Any) -> "Vector[InFrame]":
         """
@@ -82,7 +119,7 @@ class Vector(Generic[InFrame]):
         """
         if not isinstance(vector, Vector):
             return NotImplemented
-        return Vector(self.x + vector.x, self.y + vector.y, self.z + vector.z)
+        return Vector(self.data + vector.data)
 
     def __sub__(self, vector: "Vector[InFrame]") -> "Vector[InFrame]":
         """
@@ -94,7 +131,7 @@ class Vector(Generic[InFrame]):
         Returns:
             The resulting vector.
         """
-        return Vector(self.x - vector.x, self.y - vector.y, self.z - vector.z)
+        return Vector(self.data - vector.data)
 
     def __mul__(self, scalar: float) -> "Vector[InFrame]":
         """
@@ -106,11 +143,11 @@ class Vector(Generic[InFrame]):
             The resulting Vector given by scalaing all 3 coordinates of this Vector by ''scalar``.
 
         """
-        return Vector(self.x * scalar, self.y * scalar, self.z * scalar)
+        return Vector(scalar * self.data)
 
     def __rmul__(self, scalar: float) -> "Vector[InFrame]":
         """
-        Commutative mirror of ``__add__``.
+        Commutative mirror of ``__mul__``.
         """
         return self * scalar
 
@@ -126,14 +163,25 @@ class Vector(Generic[InFrame]):
         """
         if divisor == 0:
             raise ZeroDivisionError()
+        return Vector(self.data / divisor)
 
-        return Vector(self.x / divisor, self.y / divisor, self.z / divisor)
+    def __repr__(self):
+        """
+        Returns a representation of the Vector object in question.
+        """
+        return str(self)
+
+    def __str__(self):
+        """
+        Returns a representation of the Vector object in question.
+        """
+        return f"""Vector(x={self.x}, y={self.y}, z={self.z})"""
 
     def magnitude(self) -> float:
         """
         Returns the magnitude of this vector.
         """
-        return math.sqrt(self.x**2 + self.y**2 + self.z**2)
+        return float(np.linalg.norm(self.data))
 
     def unit(self) -> "Vector[InFrame]":
         """
@@ -143,3 +191,24 @@ class Vector(Generic[InFrame]):
             logging.error("Attempted to get unit vector of zero vector.")
             return Vector(1, 0, 0)
         return self / self.magnitude()
+
+    @property
+    def x(self) -> float:
+        """
+        Returns: x.
+        """
+        return self.data[0]
+
+    @property
+    def y(self) -> float:
+        """
+        Returns: y.
+        """
+        return self.data[1]
+
+    @property
+    def z(self) -> float:
+        """
+        Returns: z.
+        """
+        return self.data[2]

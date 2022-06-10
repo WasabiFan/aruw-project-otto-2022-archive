@@ -1,9 +1,9 @@
-import warnings
 from dataclasses import dataclass
-from typing import Any, Collection, Generic, Tuple, Type, TypeVar
+from typing import Any, Collection, Generic, Tuple, Type, TypeVar, overload
 
 import numpy as np
 import numpy.typing as npt
+import quaternion  # type: ignore
 import transforms3d  # type: ignore
 
 from project_otto.config_deserialization import PrimitiveConfigType
@@ -20,7 +20,6 @@ InFrame = TypeVar("InFrame", bound="Frame")
 NewInFrame = TypeVar("NewInFrame", bound="Frame")
 
 
-@dataclass
 class Orientation(Generic[InFrame]):
     """
     Represents an orientation as a unit quaternion.
@@ -38,14 +37,42 @@ class Orientation(Generic[InFrame]):
         z: *z* component of the quaternion representation of this Orientation.
     """
 
-    w: float
-    x: float
-    y: float
-    z: float
+    quaternion: Any
 
-    def __post_init__(self):
-        """post-init hook for the @dataclass's generated __init__ function."""
+    @overload
+    def __init__(self, w: float, x: float, y: float, z: float):
+        ...
+
+    @overload
+    def __init__(self, data: npt.NDArray[np.float64]):
+        ...
+
+    def __init__(self, *args: Any, **kwargs: Any):
+        if len(args) == 0:
+            if set(kwargs.keys()) == {"data"}:
+                self._init_from_np_array(**kwargs)
+            elif set(kwargs.keys()) == {"w", "x", "y", "z"}:
+                self._init_from_values(**kwargs)
+            else:
+                raise ValueError(f"Got unexpected kwargs: {kwargs}")
+        elif len(args) == 1:
+            (data,) = args
+            self._init_from_np_array(data)
+        elif len(args) == 4:
+            w, x, y, z = args
+            self._init_from_values(w, x, y, z)
+        else:
+            raise ValueError(
+                "Function requires either one NumPy array or four quaternion components."
+            )
+
         self._normalize_in_place()
+
+    def _init_from_values(self, w: float, x: float, y: float, z: float):
+        self.quaternion = np.quaternion(w, x, y, z)  # type: ignore
+
+    def _init_from_np_array(self, data: npt.NDArray[np.float64]):
+        self.quaternion = data
 
     @staticmethod
     def from_values(
@@ -67,10 +94,7 @@ class Orientation(Generic[InFrame]):
                 + f"got object with length {len(values)}"
             )
 
-        values_tuple = tuple(values)
-        return Orientation[InFrame](
-            values_tuple[0], values_tuple[1], values_tuple[2], values_tuple[3]
-        )
+        return Orientation[InFrame](*values)
 
     @staticmethod
     def of_identity() -> "Orientation[InFrame]":
@@ -90,27 +114,16 @@ class Orientation(Generic[InFrame]):
         Returns:
             The represented quaternion as a tuple of the form ``(w, x, y, z)``.
         """
-        return (
-            self.w,
-            self.x,
-            self.y,
-            self.z,
-        )
+        return tuple(quaternion.as_float_array(self.quaternion))  # type: ignore
 
     def as_matrix(self) -> NpArray:
         """
         Returns this Orientation represented as a 3x3 rotation matrix.
         """
-        mat: NpArray = transforms3d.quaternions.quat2mat(self.as_tuple())
-        return mat
+        return quaternion.as_rotation_matrix(self.quaternion)  # type: ignore
 
     def _normalize_in_place(self):
-        norm: float = transforms3d.quaternions.qnorm(self.as_tuple())
-
-        self.w /= norm
-        self.x /= norm
-        self.y /= norm
-        self.z /= norm
+        self.quaternion = np.normalized(self.quaternion)  # type: ignore
 
     def conjugate(self, in_frame: Type[NewInFrame] = Any) -> "Orientation[NewInFrame]":
         """
@@ -139,8 +152,7 @@ class Orientation(Generic[InFrame]):
         Returns:
             An Orientation representing the opposite transform of "self".
         """
-        arr: NpArray = transforms3d.quaternions.qconjugate(self.as_tuple())
-        return Orientation.from_values(arr)
+        return Orientation(self.quaternion.conjugate())
 
     @staticmethod
     def from_euler_angles(
@@ -163,43 +175,7 @@ class Orientation(Generic[InFrame]):
         Returns: An Orientation representing the requested rotation
         """
         quat: NpArray = transforms3d.euler.euler2quat(yaw, pitch, roll, axes="rzyx")
-        return Orientation[InFrame](quat[0], quat[1], quat[2], quat[3])
-
-    @staticmethod
-    def from_axis_and_angle(
-        theta_angle: float, vector: Tuple[float, float, float], in_frame: Type[InFrame] = Any
-    ) -> "Orientation[InFrame]":
-        """
-        Converts an axis-angle orientation (in radians) to the equivalent quaternion.
-
-        Computes an Orientation in the form of Quaternions by converting Axis angle and vector
-        in the form of (angle, vector[3,]) into Quaternions that can then be processed to calculate
-        Orientation.
-
-        Makes use of an imported library called transforms3d.
-
-        Args:
-            theta_angle: angle of rotation around vector. In Radians.
-            vector: Vector coordinates associated with the axis angles.
-                    MUST be a Tuple of type float.
-
-        Returns:
-            An Orientation representing the Quarternion coordinates attained by converting
-            angle of rotation around vector to Quaternions. Return Tuple is of size 4 in the
-            (w, x, y, z) format.
-        """
-        # Divide-by-zero is manually caught and triggers a ValueError below.
-        # Suppressing the warning for clarity.
-        # https://docs.python.org/3/library/warnings.html#temporarily-suppressing-warnings
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            quat_array: NpArray = transforms3d.quaternions.axangle2quat(vector, theta_angle)
-        if not np.all(np.isfinite(quat_array)):
-            raise ValueError(
-                f"Axis-angle form with axis vector {vector} and angle {theta_angle} describes "
-                + "undefined orientation"
-            )
-        return Orientation(quat_array[0], quat_array[1], quat_array[2], quat_array[3])
+        return Orientation(np.quaternion(*tuple(quat)))  # type: ignore
 
     @classmethod
     def parse_from_config_primitive(cls, value: PrimitiveConfigType) -> "Orientation[InFrame]":
@@ -228,6 +204,56 @@ class Orientation(Generic[InFrame]):
             Orientation.
         """
         return EulerOrientation.from_orientation(self)
+
+    @property
+    def w(self) -> float:
+        """
+        Returns the w component of the orientation.
+        """
+        return self.quaternion.w
+
+    @property
+    def x(self) -> float:
+        """
+        Returns the x component of the orientation.
+        """
+        return self.quaternion.x
+
+    @property
+    def y(self) -> float:
+        """
+        Returns the y component of the orientation.
+        """
+        return self.quaternion.y
+
+    @property
+    def z(self) -> float:
+        """
+        Returns the z component of the orientation.
+        """
+        return self.quaternion.z
+
+    def __eq__(self, other: Any) -> bool:
+        """
+        Overloads the __eq__ method.
+
+        Checks tuple equality because np.array([1]) == 1.
+        """
+        if not isinstance(other, self.__class__):
+            return NotImplemented
+        return self.quaternion == other.quaternion
+
+    def __repr__(self):
+        """
+        Returns an "instantiation" of the Orientation object in question.
+        """
+        return str(self)
+
+    def __str__(self):
+        """
+        Returns an "instantiation" of the Orientation object in question.
+        """
+        return f"""Orientation(w={self.w}, x={self.x}, y={self.y}, z={self.z})"""
 
 
 @dataclass
@@ -285,7 +311,5 @@ class EulerOrientation(Generic[InFrame]):
         Returns: An EulerOrientation representing the requested rotation.
         """
         orientation_tuple = orientation.as_tuple()
-
         euler: tuple[float] = transforms3d.euler.quat2euler(orientation_tuple, axes="rzyx")
-
         return EulerOrientation(euler[2], euler[1], euler[0])
