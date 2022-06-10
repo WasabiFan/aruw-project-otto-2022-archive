@@ -51,30 +51,12 @@ class LogDirectorySelector:
             os.unlink(symlink_path)
         except FileNotFoundError:
             pass  # first time creating symlink
+
         try:
             os.symlink(save_path, symlink_path)
         except OSError as e:
             logging.error("Failed to symlink new log save directory", exc_info=e)
 
-        return save_path
-
-    def create_camera_dir(self, current_session_path: str, camera_id: int) -> Optional[str]:
-        """
-        Creates and returns path to the new subdirectory for video recordings for the camera_id.
-
-        Creates a new subdirectory named `camera_{camera_id}`,
-        where {camera_id} is the given camera id.
-
-        Returns:
-            Path to camera video directory
-        """
-        save_path = os.path.join(current_session_path, f"camera_{camera_id}")
-        try:
-            os.makedirs(save_path)
-            logging.info(f'New camera video directory "{save_path}" created')
-        except OSError as e:
-            logging.error("Failed to create camera video directory", exc_info=e)
-            return None
         return save_path
 
     def get_save_dir_path(self) -> str:

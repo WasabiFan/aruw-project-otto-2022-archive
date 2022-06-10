@@ -165,7 +165,7 @@ class MainApplication:
         RealsenseFramesetSource.log_camera_info()
         self._cameras = init_cameras(self._config, RealsenseFramesetSource.__call__)
         self._turrets = init_turrets(
-            self._config, self._cameras, self._log_dir, log_selector, HWAccelVideoDumper.__call__
+            self._config, self._cameras, self._log_dir, HWAccelVideoDumper.__call__
         )
 
         logging.info("Opening MCB UART port...")
