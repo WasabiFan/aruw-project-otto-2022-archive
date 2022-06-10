@@ -15,7 +15,7 @@ from project_otto.application_config import (
     TurretGeometryConfiguration,
 )
 from project_otto.config_deserialization import load_merged_yaml_from_files
-from project_otto.data_logging import LogDirectorySelector, LogDirectorySelectorConfig, VideoDumper
+from project_otto.data_logging import VideoDumper
 from project_otto.frames import (
     ChassisOdometryReferencePointFrame,
     ChassisOrientedTurretBaseFrame,
@@ -173,20 +173,10 @@ def test__init_turrets__correct_number_of_turrets():
     config.turret_info = {0: IDENTITY_CONFIG, 1: IDENTITY_CONFIG, 2: IDENTITY_CONFIG}
 
     with mock.patch("os.listdir") as mocked_listdir:
-        test_root = "test_root"
-        test_prefix = "session"
-        test_minimum_index_digits = 4
-        symlink_name = "latest"
-        log_config = LogDirectorySelectorConfig(
-            test_root, test_prefix, test_minimum_index_digits, symlink_name
-        )
         mocked_listdir.return_value = []
-        log_directory_selector = LogDirectorySelector(log_config)
 
         # When
-        turrets = init_turrets(
-            config, cameras, None, log_directory_selector, DummyVideoDumper.__call__
-        )
+        turrets = init_turrets(config, cameras, None, DummyVideoDumper.__call__)
 
         # Then
         assert len(turrets) == 3
@@ -216,10 +206,8 @@ def test__init_turrets__turret_camera_count_mismatch():
     config.cameras = {0: camera_1, 1: camera_2, 2: camera_3}
     config.turret_info = {0: IDENTITY_CONFIG}
 
-    directory_selector = LogDirectorySelector(LogDirectorySelectorConfig("", "", 0, ""))
-
     with raises(ValueError) as exception:
-        _ = init_turrets(config, cameras, None, directory_selector, DummyVideoDumper.__call__)
+        _ = init_turrets(config, cameras, None, DummyVideoDumper.__call__)
 
     assert str(exception.value) == "Config turret and camera ids don't match."
 
@@ -244,9 +232,7 @@ def test__init_turrets__turret_camera_id_mismatch():
     config.cameras = {0: camera_1, 1: camera_2, 3: camera_3}
     config.turret_info = {0: IDENTITY_CONFIG}
 
-    directory_selector = LogDirectorySelector(LogDirectorySelectorConfig("", "", 0, ""))
-
     with raises(ValueError) as exception:
-        _ = init_turrets(config, cameras, None, directory_selector, DummyVideoDumper.__call__)
+        _ = init_turrets(config, cameras, None, DummyVideoDumper.__call__)
 
     assert str(exception.value) == "Config turret and camera ids don't match."

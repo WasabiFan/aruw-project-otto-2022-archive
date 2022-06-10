@@ -1,10 +1,11 @@
 import logging
+import os
 from typing import Callable, Dict, Optional, TypeVar
 
 from project_otto._camera_config import RealsenseConfig
 from project_otto.application_config import ApplicationConfiguration, VideoDumperConfiguration
 from project_otto.beyblade_identification import BeybladeIdentifier
-from project_otto.data_logging import LogDirectorySelector, VideoDumper
+from project_otto.data_logging import VideoDumper
 from project_otto.frames import ColorCameraFrame
 from project_otto.image import Frameset, FrameSource
 from project_otto.odometry import TurretOdometryState
@@ -59,11 +60,59 @@ def init_cameras(
     return id_to_camera_mapping
 
 
+def _create_camera_save_dir(current_session_path: Optional[str], camera_id: int) -> Optional[str]:
+    """
+    Creates and returns path to the new subdirectory for video recordings for the camera_id.
+
+    Creates a new subdirectory named `camera_{camera_id}`,
+    where {camera_id} is the given camera id.
+
+    Returns:
+        Path to camera video directory
+    """
+    if current_session_path is None:
+        return None
+
+    save_path = os.path.join(current_session_path, f"camera_{camera_id}")
+    try:
+        os.makedirs(save_path)
+        logging.info(f'New camera video directory "{save_path}" created')
+    except OSError as e:
+        logging.error("Failed to create camera video directory", exc_info=e)
+        return None
+
+    return save_path
+
+
+def _create_video_dumper(
+    turret_id: TurretId,
+    all_cameras: Dict[int, FrameSourceType],
+    log_dir: Optional[str],
+    config: VideoDumperConfiguration,
+    video_dumper_cls: Callable[
+        [str, VideoDumperConfiguration], VideoDumper[Frameset[ColorCameraFrame, JetsonTimestamp]]
+    ],
+) -> Optional[VideoDumper[Frameset[ColorCameraFrame, JetsonTimestamp]]]:
+    # Only initialize the camera subfolder if there are multiple cameras
+    camera_dir: Optional[str]
+    if len(all_cameras) == 1:
+        camera_dir = log_dir
+    else:
+        camera_dir = _create_camera_save_dir(log_dir, turret_id.id)
+
+    if not camera_dir:
+        logging.error(
+            f"Failed to create camera dir for turret {turret_id}, video dumper will not be enabled"
+        )
+        return None
+
+    return video_dumper_cls(camera_dir, config)
+
+
 def init_turrets(
     config: ApplicationConfiguration,
     cameras: Dict[int, FrameSourceType],
     log_dir: Optional[str],
-    log_selector: LogDirectorySelector,
     video_dumper_cls: Callable[
         [str, VideoDumperConfiguration], VideoDumper[Frameset[ColorCameraFrame, JetsonTimestamp]]
     ],
@@ -93,7 +142,7 @@ def init_turrets(
         raise ValueError("Config turret and camera ids don't match.")
 
     turret_dict: Dict[TurretId, Turret] = {}
-    for id, framesource in sorted(cameras.items(), key=lambda item: item[0]):
+    for turret_id_number, framesource in sorted(cameras.items(), key=lambda item: item[0]):
         odom_buffer = TimestampedHistoryBuffer[JetsonTimestamp, TurretOdometryState].from_config(
             config.odometry_buffer
         )
@@ -111,26 +160,17 @@ def init_turrets(
             max_radius=config.target_selector.max_radius,
         )
 
-        # Initialize the log directory and video dumper directory
-        # Only initialize the camera folder if there are multiple cameras
-        if log_dir and len(cameras) != 1:
-            camera_dir = log_selector.create_camera_dir(log_dir, id)
-        else:
-            camera_dir = None
-            logging.error("Failed to create logging dir, video dumper will not be enabled")
-        if log_dir and camera_dir:
-            video_dumper = video_dumper_cls(camera_dir, config.video_dumper)
-        else:
-            video_dumper = None
-            logging.error("Failed to create camera logging dir, video dumper will not be enabled")
+        turret_id = TurretId(turret_id_number)
+        video_dumper = _create_video_dumper(
+            turret_id, cameras, log_dir, config.video_dumper, video_dumper_cls
+        )
 
-        turret_id = TurretId(id)
         turret_dict[turret_id] = Turret(
             config,
             turret_id,
             framesource,
             odom_buffer,
-            config.turret_info[id],
+            config.turret_info[turret_id_number],
             video_dumper,
             target_tracker,
             robot_tracker,
