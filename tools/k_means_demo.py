@@ -66,6 +66,7 @@ def main():
             enter_interpolation_coefficient=0.75,
             exit_interpolation_coefficient=0.95,
             indicator_threshold=0.5,
+            indicator_z_rejection_threshold=0.6,
         )
     )
 

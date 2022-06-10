@@ -66,6 +66,7 @@ def get_identifier_configuration() -> BeybladeIdentifierConfiguration:
         enter_interpolation_coefficient=0.25,
         exit_interpolation_coefficient=0.75,
         indicator_threshold=0.85,
+        indicator_z_rejection_threshold=0.6,
     )
 
 
