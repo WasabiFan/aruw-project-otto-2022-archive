@@ -55,7 +55,7 @@ def test__repr__position_describes_three_named_coordinates():
     position = Position[F](8, 6, 11)
 
     # Then
-    assert position.__repr__() == "Position(x=8, y=6, z=11)"
+    assert position.__repr__() == "Position(x=8.0, y=6.0, z=11.0)"
 
 
 def test__str__position_describes_three_named_coordinates():
@@ -63,7 +63,7 @@ def test__str__position_describes_three_named_coordinates():
     position = Position[F](3, 4, 5)
 
     # Then
-    assert position.__str__() == "Position(x=3, y=4, z=5)"
+    assert position.__str__() == "Position(x=3.0, y=4.0, z=5.0)"
 
 
 def test__as_tuple__returns_xyz_tuple():

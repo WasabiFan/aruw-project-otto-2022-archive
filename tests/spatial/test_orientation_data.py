@@ -191,49 +191,6 @@ def test__orientation_from_euler_angles(
     assert quaternion.as_tuple() == approx(expected_tuple)
 
 
-# TODO: Document where we got these magic numbers.
-@pytest.mark.parametrize(
-    "angle, vector_tuple, expected_tuple",
-    [
-        (0, (4.56, 0, 0), (1, 0, 0, 0)),
-        (0, (0, 1.76, 0), (1, 0, 0, 0)),
-        (0, (0, 0, 1.45), (1, 0, 0, 0)),
-        (PI, (1, 0, 0), (0, 1, 0, 0)),
-        (2, (4.5, 1.2, 0.09), (0.5403023, 0.8129069, 0.2167752, 0.0162581)),
-        (0.06, (2.76, 10, 2.4), (0.99955, 0.007775, 0.0281704, 0.0067609)),
-        (1.11, (1.11, 1.11, 1.11), (0.8499004, 0.3042309, 0.3042309, 0.30423090)),
-        (3.14, (-1.93, -9.87, 1.24), (0.0007963, -0.1904651, -0.9740368, 0.1223714)),
-    ],
-)
-def test__orientation_axangle_to_quat(
-    angle: float,
-    vector_tuple: Tuple[float, float, float],
-    expected_tuple: Tuple[float, float, float, float],
-):
-    # When
-    quaternion = Orientation.from_axis_and_angle(angle, vector_tuple)
-
-    # Then
-    # Convert the axis angle to the given quaternion
-    assert quaternion.as_tuple() == approx(expected_tuple, abs=1e-6)
-
-
-def test__orientation_axangle_to_quat__fails_on_zero_axis():
-    # Given
-    vector: Tuple[float, float, float] = (0, 0, 0)
-
-    # When
-    with pytest.raises(ValueError) as exception:
-        _ = Orientation.from_axis_and_angle(1.2, vector)
-
-    # Then
-    assert (
-        str(exception.value)
-        == "Axis-angle form with axis vector (0, 0, 0) "
-        + "and angle 1.2 describes undefined orientation"
-    )
-
-
 def test__euler_orientation_repr__returns_correct_string():
     # Given
     euler_orientation = EulerOrientation[F](1.2345, 0, 0)
