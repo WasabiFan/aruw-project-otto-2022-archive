@@ -11,7 +11,9 @@ echo "PROJECT OTTO ROOT STARTUP SCRIPT BEGINNING =========="
 trap 'kill $(jobs -p)' EXIT
 
 set_max_perf() {
+    sleep 1
     nvpmodel -m 0
+    sleep 1
     jetson_clocks --fan
 
     echo "nvpmodel and jetson_clocks complete"
