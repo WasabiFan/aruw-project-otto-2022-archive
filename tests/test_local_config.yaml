@@ -23,3 +23,8 @@ turret_info:
       min_pitch: 0.
       max_pitch: 0.
 
+sentry_base_rejector:
+    base_plate_height_min: 0.394
+    base_plate_height_max: 0.404
+    rail_height: 1.3
+    odom_to_rail_height: 0.21

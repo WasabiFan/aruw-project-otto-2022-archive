@@ -25,6 +25,7 @@ from project_otto.target_detector import (
     prune_invalid_targets,
 )
 from project_otto.target_selection import (
+    BaseRejectionRule,
     IdentityRule,
     ScoredTarget,
     TargetSelector,
@@ -292,6 +293,13 @@ class Turret:
                 TurretAngleLimitsRule(self.turret_identity.turret_angle_limits, transform_provider),
                 1,
             ),
+            (
+                BaseRejectionRule(
+                    self.turret_identity.chassis_odometry_reference_to_turret_base_transform,
+                    self.config.sentry_base_rejector,
+                ),
+                1,
+            ),
         ]
 
         return lambda targets: select_target(self.config.target_selector, rules, targets)
@@ -309,6 +317,13 @@ class Turret:
             (IdentityRule(self.target_selector.plate_target), 0.25),
             (
                 TurretAngleLimitsRule(self.turret_identity.turret_angle_limits, transform_provider),
+                1,
+            ),
+            (
+                BaseRejectionRule(
+                    self.turret_identity.chassis_odometry_reference_to_turret_base_transform,
+                    self.config.sentry_base_rejector,
+                ),
                 1,
             ),
         ]
