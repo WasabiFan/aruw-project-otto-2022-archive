@@ -2,16 +2,21 @@ import math
 from abc import ABC, abstractmethod
 from typing import Optional
 
-from project_otto.frames import LauncherFrame
-from project_otto.spatial import Position
+from project_otto.frames import (
+    ChassisOdometryReferencePointFrame,
+    ChassisOrientedTurretBaseFrame,
+    LauncherFrame,
+)
+from project_otto.spatial import Position, Transform
 from project_otto.target_tracker import TrackedTarget
 from project_otto.transform_providers import (
     WorldFrameToChassisOrientedTurretBaseFrameTransformProvider,
     WorldFrameToLauncherFrameTransformProvider,
 )
 
-from ._config import TurretAngleLimitsConfiguration
+from ._config import SentryBaseRejectionConfiguration, TurretAngleLimitsConfiguration
 from ._in_range import in_pitch_range, in_yaw_range
+from ._is_base import is_base
 
 
 class TargetSelectionRule(ABC):
@@ -163,4 +168,41 @@ class TurretAngleLimitsRule(TargetSelectionRule):
             and in_pitch_range(self._transform, target.latest_estimated_position, self._config)
         ):
             return None
+        return 0
+
+
+class BaseRejectionRule(TargetSelectionRule):
+    """
+    Rule based on whether or not the target could be a base plate based on height.
+    """
+
+    def __init__(
+        self,
+        odom_ref_to_turret_base_transform: Transform[
+            ChassisOdometryReferencePointFrame, ChassisOrientedTurretBaseFrame
+        ],
+        sentry: Optional[SentryBaseRejectionConfiguration],
+    ):
+        self._odom_ref_to_turret_base_transform = odom_ref_to_turret_base_transform
+        self._sentry_config = sentry
+
+    def get_score(self, target: TrackedTarget) -> Optional[float]:
+        """
+        Scores the given target.
+
+        Returns:
+            None if the target could be a base plate based on height, else 0.
+
+            Returns 0 for ground robots.
+        """
+        if self._sentry_config:
+            return (
+                None
+                if is_base(
+                    target.latest_estimated_position,
+                    self._sentry_config,
+                    self._odom_ref_to_turret_base_transform,
+                )
+                else 0
+            )
         return 0

@@ -14,7 +14,10 @@ from project_otto.target_detector import (
     TargetProjectionUncertaintyConfig,
     TargetPruneConfiguration,
 )
-from project_otto.target_selection import TargetSelectorConfiguration
+from project_otto.target_selection import (
+    SentryBaseRejectionConfiguration,
+    TargetSelectorConfiguration,
+)
 from project_otto.target_tracker import TargetConfiguration, TrackerConfiguration
 from project_otto.time import Duration, TimestampedHistoryBufferConfiguration
 from project_otto.uart import (
@@ -130,3 +133,4 @@ class ApplicationConfiguration:
     target_merge_max_distance: float
     robot_clusterer: RobotClustererConfiguration
     beyblade_identifier: BeybladeIdentifierConfiguration
+    sentry_base_rejector: Optional[SentryBaseRejectionConfiguration]

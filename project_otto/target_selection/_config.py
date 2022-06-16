@@ -18,6 +18,24 @@ class TargetSelectorConfiguration:
 
 
 @dataclass
+class SentryBaseRejectionConfiguration:
+    """
+    Configuration for Base Rejection on sentry. Includes rail and odom offsets.
+
+        Args:
+        base_plate_height_min: Meters from ground that plate must be centered above to be rejected
+        base_plate_height_max: Meters from ground that plate must be centered below to be rejected
+        rail_height: Meters from ground to bottom of sentry rail
+        odom_to_rail_height: Meters from odometry reference point to bottom of rail
+    """
+
+    base_plate_height_min: float
+    base_plate_height_max: float
+    rail_height: float
+    odom_to_rail_height: float
+
+
+@dataclass
 class TurretAngleLimitsConfiguration:
     """
     Configuration for turret angle limits. Includes allowed pitch and yaw angles.
