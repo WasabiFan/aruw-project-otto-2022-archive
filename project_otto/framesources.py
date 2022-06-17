@@ -3,6 +3,7 @@ FrameSource definitions specific to Project Otto.
 """
 import abc
 import logging
+import subprocess
 import time
 from dataclasses import asdict, dataclass
 from typing import Any, Dict, List, Optional
@@ -41,6 +42,27 @@ def reset_usb_connection(vendor_id: int, product_id: int):
         time.sleep(1)
     except BaseException as e:
         logging.error("Failed to reset RealSense USB connection.", exc_info=e)
+
+
+def _run_modprobe(args: List[str]):
+    try:
+        p = subprocess.check_output(
+            ["sudo", "modprobe", "--verbose", *args], stderr=subprocess.STDOUT
+        )
+        logging.info("Output from modprobe:\n" + str(p, "utf8"))
+    except subprocess.CalledProcessError as e:
+        logging.error("Error while running modprobe:", exc_info=e)
+        logging.error("Output from modprobe:\n" + str(e.output, "utf8"))
+
+
+def reload_driver(driver_name: str):
+    """
+    Uses modprobe to attempt to remove and re-insert the provided driver (kernel module) by name.
+
+    Requires ability to run modprobe via sudo.
+    """
+    _run_modprobe(["--remove", driver_name])
+    _run_modprobe([driver_name])
 
 
 def hardware_reset():

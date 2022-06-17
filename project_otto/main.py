@@ -6,6 +6,7 @@ import argparse
 import http.server
 import logging
 import os
+import time
 from threading import Thread
 from time import perf_counter
 from types import TracebackType
@@ -27,6 +28,7 @@ from project_otto.framesources import (
     RealsenseConfig,
     RealsenseFramesetSource,
     hardware_reset,
+    reload_driver,
     reset_usb_connection,
 )
 from project_otto.graphics import DebugRenderer
@@ -155,12 +157,16 @@ class MainApplication:
             reset_usb_connection(
                 self._config.realsense_reset.vendor_id, self._config.realsense_reset.product_id
             )
-        import time
+
+        if self._config.realsense_reset.reload_drivers:
+            for driver in self._config.realsense_reset.drivers:
+                reload_driver(driver)
 
         time.sleep(1)
         if self._config.realsense_reset.reset_hardware:
             hardware_reset()
         time.sleep(8)
+
         logging.info("Initializing RealSense...")
         RealsenseFramesetSource.log_camera_info()
         self._cameras = init_cameras(self._config, RealsenseFramesetSource.__call__)
