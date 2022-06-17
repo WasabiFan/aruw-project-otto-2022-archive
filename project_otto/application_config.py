@@ -2,7 +2,7 @@
 Configurations used in Project Otto.
 """
 from dataclasses import dataclass
-from typing import Dict, Optional
+from typing import Dict, Optional, Tuple
 
 from project_otto._camera_config import RealsenseConfig
 from project_otto.beyblade_identification import BeybladeIdentifierConfiguration
@@ -46,9 +46,12 @@ class RealSenseResetConfiguration:
     """
 
     reset_usb: bool = True
+    reload_drivers: bool = True
     reset_hardware: bool = True
+
     vendor_id: int = 0x8086
     product_id: int = 0x0B07
+    drivers: Tuple[str, ...] = ("uvcvideo",)
 
 
 @dataclass

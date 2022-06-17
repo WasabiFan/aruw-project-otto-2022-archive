@@ -1,4 +1,4 @@
-from typing import Any, Dict, List, Type, TypeVar, Union
+from typing import Any, Dict, List, Tuple, Type, TypeVar, Union
 from typing import _GenericAlias as TypingGeneric  # type: ignore
 from typing import _SpecialForm as TypingSpecial  # type: ignore
 from typing import cast, get_args, get_origin, get_type_hints
@@ -193,6 +193,7 @@ def load_from_config_object(value: Any, construct: Type[Construct]) -> Construct
                     and type(None) in get_args(type_val)
                 )
                 if hasattr(construct_base, key):
+                    # Does this property have an assigned default value?
                     result_params[key] = getattr(construct_base, key)
                 elif is_allowed_to_be_missing:
                     result_params[key] = None
@@ -223,6 +224,16 @@ def _unpack_generic(type_val: TypingGeneric, value: Any) -> Any:
 
         try:
             return _typecheck_list(value, expected_item_type)
+        except Exception as e:
+            raise TypedYAMLLoadInvalidTypeError(type_val, value) from e
+    elif origin is tuple:
+        if not isinstance(value, List):
+            # Tuples are encoded in YAML as a list
+            raise TypedYAMLLoadInvalidTypeError(type_val, value)
+        expected_item_types = get_args(type_val)
+
+        try:
+            return _typecheck_tuple(value, expected_item_types)
         except Exception as e:
             raise TypedYAMLLoadInvalidTypeError(type_val, value) from e
     elif origin is dict:
@@ -257,6 +268,35 @@ def _typecheck_list(the_list: List[Any], expected_type: Type[Construct]) -> List
         item = load_from_config_object(item, construct=expected_type)
         checked_list.append(item)
     return checked_list
+
+
+def _typecheck_tuple(
+    the_tuple: List[Any], expected_types: Tuple[Union[Type[Construct], Any], ...]
+) -> Tuple[Construct]:
+    # expected_types_expanded: Tuple[Type[Construct], ]
+    if len(expected_types) == 2 and expected_types[-1] == Ellipsis:
+        homogeneous_type: Type[Construct]
+        homogeneous_type, _ = cast(Tuple[Type[Construct], ...], expected_types)
+        ellipsis_expansion_count = len(the_tuple)
+        expected_types_expanded = tuple([*[homogeneous_type] * ellipsis_expansion_count])
+    else:
+        expected_types_expanded = expected_types
+
+    expected_types_expanded = cast(Tuple[Type[Construct], ...], expected_types_expanded)
+
+    if len(the_tuple) != len(expected_types_expanded):
+        expected_length = len(expected_types_expanded)
+        raise ValueError(
+            f"Expected tuple with length {expected_length}, got length {len(the_tuple)}"
+        )
+
+    checked_list: List[Construct] = []
+    for item, expected_type in zip(the_tuple, expected_types_expanded):
+        expected_type: Type[Construct]
+        item: Construct = load_from_config_object(item, construct=expected_type)
+        checked_list.append(item)
+
+    return tuple(checked_list)
 
 
 TKey = TypeVar("TKey")

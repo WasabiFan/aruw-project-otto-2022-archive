@@ -1,6 +1,6 @@
 import os
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 import pytest
 
@@ -220,6 +220,103 @@ def test__load__list_valid_list(make_temporary_config_file: TemporaryConfigFile)
     assert load_yaml_from_file(
         config_path, ListTestApplicationConfiguration
     ) == ListTestApplicationConfiguration(ListTestConfiguration([1, 5, 4]))
+
+
+@dataclass
+class TupleTestConfiguration:
+    a_tuple: Tuple[int, str]
+
+
+def test__load__tuple_valid_tuple(make_temporary_config_file: TemporaryConfigFile):
+
+    config_path = make_temporary_config_file(
+        """
+        a_tuple: [5, foo]
+        """
+    )
+    assert load_yaml_from_file(config_path, TupleTestConfiguration) == TupleTestConfiguration(
+        (5, "foo")
+    )
+
+
+@dataclass
+class VariadicTupleTestConfiguration:
+    a_tuple: Tuple[int, ...]
+
+
+def test__load__tuple_valid_tuple_with_variadic_args(
+    make_temporary_config_file: TemporaryConfigFile,
+):
+
+    config_path = make_temporary_config_file(
+        """
+        a_tuple: [5, 6, 7, 8]
+        """
+    )
+    assert load_yaml_from_file(
+        config_path, VariadicTupleTestConfiguration
+    ) == VariadicTupleTestConfiguration((5, 6, 7, 8))
+
+
+def test__load__tuple_invalid_tuple_type_variadic_args(
+    make_temporary_config_file: TemporaryConfigFile,
+):
+    config_path = make_temporary_config_file(
+        """
+        a_tuple: [5, "foo", 7]
+        """
+    )
+    with pytest.raises(Exception) as exception:
+        _ = load_yaml_from_file(config_path, VariadicTupleTestConfiguration)
+
+    assert_cause_chain_equals(
+        exception.value,
+        [
+            (
+                TypedYAMLLoadDictionaryKeyParseError,
+                "Parsing key 'a_tuple' on type <class 'test_loader.VariadicTupleTestConfiguration'>"
+                + " failed",
+            ),
+            (
+                TypedYAMLLoadInvalidTypeError,
+                "Value was supposed to be a typing.Tuple[int, ...], but instead was [5, 'foo', 7] "
+                + "(<class 'list'>)",
+            ),
+            (
+                TypedYAMLLoadInvalidTypeError,
+                "Value was supposed to be a <class 'int'>, but instead was 'foo' (<class 'str'>)",
+            ),
+        ],
+    )
+
+
+def test__load__tuple_incorrect_item_count(make_temporary_config_file: TemporaryConfigFile):
+    config_path = make_temporary_config_file(
+        """
+        a_tuple: [5, "foo", 7]
+        """
+    )
+    with pytest.raises(Exception) as exception:
+        _ = load_yaml_from_file(config_path, TupleTestConfiguration)
+
+    assert_cause_chain_equals(
+        exception.value,
+        [
+            (
+                TypedYAMLLoadDictionaryKeyParseError,
+                "Parsing key 'a_tuple' on type <class 'test_loader.TupleTestConfiguration'> failed",
+            ),
+            (
+                TypedYAMLLoadInvalidTypeError,
+                "Value was supposed to be a typing.Tuple[int, str], but instead was [5, 'foo', 7] "
+                + "(<class 'list'>)",
+            ),
+            (
+                ValueError,
+                "Expected tuple with length 2, got length 3",
+            ),
+        ],
+    )
 
 
 def test__load__list_invalid_list_item(make_temporary_config_file: TemporaryConfigFile):
