@@ -661,7 +661,7 @@ class OverflowingMockSerial(AbstractSerial):
         "A501000068010000",  # Overflow when reading body
     ],
 )
-def test__process_in__lost_bytes_trigger_scanning_restart(
+def test__process_in__lost_bytes_overflow_error_trigger_scanning_restart(
     truncated_data_before_message: str,
 ):
     # Given
@@ -685,4 +685,35 @@ def test__process_in__lost_bytes_trigger_scanning_restart(
 
     # Then the valid message was received
     assert serial.raised_overflow_error
+    assert handler.payload_history == [b"\00"]
+
+
+@pytest.mark.parametrize(
+    "truncated_data_before_message",
+    [
+        "A5",
+        "A501",
+        "A501FF",
+    ],
+)
+def test__process_in__scan_starts_immediately_after_errant_sentinel_byte(
+    truncated_data_before_message: str,
+):
+    # Given
+    valid_message = "A501000068010000CA2F"
+
+    config = TransceiverConfiguration(100)
+    handler = H1()
+    serial = FakeSerial()
+    uart = Transceiver(config, [handler], serial, lambda: FakeTimestamp(123))
+
+    initial_received_bytes = bytes.fromhex(truncated_data_before_message) + bytes.fromhex(
+        valid_message
+    )
+    serial.fake_receive(initial_received_bytes)
+
+    # When we receive an errant sentinel byte preceding a valid message
+    uart.process_in(max_packets=2)
+
+    # Then the valid message was received
     assert handler.payload_history == [b"\00"]
