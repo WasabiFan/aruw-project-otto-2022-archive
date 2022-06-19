@@ -148,6 +148,8 @@ class MainApplication:
         else:
             logging.error("Failed to initialize log directory, continuing with shared log file...")
 
+        logging.info("Application configuration:\n" + str(self._config))
+
         start_time = perf_counter()
         logging.info("Beginning initialization")
 
