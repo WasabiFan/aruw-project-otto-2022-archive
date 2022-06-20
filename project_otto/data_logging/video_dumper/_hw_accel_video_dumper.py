@@ -95,15 +95,15 @@ class HWAccelVideoDumper(VideoDumper[FramesetType]):
         self.nvid_converter = _try_make_element("nvvidconv")
         self.pipeline.add(self.nvid_converter)
 
-        # HW accelerated H265 encoder implementation
-        self.h265_encoder = _try_make_element("nvv4l2h265enc")
-        self.pipeline.add(self.h265_encoder)
+        # HW accelerated H264 encoder implementation
+        self.h264_encoder = _try_make_element("nvv4l2h264enc")
+        self.pipeline.add(self.h264_encoder)
 
-        # H265 parser
-        self.h265_parser = _try_make_element("h265parse")
-        self.pipeline.add(self.h265_parser)
+        # H264 parser
+        self.h264_parser = _try_make_element("h264parse")
+        self.pipeline.add(self.h264_parser)
 
-        # Matroska muxer good for frame prediction codecs like h265, allows variable frame rate
+        # Matroska muxer good for frame prediction codecs like h264, allows variable frame rate
         self.mkv_muxer = _try_make_element("matroskamux")
         self.pipeline.add(self.mkv_muxer)
 
@@ -116,9 +116,9 @@ class HWAccelVideoDumper(VideoDumper[FramesetType]):
 
         _try_link(self.color_src, self.color_vid_converter)
         _try_link(self.color_vid_converter, self.nvid_converter)
-        _try_link(self.nvid_converter, self.h265_encoder)
-        _try_link(self.h265_encoder, self.h265_parser)
-        _try_link(self.h265_parser, self.mkv_muxer)
+        _try_link(self.nvid_converter, self.h264_encoder)
+        _try_link(self.h264_encoder, self.h264_parser)
+        _try_link(self.h264_parser, self.mkv_muxer)
         _try_link(self.mkv_muxer, self.color_file_sink)
 
         self.bus = self.pipeline.get_bus()
