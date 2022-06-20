@@ -100,6 +100,7 @@ class Transceiver(Generic[TimestampType], HostMessageReceiver, HostMessageTransm
         self._state = States.WAITING_FOR_HEADER
 
         # Memory for receiving
+        self._header_carry_over_buffer = bytes()
         self._msg_len = 0
         self._msg_running_crc16 = 0
 
@@ -199,11 +200,15 @@ class Transceiver(Generic[TimestampType], HostMessageReceiver, HostMessageTransm
 
     def _try_read_header(self, block_until_finished: bool):
         # Eagerly return if we don't yet have sufficient data queued
-        if not block_until_finished and self.serial.in_waiting < HEADER_SIZE:
-            raise Transceiver._MessageProcessingWouldBlockError()
+        if not block_until_finished:
+            available_bytes_count = len(self._header_carry_over_buffer) + self.serial.in_waiting
+            if available_bytes_count < HEADER_SIZE:
+                raise Transceiver._MessageProcessingWouldBlockError()
 
         # Read header (blocking if necessary)
-        header_bytes = self.serial.read(HEADER_SIZE)
+        unread_bytes_count = HEADER_SIZE - len(self._header_carry_over_buffer)
+        header_bytes = self._header_carry_over_buffer + self.serial.read(unread_bytes_count)
+        self._header_carry_over_buffer = bytes()
         header = struct.unpack("<HBB", header_bytes)
 
         self._msg_len = header[0]
@@ -217,7 +222,15 @@ class Transceiver(Generic[TimestampType], HostMessageReceiver, HostMessageTransm
                 + f" Computed {calculated_crc8}, was sent {received_crc8}."
                 + f" Header data: {repr(list(map(hex, header_bytes)))}"
             )
-            self._state = States.WAITING_FOR_HEADER
+
+            if (sentinel_index := header_bytes.find(HEADER_START)) >= 0:
+                self._header_carry_over_buffer = header_bytes[sentinel_index + 1 :]
+                num_recovered = len(self._header_carry_over_buffer)
+                logging.info(
+                    f"Found sentinel byte in discarded header, recovering {num_recovered} bytes"
+                )
+            else:
+                self._state = States.WAITING_FOR_HEADER
             return
 
         # For memory convenience
@@ -288,6 +301,7 @@ class Transceiver(Generic[TimestampType], HostMessageReceiver, HostMessageTransm
         self._state = States.WAITING_FOR_HEADER
         self._msg_len = 0
         self._msg_running_crc16 = 0
+        self._header_carry_over_buffer = bytes()
 
     @property
     def handler_dict(self):
