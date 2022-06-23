@@ -9,6 +9,7 @@ from project_otto.data_logging import VideoDumper
 from project_otto.frames import ColorCameraFrame
 from project_otto.image import Frameset, FrameSource
 from project_otto.odometry import TurretOdometryState
+from project_otto.robot_clustering import RobotClusterer
 from project_otto.target_selection import TargetSelector
 from project_otto.target_tracker import OpenCVKalmanTrackedTarget, TargetTracker
 from project_otto.time import TimestampedHistoryBuffer
@@ -151,6 +152,10 @@ def init_turrets(
             config.tracker, config.target_estimation, OpenCVKalmanTrackedTarget
         )
 
+        robot_clusterer = RobotClusterer[OpenCVKalmanTrackedTarget].from_config(
+            config.robot_clusterer
+        )
+
         robot_tracker = TargetTracker(
             config.tracker, config.target_estimation, OpenCVKalmanTrackedTarget
         )
@@ -173,6 +178,7 @@ def init_turrets(
             config.turret_info[turret_id_number],
             video_dumper,
             target_tracker,
+            robot_clusterer,
             robot_tracker,
             target_selector,
         )

@@ -32,6 +32,7 @@ from project_otto.handlers import OdometryMessageHandler, OdometryTimestampMonot
 from project_otto.image import Frameset, FrameSource
 from project_otto.messages import OdometryMessage
 from project_otto.odometry import ChassisOdometryState, TurretOdometryState
+from project_otto.robot_clustering import RobotClusterer
 from project_otto.spatial import MeasuredPosition, Orientation, Position, Transform
 from project_otto.target_selection import TargetSelector, TurretAngleLimitsConfiguration
 from project_otto.target_tracker import OpenCVKalmanTrackedTarget, TargetTracker, TrackedTarget
@@ -186,6 +187,7 @@ def test__create_state_and_load_into_buffer():
         [local_config_path, base_config_path], ApplicationConfiguration
     )
     tracker = TargetTracker(test_tracker_config, test_target_config, OpenCVKalmanTrackedTarget)
+    clusterer = RobotClusterer[OpenCVKalmanTrackedTarget].from_config(config.robot_clusterer)
     selector = TargetSelector[OpenCVKalmanTrackedTarget](
         BeybladeIdentifier(test_beyblade_id_config), 0.0
     )
@@ -199,6 +201,7 @@ def test__create_state_and_load_into_buffer():
             IDENTITY_CONFIG,
             None,
             tracker,
+            clusterer,
             tracker,
             selector,
         ),
@@ -210,6 +213,7 @@ def test__create_state_and_load_into_buffer():
             IDENTITY_CONFIG,
             None,
             tracker,
+            clusterer,
             tracker,
             selector,
         ),
@@ -303,6 +307,7 @@ def test__buffer_entry_too_old(caplog: LogCaptureFixture):
         [local_config_path, base_config_path], ApplicationConfiguration
     )
     tracker = TargetTracker(test_tracker_config, test_target_config, OpenCVKalmanTrackedTarget)
+    clusterer = RobotClusterer[OpenCVKalmanTrackedTarget].from_config(config.robot_clusterer)
     selector = TargetSelector[OpenCVKalmanTrackedTarget](
         BeybladeIdentifier(test_beyblade_id_config), 0.0
     )
@@ -316,6 +321,7 @@ def test__buffer_entry_too_old(caplog: LogCaptureFixture):
             IDENTITY_CONFIG,
             None,
             tracker,
+            clusterer,
             tracker,
             selector,
         ),
@@ -395,6 +401,7 @@ def test__non_monotone_messages_raises_error():
         [local_config_path, base_config_path], ApplicationConfiguration
     )
     tracker = TargetTracker(test_tracker_config, test_target_config, OpenCVKalmanTrackedTarget)
+    clusterer = RobotClusterer[OpenCVKalmanTrackedTarget].from_config(config.robot_clusterer)
     selector = TargetSelector[OpenCVKalmanTrackedTarget](
         BeybladeIdentifier(test_beyblade_id_config), 0.0
     )
@@ -408,6 +415,7 @@ def test__non_monotone_messages_raises_error():
             IDENTITY_CONFIG,
             None,
             tracker,
+            clusterer,
             tracker,
             selector,
         ),
@@ -419,6 +427,7 @@ def test__non_monotone_messages_raises_error():
             IDENTITY_CONFIG,
             None,
             tracker,
+            clusterer,
             tracker,
             selector,
         ),
