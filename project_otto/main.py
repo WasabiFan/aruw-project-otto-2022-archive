@@ -10,7 +10,7 @@ import time
 from threading import Thread
 from time import perf_counter
 from types import TracebackType
-from typing import Any, Dict, List, Optional, Sequence, Set, Type
+from typing import Any, Dict, List, Optional, Sequence, Type
 
 import numpy as np
 import numpy.typing as npt
@@ -43,10 +43,9 @@ from project_otto.host_communications import RobotIdentityManager, SelectNewTarg
 from project_otto.image import Frameset
 from project_otto.messages import AutoAimTargetUpdateMessage, TargetUpdateTurretState
 from project_otto.odometry import ChassisOdometryState
-from project_otto.robomaster import TeamColor
-from project_otto.robot_clustering import ObserverState, RobotClusterer
-from project_otto.spatial import LinearUncertainty, MeasuredPosition, Position, Vector
-from project_otto.target_detector import DetectedTargetPosition, LightningTargetDetector
+from project_otto.robot_clustering import ObserverState, PlateOrbit
+from project_otto.spatial import MeasuredPosition, Position, Vector
+from project_otto.target_detector import LightningTargetDetector
 from project_otto.target_selection import FireRate
 from project_otto.target_tracker import OpenCVKalmanTrackedTarget
 from project_otto.time import TimestampedHistoryBuffer
@@ -72,16 +71,30 @@ class CommandlineOptions:
         self.verbosity = logging.getLevelName(argparse_namespace.verbose)
 
 
-def _positions_to_robot_targets(
-    detection_confidence: float,
-    team_color: TeamColor,
-    uncertainty: LinearUncertainty[WorldFrame],
-    positions: Sequence[Position[WorldFrame]],
-) -> Set[DetectedTargetPosition[WorldFrame]]:
-    return set(
-        DetectedTargetPosition(detection_confidence, team_color, MeasuredPosition(x, uncertainty))
-        for x in positions
-    )
+def asymmetric_orbit_merge(
+    orbit_list: List[PlateOrbit[WorldFrame]],
+    other_orbit_list: List[PlateOrbit[WorldFrame]],
+    max_radius: float,
+) -> List[PlateOrbit[WorldFrame]]:
+    """Appends orbits from latter list whose centers are far enough from any centers in former."""
+    merged_list = orbit_list.copy()
+    for other_orbit in other_orbit_list:
+        closest_target = min(
+            orbit_list,
+            key=lambda orbit: Position.distance(other_orbit.center, orbit.center),
+            default=None,
+        )
+        if (
+            closest_target is None
+            or Position.distance(
+                closest_target.center,
+                other_orbit.center,
+            )
+            > max_radius
+        ):
+            merged_list.append(other_orbit)
+
+    return merged_list
 
 
 class MainApplication:
@@ -214,10 +227,6 @@ class MainApplication:
         self._webserver_thread.start()
 
         logging.info("Initializing Trackers...")
-
-        self._robot_clusterer = RobotClusterer[OpenCVKalmanTrackedTarget].from_config(
-            self._config.robot_clusterer
-        )
 
         end_time = time.perf_counter()
         logging.info(f"Initialization complete after {end_time-start_time:.2f}s")
@@ -435,49 +444,23 @@ class MainApplication:
             if not did_find_odometry:
                 continue
 
-            chronological_turret_ids = sorted(
-                turret_ids, key=lambda turret_id: turretid_to_frameset[turret_id].time
-            )
-
-            merged_target_list = []
-            for turret_id in turret_ids:
-                merged_target_list = self._merge_tracked_targets(
-                    merged_target_list,
-                    self._turrets[turret_id].target_tracker.all_tracked_targets,
-                    self._config.target_merge_max_distance,
-                )
-
-            # Define the timestamp we're going to use to update the shared clusterers
-            current_frameset_time: JetsonTimestamp = turretid_to_frameset[
-                chronological_turret_ids[-1]
-            ].time
-            observer_state = ObserverState(
-                turretid_to_turret_update_result[TurretId(0)].chassis_odometry.position
-            )
-            self._robot_clusterer.update(
-                observer_state=observer_state,
-                targets=merged_target_list,
-                current_time=current_frameset_time,
-            )
-
             # Robots don't have confidence or color, but we need a WorldDetectedTargetSet.
-            # TODO: Fix the data structures so that we don't need to build a dummy target set.
             for turret_id in turret_ids:
+                # Merge orbits
+                merged_orbits = self._turrets[turret_id].robot_clusterer.orbits
+                for other_turret_id in filter(lambda x: x != turret_id, turret_ids):
+                    merged_orbits = asymmetric_orbit_merge(
+                        merged_orbits,
+                        self._turrets[other_turret_id].robot_clusterer.orbits,
+                        self._config.target_merge_max_distance,
+                    )
                 current_frameset_time: JetsonTimestamp = turretid_to_frameset[turret_id].time
                 observer_state = ObserverState(
                     turretid_to_turret_update_result[turret_id].chassis_odometry.position
                 )
-                clustered_detected_target_positions = _positions_to_robot_targets(
-                    detection_confidence=1.0,
-                    team_color=TeamColor.BLUE,
-                    uncertainty=LinearUncertainty[WorldFrame].from_variances(
-                        *[self._config.robot_uncertainty.robot_position_variance] * 3
-                    ),
-                    positions=self._robot_clusterer.targets(observer_state),
-                )
 
                 self._turrets[turret_id].update_robots(
-                    clustered_detected_target_positions, current_frameset_time
+                    observer_state, merged_orbits, current_frameset_time
                 )
 
                 # Update selected target
@@ -566,7 +549,7 @@ class MainApplication:
                         turret.config.target_selector.max_radius,
                         turret.robot_tracker.all_tracked_targets,
                     )
-                    debug.render_robot_plate_orbits(self._robot_clusterer.orbits)
+                    debug.render_robot_plate_orbits(turret.robot_clusterer.orbits)
                     # draw FPS in corner
                     if self._update_rate_monitor.average_update_period is not None:
                         debug.render_fps(

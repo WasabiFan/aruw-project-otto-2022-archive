@@ -1,6 +1,6 @@
 import logging
 from dataclasses import dataclass
-from typing import Callable, Optional, Sequence, Set
+from typing import Callable, List, Optional, Sequence, Set
 
 from project_otto.application_config import ApplicationConfiguration, TurretGeometryConfiguration
 from project_otto.data_logging import VideoDumper
@@ -14,8 +14,9 @@ from project_otto.frames import (
 )
 from project_otto.image import Frameset, FrameSource
 from project_otto.odometry import ChassisOdometryState, TurretOdometryState
-from project_otto.robomaster import RobotIdentity
-from project_otto.spatial import Position, Transform
+from project_otto.robomaster import RobotIdentity, TeamColor
+from project_otto.robot_clustering import ObserverState, PlateOrbit, RobotClusterer
+from project_otto.spatial import LinearUncertainty, MeasuredPosition, Position, Transform
 from project_otto.target_detector import (
     CameraRelativeDetectedTargetSet,
     DetectedTargetPosition,
@@ -39,6 +40,19 @@ from project_otto.target_tracker import OpenCVKalmanTrackedTarget, TargetTracker
 from project_otto.time import TimestampedHistoryBuffer
 from project_otto.timestamps import JetsonTimestamp, OdometryTimestamp
 from project_otto.transform_providers import TurretTransformProvider
+
+
+def _positions_to_robot_targets(
+    detection_confidence: float,
+    team_color: TeamColor,
+    uncertainty: LinearUncertainty[WorldFrame],
+    positions: Sequence[Position[WorldFrame]],
+) -> Set[DetectedTargetPosition[WorldFrame]]:
+    """Helper function to force position set into a target tracker."""
+    return set(
+        DetectedTargetPosition(detection_confidence, team_color, MeasuredPosition(x, uncertainty))
+        for x in positions
+    )
 
 
 @dataclass(frozen=True)
@@ -101,6 +115,7 @@ class Turret:
     turret_identity: TurretGeometryConfiguration
     video_dumper: Optional[VideoDumper[Frameset[ColorCameraFrame, JetsonTimestamp]]]
     target_tracker: TargetTracker[OpenCVKalmanTrackedTarget]
+    robot_clusterer: RobotClusterer[OpenCVKalmanTrackedTarget]
     robot_tracker: TargetTracker[OpenCVKalmanTrackedTarget]
     target_selector: TargetSelector[OpenCVKalmanTrackedTarget]
 
@@ -163,6 +178,12 @@ class Turret:
         # Update the target tracker
         self.target_tracker.update(world_relative_detected_target_set)
 
+        # Cluster
+        observer_state = ObserverState(chassis_odometry.position)
+        self.robot_clusterer.update(
+            observer_state, self.target_tracker.all_tracked_targets, frameset.time
+        )
+
         # Return the transform provider we calculated for future use
         return TurretUpdateResult(
             transform_provider,
@@ -174,7 +195,8 @@ class Turret:
 
     def update_robots(
         self,
-        positions: Set[DetectedTargetPosition[WorldFrame]],
+        observer_state: ObserverState[WorldFrame],
+        merged_orbits_list: List[PlateOrbit[WorldFrame]],
         time: JetsonTimestamp,
     ):
         """
@@ -184,9 +206,19 @@ class Turret:
             positions: deduced robot positions.
             time: the timestamp associated with the positions.
         """
+        # TODO: Fix the data structures so that we don't need to build a dummy target set.
+        clustered_detected_target_positions = _positions_to_robot_targets(
+            detection_confidence=1.0,
+            team_color=TeamColor.BLUE,
+            uncertainty=LinearUncertainty[WorldFrame].from_variances(
+                *[self.config.robot_uncertainty.robot_position_variance] * 3
+            ),
+            positions=[orbit.nearest(observer_state.position) for orbit in merged_orbits_list],
+        )
+
         self.robot_tracker.update(
             WorldDetectedTargetSet(
-                positions,
+                clustered_detected_target_positions,
                 time,
                 OdometryTimestamp(0),  # TODO: unused
             )
