@@ -74,5 +74,10 @@ class RobotClusterer(Generic[InTrackedTarget]):
         """Constructs a robot tracker from the provided config."""
         return cls(
             TargetGrouper(config.radius_prior, radius_range=(config.min_radius, config.max_radius)),
-            VariableKMeans(config.age_limit, config.interpolation_coefficient, config.max_radius),
+            VariableKMeans(
+                config.age_limit,
+                config.interpolation_coefficient,
+                config.max_radius,
+                config.drag_radius_scale,
+            ),
         )

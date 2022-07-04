@@ -23,12 +23,22 @@ class PlateOrbit(Generic[OrbitFrame]):
 
     @classmethod
     def interpolate(
-        cls, alpha: float, xs: Tuple["PlateOrbit[OrbitFrame]", "PlateOrbit[OrbitFrame]"]
+        cls,
+        alpha: float,
+        xs: Tuple["PlateOrbit[OrbitFrame]", "PlateOrbit[OrbitFrame]"],
+        drag_radius_scale: float = 1.0,
     ) -> "PlateOrbit[OrbitFrame]":
         """Returns: the orbit obtained by linearly interpolating between the two orbits."""
         x0, x1 = xs
+        raw_position = Position.interpolate(alpha, (x0.center, x1.center))
+        dragged_position = (
+            x1.center + drag_radius_scale * x0.radius * (raw_position - x1.center).unit()
+        )
+        corrected_position = min(
+            [raw_position, dragged_position], key=lambda x: Position.distance(x1.center, x)
+        )
         return cls(
-            Position.interpolate(alpha, (x0.center, x1.center)),
+            corrected_position,
             float_interpolation_function(alpha, (x0.radius, x1.radius)),
         )
 

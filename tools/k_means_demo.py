@@ -44,6 +44,7 @@ def main():
             max_radius=0.5,
             age_limit=Duration(150_000),
             interpolation_coefficient=0.98,
+            drag_radius_scale=0.75,
         )
     )
 
