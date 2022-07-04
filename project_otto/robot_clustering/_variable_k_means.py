@@ -35,12 +35,20 @@ class VariableKMeans:
     _age_limit: Duration
     _interpolation_coefficient: float
     _max_radius: float
+    _drag_radius_scale: float
     _tracked_centers: List[FilterType]
 
-    def __init__(self, age_limit: Duration, interpolation_coefficient: float, max_radius: float):
+    def __init__(
+        self,
+        age_limit: Duration,
+        interpolation_coefficient: float,
+        max_radius: float,
+        drag_radius_scale: float,
+    ):
         self._age_limit = age_limit
         self._interpolation_coefficient = interpolation_coefficient
         self._max_radius = max_radius
+        self._drag_radius_scale = drag_radius_scale
         self._tracked_centers = []
 
     @property
@@ -97,7 +105,9 @@ class VariableKMeans:
                     target.orbit,
                     target.timestamp,
                     self._interpolation_coefficient,
-                    PlateOrbit[WorldFrame].interpolate,
+                    lambda a, xs: PlateOrbit[WorldFrame].interpolate(
+                        a, xs, drag_radius_scale=self._drag_radius_scale
+                    ),
                 )
                 new_centers.append(filter)
             else:

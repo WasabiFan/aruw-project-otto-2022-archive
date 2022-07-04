@@ -92,6 +92,7 @@ robot_clusterer:
   radius_prior: 0.3
   min_radius: 0.0
   max_radius: 0.5
+  drag_radius_scale: 0.75
   age_limit: 150ms
   interpolation_coefficient: 0.97
 
@@ -108,7 +109,7 @@ beyblade_identifier:
   relative_velocity_magnitude_threshold: 0.4
   enter_interpolation_coefficient: 0.75
   exit_interpolation_coefficient: 0.85
-  indicator_threshold: 0.5
+  indicator_threshold: 0.6
   indicator_z_rejection_threshold: 0.5
 
 target_estimation:
@@ -122,8 +123,8 @@ target_estimation:
   num_measured_vars: 3
 
   initial_derivative_variance: [
-    2., 2., 2., # Velocity
-    10., 10., 10., # Acceleration
+    4., 4., 4., # Velocity
+    20., 20., 20., # Acceleration
   ]
 
   # Differential equation coefficients

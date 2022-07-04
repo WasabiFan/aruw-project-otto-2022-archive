@@ -106,6 +106,7 @@ def test__full_integration__finds_centers_two_spinning():
             max_radius=1.0,
             age_limit=Duration(2_000_000),
             interpolation_coefficient=0.01,
+            drag_radius_scale=0.75,
         )
     )
 

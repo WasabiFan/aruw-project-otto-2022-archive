@@ -20,6 +20,8 @@ class RobotClustererConfiguration:
             beyblading instantaneously.
         interpolation_coefficient: the interpolation coefficient used in updating the
             clustered robot position low pass filter states.
+        drag_radius_scale: the coefficient by which the estimated orbit radius is scaled to obtain
+            the dragging radius.
     """
 
     radius_prior: float
@@ -27,3 +29,4 @@ class RobotClustererConfiguration:
     max_radius: float
     age_limit: Duration
     interpolation_coefficient: float
+    drag_radius_scale: float
