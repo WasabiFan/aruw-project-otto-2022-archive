@@ -9,7 +9,7 @@ Odometry messages will contain information on the chassis position and pitch/yaw
 - Chassis position:
   Will be stored as a `Position` class with a x, y, and z coordinate.
 - Chassis pitch/yaw/roll:
-  Stored as floats representing the orientation of the chassis (independently from the turrets)
+  Stored as floats representing the orientation of the chassis (independently from the turrets) in radians.
 - Number of turrets:
   Indicates the number of turret pitch/yaw pairs that are in the message.
 

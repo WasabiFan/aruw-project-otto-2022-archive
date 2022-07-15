@@ -1,6 +1,5 @@
 import abc
 import logging
-import math
 import os
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple
@@ -160,9 +159,9 @@ def test__create_state_and_load_into_buffer():
     pos_x: float = 234.329
     pos_y: float = 13214.345
     pos_z: float = 538.2134
-    pitch: float = 69.42
-    yaw: float = 69.42
-    roll: float = 69.42
+    pitch: float = 1.212
+    yaw: float = 1.212
+    roll: float = 1.212
 
     turrets_list: List[Tuple[int, float, float]] = [
         (t1_time, t1_pitch, t1_yaw),
@@ -221,22 +220,12 @@ def test__create_state_and_load_into_buffer():
     handler: OdometryMessageHandler = OdometryMessageHandler(chassis_buffer, turret_dataclass_list)
 
     expected_chassis_orientation = (
-        Orientation[WorldFrame]
-        .from_euler_angles(math.radians(roll), math.radians(pitch), math.radians(yaw))
-        .as_tuple()
+        Orientation[WorldFrame].from_euler_angles(roll, pitch, yaw).as_tuple()
     )
-    expected_turret_1_pitch = (
-        Orientation[WorldFrame].from_euler_angles(0, math.radians(t1_pitch), 0).as_tuple()
-    )
-    expected_turret_1_yaw = (
-        Orientation[WorldFrame].from_euler_angles(0, 0, math.radians(t1_yaw)).as_tuple()
-    )
-    expected_turret_2_pitch = (
-        Orientation[WorldFrame].from_euler_angles(0, math.radians(t2_pitch), 0).as_tuple()
-    )
-    expected_turret_2_yaw = (
-        Orientation[WorldFrame].from_euler_angles(0, 0, math.radians(t2_yaw)).as_tuple()
-    )
+    expected_turret_1_pitch = Orientation[WorldFrame].from_euler_angles(0, t1_pitch, 0).as_tuple()
+    expected_turret_1_yaw = Orientation[WorldFrame].from_euler_angles(0, 0, t1_yaw).as_tuple()
+    expected_turret_2_pitch = Orientation[WorldFrame].from_euler_angles(0, t2_pitch, 0).as_tuple()
+    expected_turret_2_yaw = Orientation[WorldFrame].from_euler_angles(0, 0, t2_yaw).as_tuple()
 
     # When
     handler.handle(odometry_message, timestamp + Duration(ODOMETRY_MANUAL_TIME_OFFSET_USECS))
@@ -370,9 +359,9 @@ def test__non_monotone_messages_raises_error():
     pos_x: float = 234.329
     pos_y: float = 13214.345
     pos_z: float = 538.2134
-    pitch: float = 69.42
-    yaw: float = 69.42
-    roll: float = 69.42
+    pitch: float = 1.212
+    yaw: float = 1.212
+    roll: float = 1.212
 
     turrets_list: List[Tuple[int, float, float]] = [
         (t1_time, t1_pitch, t1_yaw),
