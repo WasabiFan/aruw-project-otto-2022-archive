@@ -1,5 +1,4 @@
 import logging
-import math
 from typing import Dict, Optional
 
 from project_otto.frames import (
@@ -89,7 +88,7 @@ class OdometryMessageHandler(RxHandler[OdometryMessage, JetsonTimestamp]):
 
         # print(msg)
         chassis_orientation = Orientation[WorldFrame].from_euler_angles(
-            math.radians(msg.roll), math.radians(msg.pitch), math.radians(msg.yaw)
+            msg.roll, msg.pitch, msg.yaw
         )
         chassis_odometry_state = ChassisOdometryState(
             chassis_position, chassis_orientation, chassis_timestamp
@@ -109,12 +108,12 @@ class OdometryMessageHandler(RxHandler[OdometryMessage, JetsonTimestamp]):
                 continue
             turret_data = msg.turrets[id.id]
             turret_pitch = Orientation[TurretYawReferencePointFrame].from_euler_angles(
-                0, math.radians(turret_data[1]), 0
+                0, turret_data[1], 0
             )
             turret_yaw = Orientation[TurretBaseReferencePointFrame].from_euler_angles(
                 0,
                 0,
-                math.radians(turret_data[2]),
+                turret_data[2],
             )
             turret_timestamp = OdometryTimestamp(turret_data[0])
 
