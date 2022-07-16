@@ -92,6 +92,67 @@ def nearest_target_selector(
     return ScoredTarget(target, score)
 
 
+def test__update__empty_update_state_targets_are_none():
+    # Given
+    our_position = Position[WorldFrame](0.5, 0.5, 0.5)
+
+    selector = TargetSelector(
+        BeybladeIdentifier[FakeTrackedTarget](get_identifier_configuration()), max_radius=0.5
+    )
+
+    # Then
+    assert selector.plate_target is None
+    assert selector.robot_target is None
+    assert selector.target is None
+    assert selector.target_with_score is None
+
+    # When
+    selector.update(
+        TargetSelectorUpdateState(
+            robot_selector=lambda targets: nearest_target_selector(our_position, targets),
+            plate_selector=lambda targets: nearest_target_selector(our_position, targets),
+            robots=[],
+            plates=[],
+        )
+    )
+
+    # Then
+    assert selector.plate_target is None
+    assert selector.robot_target is None
+    assert selector.target is None
+    assert selector.target_with_score is None
+
+
+def test__update__one_robot_target_no_plate_targets_target_is_robot():
+    # Given
+    generator = one_second_interval_jetson_timestamp_generator()
+    initial_time = generator.next_timestamp()
+
+    our_position = Position[WorldFrame](0.5, 0.5, 0.5)
+
+    robot = FakeTrackedTarget(
+        initial_time,
+        instance_id=0,
+        position=Position.from_values([0.0, 0.0, 0.0]),
+        velocity=Vector.from_values([0.0, 0.0, 0.0]),
+    )
+
+    selector = TargetSelector(
+        BeybladeIdentifier[FakeTrackedTarget](get_identifier_configuration()), max_radius=0.5
+    )
+    selector.update(
+        TargetSelectorUpdateState(
+            robot_selector=lambda targets: nearest_target_selector(our_position, targets),
+            plate_selector=lambda targets: nearest_target_selector(our_position, targets),
+            robots=[robot],
+            plates=[],
+        )
+    )
+
+    # Then
+    assert selector.target is robot
+
+
 def test__update__beyblading_robot_target_is_plate_after_one_step():
     # Given
     generator = one_second_interval_jetson_timestamp_generator()
@@ -661,3 +722,87 @@ def test__update__one_robot_plate_pair_plate_target_is_plate_after_many_steps():
 
     # Then
     assert selector.plate_target is plate
+
+
+def test__update__sticks_to_selected_robot_when_better_robot_appears():
+    # Given
+    steps = 1024
+    generator = one_second_interval_jetson_timestamp_generator()
+    initial_time = generator.next_timestamp()
+
+    our_position = Position[WorldFrame](4.0, 4.0, 4.0)
+
+    worse_robot = FakeTrackedTarget(
+        initial_time,
+        instance_id=0,
+        position=Position.from_values([0.0, 0.0, 0.0]),
+        velocity=Vector.from_values([0.0, 0.0, 0.0]),
+    )
+
+    worse_plate = FakeTrackedTarget(
+        initial_time,
+        instance_id=0,
+        position=Position.from_values([0.1, 0.1, 0.1]),
+        velocity=Vector.from_values([0.0, 0.0, 0.0]),
+    )
+
+    better_robot = FakeTrackedTarget(
+        initial_time,
+        instance_id=0,
+        position=Position.from_values([3.0, 3.0, 3.0]),
+        velocity=Vector.from_values([0.0, 0.0, 0.0]),
+    )
+
+    better_plate = FakeTrackedTarget(
+        initial_time,
+        instance_id=0,
+        position=Position.from_values([3.1, 3.1, 3.1]),
+        velocity=Vector.from_values([0.0, 0.0, 0.0]),
+    )
+
+    selector = TargetSelector(
+        BeybladeIdentifier[FakeTrackedTarget](get_identifier_configuration()), max_radius=0.5
+    )
+
+    current_time = generator.next_timestamp()
+
+    selector.update(
+        TargetSelectorUpdateState(
+            robot_selector=lambda targets: nearest_target_selector(our_position, targets),
+            plate_selector=lambda targets: nearest_target_selector(our_position, targets),
+            robots=[worse_robot.set_latest_update_timestamp(current_time)],
+            plates=[worse_plate.set_latest_update_timestamp(current_time)],
+        )
+    )
+
+    # Then
+    assert selector.robot_target is worse_robot
+    assert selector.plate_target is worse_plate
+
+    for _ in range(steps):
+        current_time = generator.next_timestamp()
+
+        selector.update(
+            TargetSelectorUpdateState(
+                robot_selector=lambda targets: nearest_target_selector(our_position, targets),
+                plate_selector=lambda targets: nearest_target_selector(our_position, targets),
+                robots=[
+                    worse_robot.set_latest_update_timestamp(current_time),
+                    better_robot.set_latest_update_timestamp(current_time),
+                ],
+                plates=[
+                    worse_plate.set_latest_update_timestamp(current_time),
+                    better_plate.set_latest_update_timestamp(current_time),
+                ],
+            )
+        )
+
+        # Then
+        assert selector.robot_target is worse_robot
+        assert selector.plate_target is worse_plate
+
+    selector.reselect()
+
+    # Then
+    assert selector.robot_target is better_robot
+    assert selector.plate_target is better_plate

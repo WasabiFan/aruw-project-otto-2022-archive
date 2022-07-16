@@ -25,8 +25,8 @@ class TargetSelector(Generic[InTrackedTarget]):
         max_radius: the maximum radius for which a plate is associated with a selected robot.
     """
 
-    _robot_target: Optional[ScoredTarget[InTrackedTarget]]
-    _plate_target: Optional[ScoredTarget[InTrackedTarget]]
+    _robot_scored_target: Optional[ScoredTarget[InTrackedTarget]]
+    _plate_scored_target: Optional[ScoredTarget[InTrackedTarget]]
     _last_update_state: TargetSelectorUpdateState[InTrackedTarget]
     _identifier: BeybladeIdentifier[InTrackedTarget]
     _max_radius: float
@@ -36,41 +36,41 @@ class TargetSelector(Generic[InTrackedTarget]):
         identifier: BeybladeIdentifier[InTrackedTarget],
         max_radius: float,
     ):
-        self._robot_target = None
-        self._plate_target = None
+        self._robot_scored_target = None
+        self._plate_scored_target = None
         self._last_update_state = TargetSelectorUpdateState(lambda _: None, lambda _: None, [], [])
         self._identifier = identifier
         self._max_radius = max_radius
 
     def _reselect_robot(self, update_state: TargetSelectorUpdateState[InTrackedTarget]):
-        self._robot_target = update_state.robot_selector(update_state.robots)
+        self._robot_scored_target = update_state.robot_selector(update_state.robots)
 
     def _reselect_plate(self, update_state: TargetSelectorUpdateState[InTrackedTarget]):
-        if self._robot_target is not None:
-            robot_position = self._robot_target.target.latest_estimated_position
+        if self._robot_scored_target is not None:
+            robot_position = self._robot_scored_target.target.latest_estimated_position
             filtered_plates = [
                 plate
                 for plate in update_state.plates
                 if Position.distance(robot_position, plate.latest_estimated_position)
                 < self._max_radius
             ]
-            self._plate_target = update_state.plate_selector(filtered_plates)
+            self._plate_scored_target = update_state.plate_selector(filtered_plates)
         else:
-            self._plate_target = None
+            self._plate_scored_target = None
 
     @property
     def robot_target(self) -> Optional[InTrackedTarget]:
         """
         Returns the selected robot target.
         """
-        return self._robot_target.target if self._robot_target else None
+        return self._robot_scored_target.target if self._robot_scored_target else None
 
     @property
     def plate_target(self) -> Optional[InTrackedTarget]:
         """
         Returns: the selected plate target.
         """
-        return self._plate_target.target if self._plate_target else None
+        return self._plate_scored_target.target if self._plate_scored_target else None
 
     @property
     def target_with_score(self) -> Optional[ScoredTarget[InTrackedTarget]]:
@@ -78,13 +78,13 @@ class TargetSelector(Generic[InTrackedTarget]):
         Returns the (hopefully) optimal target and its associated score.
         """
         if (
-            self._robot_target is None
-            or self._identifier.is_robot_beyblading(self._robot_target.target)
-            or self.plate_target is None
+            self._plate_scored_target is None
+            or self._robot_scored_target is None
+            or self._identifier.is_robot_beyblading(self._robot_scored_target.target)
         ):
-            return self._robot_target
+            return self._robot_scored_target
         else:
-            return self._plate_target
+            return self._plate_scored_target
 
     @property
     def target(self) -> Optional[InTrackedTarget]:
@@ -110,7 +110,10 @@ class TargetSelector(Generic[InTrackedTarget]):
         self._identifier.update(update_state.robots, update_state.plates)
         self._last_update_state = update_state
 
-        if self._robot_target is None or self._robot_target not in update_state.robots:
+        if (
+            self._robot_scored_target is None
+            or self._robot_scored_target.target not in update_state.robots
+        ):
             self._reselect_robot(update_state)
         self._reselect_plate(update_state)
 
