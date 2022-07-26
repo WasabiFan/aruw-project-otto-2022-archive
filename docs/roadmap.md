@@ -1,4 +1,9 @@
-# Implementation roadmap
+# Implementation roadmap (2021-2022 archive)
+
+```{warning}
+This page is archived from the 2021-2022 season. It represents plans for that season only and as of
+Summer 2022 most if not all of the below has been completed.
+```
 
 The overall system is documented in the [2022 Auto-aim system end-to-end spec](https://docs.google.com/document/d/1jRb1YU15V5PbGqzYq_I7KQOBejH-WdekICkbGLt-rdM/edit).
 Review a summary of this design on the [](system_architecture) page.

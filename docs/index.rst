@@ -9,6 +9,7 @@ Welcome to project-otto's documentation!
     system_architecture
     roadmap
     development
+    operations
     api
     library_infrastructure
     controller_communication_protocol
