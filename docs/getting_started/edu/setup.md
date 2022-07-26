@@ -2,9 +2,7 @@
 
 ## Preparing your environment
 
-Before continuing, make sure you have installed the dependencies listed in this project's
-[README](https://gitlab.com/aruw/vision/project-otto/-/blob/main/README.md). You should install
-Node.js and the optional `pyright` dependency.
+Before continuing, make sure you have installed the prerequisite dependencies listed in [](/development/setup.md).
 
 To get started, clone the repository and install local required libraries:
 
@@ -14,11 +12,12 @@ git clone https://gitlab.com/aruw/vision/project-otto-edu.git
 # git clone git@gitlab.com:aruw/vision/project-otto-edu.git
 cd project-otto-edu
 poetry install
+npm install
 ```
 
 Now open the `project-otto-edu` directory in Visual Studio Code. The `code .` command can do this
 from the terminal you used above. **Install the recommended extensions and select the correct Python
-(Poetry) environment, as described in the main project-otto README linked above.**
+(Poetry) environment, as described in [](/development/setup.md).**
 
 ```{hint}
 We recommend you use the vscode [integrated terminal](https://code.visualstudio.com/docs/editor/integrated-terminal)

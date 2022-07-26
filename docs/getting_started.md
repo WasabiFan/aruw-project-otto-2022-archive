@@ -19,10 +19,11 @@ started. We recommend you approach this project as follows.
    our library code. Some of the "library infrastructure" topics may be overly advanced for an
    introduction and can be skipped.
 4. Skim the [](roadmap) to get a sense of what we're doing and where we are headed.
-5. Check in with a team lead or other member to see what would be good to work on. At first, you'll
+5. Work through [](/getting_started/edu.md).
+6. Check in with a team lead or other member to see what would be good to work on. At first, you'll
    be doing a lot of learning, which will make progress slow. That's OK! The important thing is that
    you're learning and interested. We encourage pair programming if you are up for it.
-6. Ask lots of questions! Don't hesitate to check in with others when you're stuck.
+7. Ask lots of questions! Don't hesitate to check in with others when you're stuck.
 
 ## General resources
 
